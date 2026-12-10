@@ -6,7 +6,7 @@
 
 Una isla dinámica para Windows. Ten a mano la música, la agenda y las cosas que estás usando.
 
-[Descargar Rabi para Windows](https://github.com/edu612/Rabi/releases/latest) · [Reportar un problema](https://github.com/edu612/Rabi/issues/new)
+[Descargar Rabi para Windows](https://github.com/edu612/Rabi/releases/latest/download/Rabi.exe) · [Reportar un problema](https://github.com/edu612/Rabi/issues/new)
 
 <img src="docs/images/estante.png" width="590" alt="Isla flotante con un aviso de actualización de ejemplo en el Estante de trabajo">
 
@@ -22,7 +22,7 @@ Cambia la forma en **Configuración → Apariencia → Forma de la isla**.
 
 ## Instalar Rabi
 
-1. Abre [Releases](https://github.com/edu612/Rabi/releases/latest) y descarga **Rabi-Setup.exe** para Windows x64.
+1. Abre [Releases](https://github.com/edu612/Rabi/releases/latest) y descarga **Rabi.exe** para Windows de 64 bits.
 2. Ejecuta el instalador. Puedes elegir la carpeta al instalarlo por primera vez.
 3. Abre Rabi y recorre la guía. La isla aparece arriba, en el centro de la pantalla.
 
