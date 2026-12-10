@@ -5,10 +5,11 @@ import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { open } from "@tauri-apps/plugin-dialog";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { ArrowRight, CalendarDays, Check, ChevronLeft, ChevronRight, Copy, Link2, RefreshCw, Settings2 } from "lucide-react";
+import { ArrowRight, Bell, CalendarDays, Check, ChevronLeft, ChevronRight, Clock3, Copy, Link2, MapPin, RefreshCw, Settings2, Video } from "lucide-react";
 import { getLocale, t, useTranslation } from "../i18n";
-import { useGoogleCalendar } from "../hooks/useGoogleCalendar";
+import { calendarAlertOptions, calendarDay, useGoogleCalendar } from "../hooks/useGoogleCalendar";
 import { appointmentsForDay } from "./CalendarAgenda";
+import type { CalendarAppointment } from "../googleCalendar";
 
 type SignInState = "idle" | "working" | "client" | "account";
 let signInState: SignInState = "idle";
@@ -23,7 +24,31 @@ function subscribeSignIn(notify: () => void) {
 }
 const readSignIn = () => signInState;
 
-export function GoogleAgendaPanel() {
+function plainDescription(event: CalendarAppointment) {
+	if (!event.description || !event.descriptionIsHtml) return event.description;
+	const template = document.createElement("template");
+	template.innerHTML = event.description;
+	template.content.querySelectorAll("script, style").forEach((node) => node.remove());
+	template.content.querySelectorAll("p, div, li, br").forEach((node) => node.after("\n"));
+	return template.content.textContent?.trim();
+}
+
+function googleMeetUrl(value: string | undefined): string | undefined {
+	if (!value) return;
+	try {
+		const url = new URL(value);
+		if (url.origin === "https://meet.google.com" && !url.username && !url.password) return url.href;
+	} catch {
+		// Older calendar feeds can include an invalid URL.
+	}
+}
+
+export function GoogleAgendaPanel({ initialEvent, alertMinutes, onChangeAlertMinutes, timeFormat24h }: {
+	initialEvent: CalendarAppointment | null;
+	alertMinutes: number;
+	onChangeAlertMinutes: (minutes: number) => Promise<void>;
+	timeFormat24h: boolean;
+}) {
 	useTranslation();
 	const [connected, setConnected] = useState<boolean | null>(null);
 	const [manage, setManage] = useState(false);
@@ -35,14 +60,28 @@ export function GoogleAgendaPanel() {
 	const working = busy || signin === "working";
 	const [failed, setFailed] = useState("");
 	const [copyStatus, setCopyStatus] = useState<"copied" | "error" | null>(null);
-	const [day, setDay] = useState(() => new Date());
-	const year = day.getFullYear();
-	const monthIndex = day.getMonth();
-	const month = useMemo(() => new Date(year, monthIndex, 1), [year, monthIndex]);
-	const agenda = useGoogleCalendar(connected === true, month);
-	const events = appointmentsForDay(agenda.appointments, day);
-	const dateLabel = day.toLocaleDateString(getLocale(), { weekday: "short", month: "short", day: "numeric" });
-	const time = new Intl.DateTimeFormat(getLocale(), { hour: "numeric", minute: "2-digit" });
+	const [alertFailed, setAlertFailed] = useState(false);
+	const [alertSaving, setAlertSaving] = useState(false);
+	const [meetFailed, setMeetFailed] = useState(false);
+	const [selected, setSelected] = useState(initialEvent);
+	const [upcoming, setUpcoming] = useState(false);
+	const [chosenDay, setChosenDay] = useState<Date | null>(() => initialEvent && calendarDay(initialEvent.start));
+	const today = calendarDay(new Date());
+	const day = upcoming ? today : chosenDay ?? today;
+	const end = calendarDay(day, upcoming ? 7 : 1);
+	const agenda = useGoogleCalendar(connected === true, day, end);
+	const days = Array.from({ length: upcoming ? 7 : 1 }, (_, index) => {
+		const date = calendarDay(day, index);
+		const events = appointmentsForDay(agenda.appointments, date)
+			.filter((event) => index === 0 || event.start >= date)
+			.sort((a, b) => Number(b.allDay) - Number(a.allDay) || +a.start - +b.start);
+		return { date, events };
+	});
+	const dateFormat = new Intl.DateTimeFormat(getLocale(), { weekday: "short", month: "short", day: "numeric" });
+	const time = new Intl.DateTimeFormat(getLocale(), { hour: "numeric", minute: "2-digit", hour12: !timeFormat24h });
+	const dateLabel = dateFormat.format(day);
+	const eventTitle = (event: CalendarAppointment) => event.title || t("googleCalendar.untitled");
+	const eventTime = (event: CalendarAppointment) => event.allDay ? t("googleCalendar.allDay") : time.format(event.start);
 
 	useEffect(() => {
 		let disposed = false;
@@ -61,7 +100,13 @@ export function GoogleAgendaPanel() {
 
 	function changeDay(offset: number) {
 		setCopyStatus(null);
-		setDay(new Date(year, monthIndex, day.getDate() + offset));
+		setChosenDay(calendarDay(day, offset));
+	}
+
+	function changeView(next: boolean) {
+		setCopyStatus(null);
+		setUpcoming(next);
+		setChosenDay(null);
 	}
 
 	async function signIn() {
@@ -95,6 +140,7 @@ export function GoogleAgendaPanel() {
 			if (disconnect) await invoke("calendar_disconnect");
 			else await invoke("calendar_connect", { address });
 			setConnected(!disconnect);
+			setSelected(null);
 			setManage(false);
 			setAddress("");
 		} catch { setFailed("connection"); }
@@ -102,14 +148,39 @@ export function GoogleAgendaPanel() {
 	}
 
 	async function copyDay() {
-		const lines = events.map((event) =>
-			`${event.allDay ? t("googleCalendar.allDay") : time.format(event.start)} · ${event.title || t("googleCalendar.untitled")}`
+		const lines = days.filter((item) => item.events.length).flatMap(({ date, events }) =>
+			[dateFormat.format(date), ...events.map((event) => `${eventTime(event)} · ${eventTitle(event)}`), ""]
 		);
 		try {
-			await writeText([dateLabel, ...lines].join("\n"));
+			await writeText(lines.join("\n").trimEnd());
 			setCopyStatus("copied");
 		} catch { setCopyStatus("error"); }
 	}
+
+	async function changeAlert(minutes: number) {
+		setAlertFailed(false);
+		setAlertSaving(true);
+		try {
+			await onChangeAlertMinutes(minutes);
+		} catch {
+			setAlertFailed(true);
+		} finally {
+			setAlertSaving(false);
+		}
+	}
+
+	const description = useMemo(() => selected && plainDescription(selected), [selected]);
+	const meet = googleMeetUrl(selected?.meetUrl);
+	const detailEnd = selected && selected.end > selected.start
+		? selected.allDay ? calendarDay(selected.end, -1) : selected.end
+		: selected?.start;
+	const detailDate = selected && detailEnd && (
+		selected.allDay
+			? `${dateFormat.formatRange(selected.start, detailEnd)} · ${t("googleCalendar.allDay")}`
+			: new Intl.DateTimeFormat(getLocale(), {
+				weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", hour12: !timeFormat24h
+			}).formatRange(selected.start, detailEnd)
+	);
 
 	return (
 		<section className="rabi-google-panel">
@@ -126,7 +197,7 @@ export function GoogleAgendaPanel() {
 			</header>
 			{connected === null ? <p className="island-tool-status" role="status">{t("googleCalendar.loading")}</p>
 				: !connected || manage || agenda.needsSignIn ? (
-					<div className="rabi-google-connect">
+					<div className="rabi-google-connect" onWheel={(event) => event.stopPropagation()}>
 						<div className="rabi-google-connect-mark"><CalendarDays size={24} /></div>
 						<strong>{t(account.connected ? "googleCalendar.connectedAccount" : "googleCalendar.accountTitle")}</strong>
 						<p>{t(agenda.needsSignIn ? "googleCalendar.reconnect" : "googleCalendar.readOnly")}</p>
@@ -157,27 +228,66 @@ export function GoogleAgendaPanel() {
 								{t("googleCalendar.disconnect")}
 							</button>}
 						</div>
+						{connected && manage && !showLink && <fieldset className="rabi-google-alert-options" disabled={alertSaving || working}>
+							<legend><Bell size={13} />{t("googleCalendar.alerts")}</legend>
+							<div className="rabi-island-segments">
+								{calendarAlertOptions.map((minutes) => <button key={minutes} type="button" aria-pressed={alertMinutes === minutes}
+									onClick={() => void changeAlert(minutes)}>
+									{minutes ? t("googleCalendar.alertLead", { minutes }) : t("googleCalendar.alertOff")}
+								</button>)}
+							</div>
+							{alertFailed && <small role="alert">{t("googleCalendar.alertSaveFailed")}</small>}
+						</fieldset>}
 						{(failed || signin === "client" || signin === "account") &&
 							<small role="alert">{t(failed ? "googleCalendar.connectionFailed" : signin === "client" ? "googleCalendar.clientInvalid" : "googleCalendar.signInFailed")}</small>}
 					</div>
+				) : selected ? (
+					<>
+						<div className="rabi-google-detail-nav">
+							<button type="button" className="island-tool-quiet" onClick={() => setSelected(null)}><ChevronLeft size={14} />{t("googleCalendar.backToAgenda")}</button>
+						</div>
+						<div className="rabi-google-detail" onWheel={(event) => event.stopPropagation()}>
+							<h2>{eventTitle(selected)}</h2>
+							<p><Clock3 size={14} aria-hidden="true" />{detailDate}</p>
+							{selected.location && <p><MapPin size={14} aria-hidden="true" />{selected.location}</p>}
+							{description && <div className="rabi-google-description">{description}</div>}
+						</div>
+						{meet && <div className="island-tool-actions rabi-google-footer">
+							{meetFailed && <small role="alert">{t("googleCalendar.meetFailed")}</small>}
+							<button className="island-tool-primary" type="button" onClick={() => {
+								setMeetFailed(false);
+								void openUrl(meet).catch(() => setMeetFailed(true));
+							}}><Video size={14} />{t("googleCalendar.joinMeet")}</button>
+						</div>}
+					</>
 				) : (
 					<>
-						<div className="rabi-google-date">
-							<button className="island-tool-icon" type="button" onClick={() => changeDay(-1)} aria-label={t("googleCalendar.previousDay")}><ChevronLeft size={14} /></button>
-							<strong>{dateLabel}</strong>
-							<button className="island-tool-icon" type="button" onClick={() => changeDay(1)} aria-label={t("googleCalendar.nextDay")}><ChevronRight size={14} /></button>
-							<button className="island-tool-quiet" type="button" onClick={() => { setCopyStatus(null); setDay(new Date()); }}>{t("ui.calendar.today")}</button>
+						<div className="rabi-google-toolbar">
+							<div className="rabi-island-segments">
+								<button type="button" aria-pressed={!upcoming && +day === +today} onClick={() => changeView(false)}>{t("ui.calendar.today")}</button>
+								<button type="button" aria-pressed={upcoming} onClick={() => changeView(true)}>{t("googleCalendar.upcoming")}</button>
+							</div>
+							<div className="rabi-google-date">
+								{!upcoming && <button className="island-tool-icon" type="button" onClick={() => changeDay(-1)} aria-label={t("googleCalendar.previousDay")}><ChevronLeft size={14} /></button>}
+								<strong>{upcoming ? dateFormat.formatRange(day, calendarDay(end, -1)) : dateLabel}</strong>
+								{!upcoming && <button className="island-tool-icon" type="button" onClick={() => changeDay(1)} aria-label={t("googleCalendar.nextDay")}><ChevronRight size={14} /></button>}
+							</div>
 						</div>
-						<div className="rabi-agenda-list" onWheel={(event) => event.stopPropagation()}>
-							{events.map((event) => <div key={event.id} className="rabi-agenda-event">
-								<small>{event.allDay ? t("googleCalendar.allDay") : time.format(event.start)}</small>
-								<strong title={event.title}>{event.title || t("googleCalendar.untitled")}</strong>
+						<div key={`${+day}/${upcoming}`} className="rabi-agenda-list rabi-google-list" onWheel={(event) => event.stopPropagation()}>
+							{days.filter((item) => item.events.length).map(({ date, events }) => <div className="rabi-google-day" key={+date}>
+								{upcoming && <h2>{dateFormat.format(date)}</h2>}
+								{events.map((event) => <button key={`${event.id}/${+event.start}`} type="button" className="rabi-agenda-event"
+									onClick={() => { setMeetFailed(false); setSelected(event); }}>
+									<small>{eventTime(event)}</small>
+									<strong title={event.title}>{eventTitle(event)}</strong>
+									<ChevronRight size={14} aria-hidden="true" />
+								</button>)}
 							</div>)}
-							{!events.length && <p>{t(agenda.busy ? "googleCalendar.loading" : "googleCalendar.empty")}</p>}
+							{!days.some((item) => item.events.length) && <p role="status"><CalendarDays size={18} />{t(agenda.busy ? "googleCalendar.loading" : upcoming ? "googleCalendar.emptyUpcoming" : "googleCalendar.empty")}</p>}
 						</div>
 						<div className="island-tool-actions rabi-google-footer">
 							{(agenda.failed || copyStatus === "error") && <small role="status">{t(agenda.failed ? "googleCalendar.refreshFailed" : "googleCalendar.copyFailed")}</small>}
-							<button className="island-tool-quiet" type="button" disabled={!events.length} onClick={() => void copyDay()}>
+							<button className="island-tool-quiet" type="button" disabled={!days.some((item) => item.events.length)} onClick={() => void copyDay()}>
 								{copyStatus === "copied" ? <Check size={13} /> : <Copy size={13} />}
 								{t(copyStatus === "copied" ? "googleCalendar.copied" : "googleCalendar.copyDay")}
 							</button>

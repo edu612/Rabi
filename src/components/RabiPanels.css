@@ -192,9 +192,10 @@
 .rabi-google-surface { position: absolute; inset: 36px 0 0; z-index: 2; padding: 10px 15px 13px; overflow: clip; }
 .rabi-google-panel { display: flex; flex-direction: column; gap: 8px; min-height: 0; min-width: 0; height: 100%; }
 .rabi-google-panel > header > svg { color: #c3afff; }
+.rabi-google-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px 10px; }
 .rabi-google-date { display: flex; align-items: center; gap: 5px; }
-.rabi-google-date strong { flex: 1; font-size: 11px; text-align: center; }
-.rabi-google-date .island-tool-quiet { margin-left: auto; }
+.rabi-google-date strong { font-size: 11px; text-align: center; }
+.rabi-google-date .island-tool-icon { width: 26px; }
 .rabi-google-link {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
@@ -239,6 +240,72 @@
 .rabi-google-signin { min-width: 145px; border-radius: 15px; }
 .rabi-google-connect > .island-tool-actions { justify-content: center; }
 .rabi-google-footer { min-height: 27px; }
+.rabi-google-alert-options {
+	min-width: 0;
+	max-width: 100%;
+	padding: 5px 0 0;
+	margin: 0;
+	border: 0;
+}
+.rabi-google-alert-options legend { display: inline-flex; align-items: center; gap: 5px; margin-inline: auto; font-size: 11px; }
+.rabi-google-alert-options .rabi-island-segments { justify-content: center; flex-wrap: wrap; }
+.rabi-google-list, .rabi-google-detail { min-width: 0; overflow: hidden auto; scrollbar-width: none; }
+.rabi-google-day { display: grid; gap: 5px; min-width: 0; }
+.rabi-google-day h2 { margin: 6px 7px 1px; font-size: 11px; color: var(--bloom-text-muted, currentColor); }
+.rabi-google-list button.rabi-agenda-event {
+	grid-template-columns: max-content minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 8px;
+	padding: 9px 10px;
+	border: 0;
+	border-radius: 11px;
+	color: inherit;
+	font: inherit;
+	text-align: start;
+	cursor: pointer;
+	transition: background 150ms ease;
+}
+.rabi-google-list button.rabi-agenda-event:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+.rabi-google-list .rabi-agenda-event small { font-variant-numeric: tabular-nums; }
+.rabi-google-list .rabi-agenda-event > svg { opacity: .55; }
+.rabi-google-detail {
+	flex: 1;
+	min-height: 0;
+	padding: 13px;
+	border-radius: 14px;
+	background: color-mix(in srgb, currentColor 5%, transparent);
+	overflow-wrap: anywhere;
+}
+.rabi-google-detail h2 { margin: 0 0 8px; font-size: 16px; }
+.rabi-google-detail p { display: flex; align-items: flex-start; gap: 7px; margin: 6px 0; font-size: 12px; }
+.rabi-google-detail p svg { flex: none; margin-top: 1px; color: #c3afff; }
+.rabi-google-description { margin-top: 11px; font-size: 12px; line-height: 1.45; white-space: pre-wrap; }
+.activity-bubble.rabi-google-notice {
+	left: 50%;
+	translate: -50% 0;
+	z-index: 10;
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 9px;
+	width: min(285px, calc(100% - 32px));
+	height: 44px;
+	box-sizing: border-box;
+	padding-inline: 11px;
+	border: 0;
+	border-radius: 14px;
+	color: var(--bloom-text, white);
+	font: inherit;
+	text-align: start;
+}
+.rabi-google-notice > svg { color: #c3afff; }
+.rabi-google-notice span { display: grid; gap: 2px; min-width: 0; }
+.rabi-google-notice strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.rabi-google-notice small { font-size: 10px; color: var(--bloom-text-muted, currentColor); }
+@media (prefers-reduced-motion: no-preference) {
+	.rabi-google-list, .rabi-google-detail { animation: rabi-google-enter 160ms ease-out both; }
+}
+@keyframes rabi-google-enter { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
 .rabi-agenda > header strong { flex: 1; }
 .rabi-agenda-event {
 	display: grid;
@@ -257,6 +324,7 @@
 	.cc-boost-action[data-working="true"] img { animation: none; }
 	.calendar-grid button.calendar-day { transition: none; }
 	.island-tool-icon, .island-tool-primary, .island-tool-quiet, .rabi-island-segments button { transition: none; }
+	.rabi-google-list button.rabi-agenda-event { transition: none; }
 }
 
 .calendar-grid button.calendar-day {

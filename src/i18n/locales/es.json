@@ -74,7 +74,17 @@
 		"untitled": "Evento sin título",
 		"loading": "Cargando eventos…",
 		"empty": "No hay eventos para este día.",
-		"refreshFailed": "No se pudo actualizar Google Calendar."
+		"refreshFailed": "No se pudo actualizar Google Calendar.",
+		"upcoming": "Próximos",
+		"emptyUpcoming": "No hay eventos en los próximos siete días.",
+		"backToAgenda": "Volver a la agenda",
+		"joinMeet": "Unirse en Google Meet",
+		"meetFailed": "No se pudo abrir Google Meet.",
+		"alerts": "Avisos de eventos en la isla",
+		"alertOff": "Desactivados",
+		"alertLead": "{{minutes}} min",
+		"alertSaveFailed": "No se pudo guardar la preferencia de avisos.",
+		"eventAlert": "Google Calendar · {{time}}"
 	},
 	"cleanup": {
 		"temporariesRemoved_one": "{{count}} archivo temporal eliminado",

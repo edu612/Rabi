@@ -74,7 +74,17 @@
 		"untitled": "Untitled event",
 		"loading": "Loading events…",
 		"empty": "No events for this day.",
-		"refreshFailed": "Couldn’t refresh Google Calendar."
+		"refreshFailed": "Couldn’t refresh Google Calendar.",
+		"upcoming": "Upcoming",
+		"emptyUpcoming": "No events in the next seven days.",
+		"backToAgenda": "Back to agenda",
+		"joinMeet": "Join Google Meet",
+		"meetFailed": "Couldn’t open Google Meet.",
+		"alerts": "Event alerts on the island",
+		"alertOff": "Off",
+		"alertLead": "{{minutes}} min",
+		"alertSaveFailed": "Couldn’t save the alert preference.",
+		"eventAlert": "Google Calendar · {{time}}"
 	},
 	"cleanup": {
 		"oneClickHint": "Remove temporary files at least seven days old",

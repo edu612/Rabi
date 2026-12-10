@@ -6,6 +6,10 @@ export type CalendarAppointment = {
 	start: Date;
 	end: Date;
 	allDay: boolean;
+	description?: string;
+	descriptionIsHtml?: boolean;
+	location?: string;
+	meetUrl?: string;
 };
 
 function localDate(time: ICAL.Time): Date {
@@ -13,14 +17,17 @@ function localDate(time: ICAL.Time): Date {
 }
 
 export function readCalendarMonth(feed: string, month: Date): CalendarAppointment[] {
+	return readCalendarRange(feed, new Date(month.getFullYear(), month.getMonth(), 1),
+		new Date(month.getFullYear(), month.getMonth() + 1, 1));
+}
+
+export function readCalendarRange(feed: string, first: Date, last: Date): CalendarAppointment[] {
 	const calendar = new ICAL.Component(ICAL.parse(feed));
 	for (const zone of calendar.getAllSubcomponents("vtimezone")) {
 		const timezone = new ICAL.Timezone({ component: zone });
 		if (timezone.tzid) ICAL.TimezoneService.register(timezone);
 	}
 	const entries = calendar.getAllSubcomponents("vevent");
-	const first = new Date(month.getFullYear(), month.getMonth(), 1);
-	const last = new Date(month.getFullYear(), month.getMonth() + 1, 1);
 	const results = new Map<string, CalendarAppointment>();
 	const append = (event: ICAL.Event, startTime: ICAL.Time, endTime: ICAL.Time) => {
 		if (event.component.getFirstPropertyValue("status") === "CANCELLED") return;
@@ -28,7 +35,11 @@ export function readCalendarMonth(feed: string, month: Date): CalendarAppointmen
 		const end = localDate(endTime);
 		if (start >= last || Math.max(start.getTime() + 1, end.getTime()) <= first.getTime()) return;
 		const id = event.uid + "/" + start.getTime();
-		results.set(id, { id, title: event.summary?.trim() ?? "", start, end, allDay: startTime.isDate });
+		results.set(id, {
+			id, title: event.summary?.trim() ?? "", start, end, allDay: startTime.isDate,
+			location: event.location?.trim(), description: event.description?.trim(),
+			meetUrl: event.component.getFirstPropertyValue("url")?.toString()
+		});
 	};
 	const exceptions = new Map<string, ICAL.Component[]>();
 	for (const entry of entries) {

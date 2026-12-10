@@ -318,11 +318,15 @@ struct EventTime {
 }
 
 #[derive(Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct CalendarEvent {
     id: String,
     summary: Option<String>,
     start: Option<EventTime>,
     end: Option<EventTime>,
+    location: Option<String>,
+    description: Option<String>,
+    hangout_link: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -353,7 +357,10 @@ pub async fn calendar_account_events(
         ("singleEvents", "true"),
         ("orderBy", "startTime"),
         ("maxResults", "250"),
-        ("fields", "nextPageToken,items(id,summary,start,end)"),
+        (
+            "fields",
+            "nextPageToken,items(id,summary,start,end,location,description,hangoutLink)",
+        ),
     ]);
     let mut page_token: Option<String> = None;
     let mut events = Vec::new();

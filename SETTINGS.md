@@ -57,6 +57,7 @@ Edit `settings.json` with any text editor while Rabi is running. Changes are app
 | `bloom-notch-devices-enabled` | `"true"` / `"false"` | `"false"` | Show the Connected devices panel in the notch. |
 | `bloom-notch-chat-enabled` | `"true"` / `"false"` | `"true"` | Show Chat after Command Center in the notch. Settings keeps at least one panel on; if all are off, the notch shows Command Center. |
 | `bloom-notch-google-calendar-enabled` | `"true"` / `"false"` | `"true"` | Show the Google Calendar panel and its events within the island. |
+| `bloom-google-calendar-alert-minutes` | `"0"`, `"5"`, `"10"`, `"15"`, `"30"` | `"0"` | Minutes before a timed event to show an island alert. Zero disables alerts. |
 | `bloom-chat-avatar` | Base64 PNG or WebP data URL | (unset) | Photo chosen in Chat settings. When unset, the chat uses the account photo if available, initials or a profile icon. |
 | `bloom-music-mode-enabled`  | `"true"` / `"false"`              | `"true"` | Enable interactive music media widget.                                                                   |
 | `bloom-music-compact-notch` | `"true"` / `"false"`              | `"true"` | Show compact music display (visualizer + artwork) in collapsed notch.                                    |

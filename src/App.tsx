@@ -45,7 +45,9 @@ import type { BudLevel, BudsBattery } from "./devices/connectedDevices";
 import { ConnectedDevicesPanel } from "./components/ConnectedDevicesPanel";
 import { Calendar, calendarRows } from "./components/Calendar";
 import { CalendarAgenda, appointmentsForDay } from "./components/CalendarAgenda";
-import { googleCalendarPanelSetting, useGoogleCalendar } from "./hooks/useGoogleCalendar";
+import { calendarAlertMinutes, googleCalendarAlertSetting, googleCalendarPanelSetting, useGoogleCalendar } from "./hooks/useGoogleCalendar";
+import { useGoogleCalendarAlert } from "./hooks/useGoogleCalendarAlert";
+import type { CalendarAppointment } from "./googleCalendar";
 import { AppVolumeMixer } from "./components/AppVolumeMixer";
 import { BoostAction, useBoost } from "./components/BoostAction";
 import { GoogleAgendaPanel } from "./components/GoogleAgendaPanel";
@@ -65,6 +67,7 @@ import {
 	HardDrive,
 	ArrowUpDown,
 	BellRing,
+	CalendarDays,
 	Play,
 	Pause,
 	RotateCcw,
@@ -671,6 +674,8 @@ function App() {
 	const [settingsGoogleCalendarEnabled, setSettingsGoogleCalendarEnabled] = useState(
 		() => localStorage.getItem(googleCalendarPanelSetting) !== "false"
 	);
+	const [googleAlertMinutes, setGoogleAlertMinutes] = useState(() => calendarAlertMinutes(localStorage.getItem(googleCalendarAlertSetting)));
+	const [googleAgendaSelection, setGoogleAgendaSelection] = useState<CalendarAppointment | null>(null);
 	const isOpenRef = useRef(false);
 	isOpenRef.current = isOpen;
 	const [isReady, setIsReady] = useState(false);
@@ -976,6 +981,11 @@ function App() {
 
 	const isAnyInteraction = isHovered || isNotchHovered || isEdgeHovered;
 	const onboardingReveal = useOnboardingReveal();
+	const googleCalendarAlert = useGoogleCalendarAlert(
+		windowLabel === "main" && isReady && settingsGoogleCalendarEnabled, googleAlertMinutes, isVisible
+	);
+	const googleNotice = googleCalendarAlert.notice;
+
 	const isHidden =
 		!onboardingReveal &&
 		!startupAnimating &&
@@ -983,6 +993,7 @@ function App() {
 		!agentAlertOnScreen &&
 		!deviceAlertOnScreen &&
 		!reminders.due &&
+		!googleNotice &&
 		!(settingsChatPanelEnabled && chatActivity) &&
 		((notchMode === "smart" && isOverlapped && interactionState === "none") ||
 			(notchMode === "peek" && interactionState === "none" && !eventPeek));
@@ -1253,6 +1264,7 @@ function App() {
 				setSettingsDevicesPanelEnabled(getVal("bloom-notch-devices-enabled", "false") === "true");
 				setSettingsChatPanelEnabled(getVal(chatPanelSetting) !== "false");
 				setSettingsGoogleCalendarEnabled(getVal(googleCalendarPanelSetting) !== "false");
+				setGoogleAlertMinutes(calendarAlertMinutes(getVal(googleCalendarAlertSetting)));
 				setChatAvatar(normalizeChatAvatar(getVal(chatAvatarSetting)));
 				setSettingsTimerSoundEnabled(getVal("bloom-timer-sound-enabled", "true") !== "false");
 				setSettingsMusicModeEnabled(getVal("bloom-music-mode-enabled", "true") !== "false");
@@ -1371,6 +1383,7 @@ function App() {
 			"bloom-notch-devices-enabled": setSettingsDevicesPanelEnabled,
 			[chatPanelSetting]: setSettingsChatPanelEnabled,
 			[googleCalendarPanelSetting]: setSettingsGoogleCalendarEnabled,
+			[googleCalendarAlertSetting]: { set: (value) => setGoogleAlertMinutes(calendarAlertMinutes(value)), defaultValue: 0 },
 			[chatAvatarSetting]: (value: unknown) => setChatAvatar(normalizeChatAvatar(value)),
 			"bloom-timer-sound-enabled": setSettingsTimerSoundEnabled,
 			"bloom-music-mode-enabled": setSettingsMusicModeEnabled,
@@ -3279,6 +3292,9 @@ function App() {
 	const isChatOpen = isOpen && bloomMode === "chat";
 	const isGoogleAgendaOpen = isOpen && bloomMode === "google-calendar";
 	useEffect(() => {
+		if (!isGoogleAgendaOpen) setGoogleAgendaSelection(null);
+	}, [isGoogleAgendaOpen]);
+	useEffect(() => {
 		if (chatActivity !== "ready") return;
 		const timer = window.setTimeout(() => setChatActivity(null), isChatOpen ? 25_000 : 6500);
 		return () => window.clearTimeout(timer);
@@ -4514,7 +4530,14 @@ function App() {
 											initial={reduceMotion ? false : { opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}
 											exit={{ opacity: 0, pointerEvents: "none", transition: { duration: reduceMotion ? 0 : 0.1 } }}
 											transition={CONTROL_VIEW_TRANSITION} onClick={(event) => event.stopPropagation()}>
-											<GoogleAgendaPanel />
+											<GoogleAgendaPanel key={googleAgendaSelection ? `${googleAgendaSelection.id}/${+googleAgendaSelection.start}` : "agenda"}
+												initialEvent={googleAgendaSelection} alertMinutes={googleAlertMinutes} timeFormat24h={timeFormat24h}
+												onChangeAlertMinutes={async (minutes) => {
+													const value = String(minutes);
+													await invoke("save_setting", { key: googleCalendarAlertSetting, value });
+													setGoogleAlertMinutes(minutes);
+													localStorage.setItem(googleCalendarAlertSetting, value);
+												}} />
 										</motion.div>
 									)}
 								</AnimatePresence>
@@ -4930,13 +4953,39 @@ function App() {
 							className="activity-bubble rabi-boost-toast"
 							role="status"
 							initial={reduceMotion ? false : { opacity: 0, y: -5, scale: 0.96 }}
-							animate={{ opacity: 1, y: 0, scale: 1, top: Math.min(pillTargetHeight + (reminders.due ? 80 : 6), window.innerHeight / scale - islandInset - 34) }}
+							animate={{ opacity: 1, y: 0, scale: 1, top: Math.min(pillTargetHeight + (reminders.due ? 80 : 6) + (googleNotice ? 50 : 0), window.innerHeight / scale - islandInset - 34) }}
 							exit={{ opacity: 0, y: reduceMotion ? 0 : -3 }}
 							transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 400, damping: 34 }}
 							onAnimationComplete={() => reportNotchRect.current()}
 						>
 							<span>{boost.notice.message}</span>
 						</motion.div>
+					)}
+				</AnimatePresence>
+				<AnimatePresence onExitComplete={() => reportNotchRect.current()}>
+					{googleNotice && isReady && isVisible && !isHidden && (
+						<motion.button type="button" key={`${googleNotice.id}/${+googleNotice.start}`}
+							className="activity-bubble rabi-google-notice"
+							initial={reduceMotion ? false : { opacity: 0, y: -5 }}
+							animate={{ opacity: 1, y: 0, top: Math.max(42, Math.min(pillTargetHeight + (reminders.due ? 80 : 6), window.innerHeight / scale - islandInset - 50)) }}
+							exit={{ opacity: 0 }}
+							transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 380, damping: 32 }}
+							onAnimationComplete={() => reportNotchRect.current()}
+							onClick={(event) => {
+								event.stopPropagation();
+								setGoogleAgendaSelection(googleNotice);
+								openNotch("google-calendar");
+								googleCalendarAlert.dismiss();
+							}}>
+							<CalendarDays size={16} aria-hidden="true" />
+							<span role="status">
+								<small>{t("googleCalendar.eventAlert", { time: new Intl.DateTimeFormat(getLocale(), {
+									hour: "numeric", minute: "2-digit", hour12: !timeFormat24h
+								}).format(googleNotice.start) })}</small>
+								<strong>{googleNotice.title || t("googleCalendar.untitled")}</strong>
+							</span>
+							<ChevronRight size={14} aria-hidden="true" />
+						</motion.button>
 					)}
 				</AnimatePresence>
 				<AnimatePresence onExitComplete={() => reportNotchRect.current()}>

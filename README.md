@@ -24,7 +24,8 @@ Pasa el cursor por encima de la isla y haz clic para abrirla. Usa las flechas pa
 
 - **Controla lo que ya suena en Windows.** Mira la carátula y ajusta la reproducción desde la isla. El mezclador permite cambiar el volumen de cada aplicación por separado.
 - **Ajusta el equipo.** Abre el Centro de control para gestionar Wi‑Fi, Bluetooth, volumen y brillo. El control de brillo depende de lo que permita la pantalla.
-- **Organiza tus pendientes.** Usa el calendario, el temporizador y los recordatorios. Puedes conectar Google Calendar si tienes configurado un cliente OAuth de escritorio. Los paneles se pueden ocultar desde **Configuración → Notch**.
+- **Organiza tus pendientes.** Usa el calendario, el temporizador y los recordatorios. Los paneles se pueden ocultar desde **Configuración → Notch**.
+- **Consulta Google Calendar.** Revisa los eventos de hoy y de los próximos siete días, abre sus detalles y únete con el enlace de Google Meet cuando esté disponible. Puedes activar avisos en los ajustes del calendario. Para conectar tu cuenta por primera vez, importa un cliente OAuth de escritorio de Google Cloud.
 - **Recoge archivos y texto.** Arrastra elementos al Estante de trabajo y vuelve a sacarlos cuando los necesites. En **Momentos** puedes guardar una selección de ventanas y archivos para retomarla después.
 - **Abre el chat sin cambiar de ventana.** Adjunta fotos o documentos y recupera tus conversaciones en Rabi. Los modos **ChatGPT con plan** y **Codex Gratis** tienen historiales separados y usan los límites de su cuenta. Codex Gratis requiere una instalación local compatible con ese modo.
 

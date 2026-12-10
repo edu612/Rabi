@@ -100,6 +100,16 @@ This page is generated from the [current English catalog](../src/i18n/locales/en
 | `googleCalendar.loading` | Loading events… |
 | `googleCalendar.empty` | No events for this day. |
 | `googleCalendar.refreshFailed` | Couldn’t refresh Google Calendar. |
+| `googleCalendar.upcoming` | Upcoming |
+| `googleCalendar.emptyUpcoming` | No events in the next seven days. |
+| `googleCalendar.backToAgenda` | Back to agenda |
+| `googleCalendar.joinMeet` | Join Google Meet |
+| `googleCalendar.meetFailed` | Couldn’t open Google Meet. |
+| `googleCalendar.alerts` | Event alerts on the island |
+| `googleCalendar.alertOff` | Off |
+| `googleCalendar.alertLead` | {{minutes}} min |
+| `googleCalendar.alertSaveFailed` | Couldn’t save the alert preference. |
+| `googleCalendar.eventAlert` | Google Calendar · {{time}} |
 
 ## Cleanup
 
