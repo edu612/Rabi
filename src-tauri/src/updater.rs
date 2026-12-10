@@ -8,7 +8,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_updater::UpdaterExt;
 
 /// Minimum time between background update checks. Manual checks bypass this.
-const CHECK_INTERVAL_SECS: i64 = 24 * 60 * 60;
+const CHECK_INTERVAL_SECS: i64 = 10 * 60;
 /// Network timeout for a single manifest request. Generous on purpose: a
 /// stalled TCP connect to github.com can burn ~21s in SYN retries before
 /// succeeding, and the previous 10s cap made every check time out on such
@@ -133,16 +133,23 @@ fn state_is_current(state: &PersistedUpdateState, current_version: &str) -> bool
     state.app_version == current_version
 }
 
-/// Returns a cached result only when the last check is recent and was made
-/// against the version currently running (so updating invalidates the cache).
+fn cache_remaining(
+    state: &PersistedUpdateState,
+    current_version: &str,
+    now: i64,
+) -> Option<Duration> {
+    if state.last_check <= 0 || !state_is_current(state, current_version) {
+        return None;
+    }
+    let age = now.saturating_sub(state.last_check);
+    (0..CHECK_INTERVAL_SECS)
+        .contains(&age)
+        .then(|| Duration::from_secs((CHECK_INTERVAL_SECS - age) as u64))
+}
+
 fn cached_result(app: &AppHandle) -> Option<UpdateCheckResult> {
     let state = read_state(app);
-    if state.last_check == 0 || now_secs() - state.last_check >= CHECK_INTERVAL_SECS {
-        return None;
-    }
-    if !state_is_current(&state, &app.package_info().version.to_string()) {
-        return None;
-    }
+    cache_remaining(&state, &app.package_info().version.to_string(), now_secs())?;
     Some(result_from_state(&state))
 }
 
@@ -220,12 +227,16 @@ pub async fn check(app: &AppHandle, force: bool) -> Result<UpdateCheckResult, St
             attempted_at: previous.attempted_at,
         },
     );
-    if let Ok(mut cached) = LAST_CHECK.lock() {
+    let changed = LAST_CHECK.lock().map_or(true, |mut cached| {
+        let changed = cached.as_ref().is_none_or(|last| {
+            last.available != result.available || last.version != result.version
+        });
         *cached = Some(result.clone());
+        changed
+    });
+    if changed {
+        let _ = app.emit("update-available", &result);
     }
-    // Report the outcome (including "no update") so the UI can clear a stale
-    // badge after this version replaced one that had an update pending.
-    let _ = app.emit("update-available", &result);
     Ok(result)
 }
 
@@ -339,16 +350,29 @@ async fn install_inner(app: &AppHandle) -> Result<(), String> {
     Ok(())
 }
 
-/// Startup entry point: always checks so the UI can show an update badge, and
-/// auto-installs only when the user enabled it and the release has aged.
-pub async fn run_startup_check(app: AppHandle) {
-    if !has_release_feed(&app) {
+pub async fn run_update_monitor(app: AppHandle) {
+    if cfg!(debug_assertions) || !has_release_feed(&app) {
         return;
     }
-    let auto_update =
-        crate::utils::get_setting_str(&app, "bloom-auto-update").as_deref() == Some("true");
+    run_startup_check(&app).await;
 
-    let Ok(result) = check(&app, false).await else {
+    let version = app.package_info().version.to_string();
+    loop {
+        // If a check failed, wait a full interval before retrying. When a
+        // fresh result exists (including a manual check), reuse its lifetime.
+        let delay = cache_remaining(&read_state(&app), &version, now_secs())
+            .unwrap_or_else(|| Duration::from_secs(CHECK_INTERVAL_SECS as u64));
+        tokio::time::sleep(delay).await;
+        let _ = check(&app, false).await;
+    }
+}
+
+/// Only the startup check can install updates automatically.
+async fn run_startup_check(app: &AppHandle) {
+    let auto_update =
+        crate::utils::get_setting_str(app, "bloom-auto-update").as_deref() == Some("true");
+
+    let Ok(result) = check(app, false).await else {
         return;
     };
 
@@ -358,7 +382,7 @@ pub async fn run_startup_check(app: AppHandle) {
 
     let attempted_version = result.version.clone().unwrap_or_default();
     let attempted_recently =
-        install_attempted_recently(&read_state(&app), &attempted_version, now_secs());
+        install_attempted_recently(&read_state(app), &attempted_version, now_secs());
 
     if auto_update
         && !crate::state::ONBOARDING_ACTIVE.load(Ordering::Relaxed)
@@ -366,13 +390,12 @@ pub async fn run_startup_check(app: AppHandle) {
         && !attempted_recently
     {
         // On Windows this never returns: the installer exits the process.
-        let _ = install(&app).await;
+        let _ = install(app).await;
     }
 }
 
 #[tauri::command]
 pub async fn check_for_updates(app: AppHandle, force: bool) -> Result<UpdateCheckResult, String> {
-    // `check` emits the result (available or not) so callers don't have to.
     check(&app, force).await
 }
 
@@ -438,9 +461,47 @@ fn days_from_civil(year: i64, month: i64, day: i64) -> i64 {
 #[cfg(test)]
 mod tests {
     use super::{
-        days_from_civil, install_attempted_recently, parse_rfc3339_utc, state_is_current,
-        PersistedUpdateState,
+        cache_remaining, days_from_civil, install_attempted_recently, parse_rfc3339_utc,
+        state_is_current, PersistedUpdateState, CHECK_INTERVAL_SECS,
     };
+    use std::time::Duration;
+
+    #[test]
+    fn a_negative_result_expires_while_the_same_version_is_running() {
+        let state = PersistedUpdateState {
+            last_check: 1_000,
+            app_version: "3.10.6".into(),
+            ..Default::default()
+        };
+        assert_eq!(
+            cache_remaining(&state, "3.10.6", 1_000),
+            Some(Duration::from_secs(600))
+        );
+        assert_eq!(
+            cache_remaining(&state, "3.10.6", 1_000 + CHECK_INTERVAL_SECS - 1),
+            Some(Duration::from_secs(1))
+        );
+        assert_eq!(
+            cache_remaining(&state, "3.10.6", 1_000 + CHECK_INTERVAL_SECS),
+            None
+        );
+    }
+
+    #[test]
+    fn ignores_cached_results_from_other_versions_or_future_timestamps() {
+        let state = PersistedUpdateState {
+            last_check: 1_000,
+            app_version: "3.10.6".into(),
+            version: "3.10.7".into(),
+            ..Default::default()
+        };
+        assert_eq!(cache_remaining(&state, "3.10.7", 1_001), None);
+        assert_eq!(cache_remaining(&state, "3.10.6", 999), None);
+        assert_eq!(
+            cache_remaining(&PersistedUpdateState::default(), "3.10.6", 1_000),
+            None
+        );
+    }
 
     #[test]
     fn parses_tauri_action_pub_date() {

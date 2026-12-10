@@ -843,19 +843,18 @@ function App() {
 			updatePulseTimerRef.current = setTimeout(() => {
 				setShowUpdatePulse(false);
 			}, 6000);
-		}).then((fn) => {
-			if (disposed) fn();
-			else unlisten = fn;
-		});
-
-		invoke<UpdateCheckResult>("get_update_state")
-			.then((state) => {
-				if (!disposed && !receivedUpdate && state.available) {
-					setUpdateAvailable(true);
-					setPendingUpdateVersion(state.version ?? "");
-				}
-			})
-			.catch((e) => console.error("Failed to read update state:", e));
+		}).then(async (fn) => {
+			if (disposed) {
+				fn();
+				return;
+			}
+			unlisten = fn;
+			const state = await invoke<UpdateCheckResult>("get_update_state");
+			if (!disposed && !receivedUpdate) {
+				setUpdateAvailable(state.available);
+				setPendingUpdateVersion(state.available ? state.version ?? "" : "");
+			}
+		}).catch((e) => console.error("Failed to read update state:", e));
 
 		return () => {
 			disposed = true;

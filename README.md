@@ -39,7 +39,7 @@ Pasa el cursor por encima de la isla y haz clic para abrirla. Usa las flechas pa
 
 ## Actualizaciones
 
-Cuando haya una nueva versión, verás un punto verde junto a **Estante de trabajo** en el Centro de control. Abre el Estante y pulsa **Ver actualización** para llegar a **Configuración → Acerca de → Actualizaciones**. Rabi verifica la firma del paquete antes de instalarlo en la misma carpeta, con tus ajustes.
+Rabi busca versiones nuevas cada diez minutos mientras está abierto. Cuando encuentra una, verás un punto verde junto a **Estante de trabajo** en el Centro de control. Abre el Estante y pulsa **Ver actualización** para llegar a **Configuración → Acerca de → Actualizaciones**. Rabi verifica la firma del paquete antes de instalarlo en la misma carpeta, con tus ajustes.
 
 Si instalaste una versión de prueba anterior al canal público, usa el Setup de Releases una vez para conectar tu instalación a las actualizaciones.
 

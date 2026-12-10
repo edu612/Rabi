@@ -465,6 +465,13 @@ export function useSettings() {
 
 	// Reflect install progress triggered from any window (including auto-update).
 	useEffect(() => {
+		const stopChecks = listen<UpdateCheckResult>("update-available", ({ payload }) => {
+			setUpdateVersion(payload.available ? payload.version ?? "" : "");
+			setUpdateStatus((current) => {
+				if (current === "downloading" || current === "installing") return current;
+				return payload.available ? "available" : "uptodate";
+			});
+		});
 		const unlisten = listen<{ status: string; progress?: number }>(
 			"auto-update-status",
 			(event) => {
@@ -487,6 +494,7 @@ export function useSettings() {
 			}
 		);
 		return () => {
+			void stopChecks.then((fn) => fn()).catch(console.error);
 			unlisten.then((fn) => fn());
 		};
 	}, []);

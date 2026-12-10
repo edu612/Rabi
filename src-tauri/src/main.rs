@@ -264,13 +264,11 @@ fn main() {
                 restore_taskbar_after_crash();
             }
 
-            // Update check on startup (non-blocking). Always runs so the UI can
-            // show an update badge; auto-install only happens when the user
-            // enabled it and the release has aged past the rollout gate.
+            // Keep the update badge fresh even when Rabi stays open for days.
             {
                 let app_handle = app.handle().clone();
                 tauri::async_runtime::spawn(async move {
-                    updater::run_startup_check(app_handle).await;
+                    updater::run_update_monitor(app_handle).await;
                 });
             }
 
