@@ -43,6 +43,15 @@
 }
 
 .rabi-workspace-header strong { font-size: 14px; font-weight: 640; }
+.rabi-workspace-header .rabi-workspace-downloads { position: relative; margin-inline-start: auto; }
+.rabi-workspace-downloads i {
+	position: absolute;
+	inset: 3px 3px auto auto;
+	width: 5px;
+	height: 5px;
+	border-radius: 50%;
+	background: #62e5a5;
+}
 .rabi-workspace-header > span {
 	padding: 3px 6px;
 	border-radius: 10px;
@@ -67,6 +76,221 @@
 	font: inherit;
 	font-size: 11px;
 }
+
+.rabi-shelf-tool {
+	--workspace-surface: color-mix(in srgb, currentColor 7%, transparent);
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	gap: 7px;
+	flex: 1;
+	min-height: 0;
+	min-width: 0;
+	white-space: normal;
+	overflow: hidden auto;
+	scrollbar-width: none;
+	animation: workspace-unfold 160ms ease-out both;
+}
+.rabi-shelf-tool .rabi-workspace-header strong {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.rabi-shelf-tool > * { flex-shrink: 0; }
+.rabi-shelf-tool > .rabi-island-segments { align-self: flex-start; }
+.rabi-image-tools > .rabi-island-segments { max-width: 100%; flex-wrap: wrap; }
+.rabi-image-tools > .rabi-island-segments button { flex: 0 1 auto; padding-inline: 9px; }
+.rabi-shelf-tool small { color: var(--bloom-text-muted, currentColor); font-size: 11px; }
+.rabi-image-tools .rabi-workspace-header strong {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+.rabi-image-edit { display: grid; gap: 7px; min-width: 0; }
+.rabi-image-stage {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	place-items: center;
+	min-height: 120px;
+	gap: 5px;
+	padding: 5px;
+	border-radius: 13px;
+	background: var(--workspace-surface);
+}
+.rabi-image-stage[data-split="true"] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.rabi-image-crop-preview {
+	display: grid;
+	place-items: center;
+	align-self: stretch;
+	justify-self: stretch;
+	min-width: 0;
+	height: 120px;
+	padding: 4px;
+	box-sizing: border-box;
+	border-radius: 8px;
+	background: color-mix(in srgb, currentColor 6%, transparent);
+	text-align: center;
+}
+.rabi-image-crop-preview canvas { display: block; width: auto; height: auto; max-width: 100%; max-height: 112px; border-radius: 5px; }
+.rabi-image-crop-preview small { padding: 6px; overflow-wrap: anywhere; }
+.rabi-image-preview {
+	position: relative;
+	display: grid;
+	max-width: 100%;
+	overflow: hidden;
+	border-radius: 7px;
+	user-select: none;
+}
+.rabi-image-preview img { display: block; width: auto; height: auto; max-width: 100%; max-height: clamp(66px, 30vh, 118px); pointer-events: none; }
+.rabi-image-preview[data-crop="true"] { cursor: crosshair; touch-action: none; }
+.rabi-crop-box {
+	position: absolute;
+	box-sizing: border-box;
+	border: 1px solid #efe8ff;
+	box-shadow: 0 0 0 800px #11092e75;
+	pointer-events: none;
+}
+.rabi-image-meta, .rabi-image-options, .rabi-shelf-tool-actions { display: flex; align-items: center; gap: 6px; }
+.rabi-image-meta > small { margin-inline-start: auto; }
+.rabi-image-options { justify-content: space-between; gap: 10px; }
+.rabi-image-options label { display: grid; flex: 1; min-width: 0; gap: 4px; }
+.rabi-image-options label span { font-size: 11px; }
+.rabi-image-options input { width: 100%; min-width: 0; accent-color: #aa94fa; }
+.rabi-shelf-tool-actions { flex-wrap: wrap; justify-content: flex-end; }
+.rabi-image-save-row { flex-wrap: nowrap; }
+.rabi-image-save-row small { flex: 1; min-width: 0; }
+.rabi-image-save-row button { flex: none; }
+.rabi-image-tools > .rabi-image-text { display: flex; flex: 1 0 155px; flex-direction: column; gap: 8px; min-height: 155px; min-width: 0; }
+.rabi-image-text textarea {
+	box-sizing: border-box;
+	flex: 1;
+	min-height: 0;
+	min-width: 0;
+	width: 100%;
+	padding: 11px;
+	border: 0;
+	border-radius: 10px;
+	background: var(--workspace-surface);
+	color: inherit;
+	font: inherit;
+	font-size: 13px;
+	line-height: 1.45;
+	resize: none;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	scrollbar-width: thin;
+	user-select: text;
+}
+.rabi-ocr-status {
+	display: grid;
+	flex: 1;
+	place-content: center;
+	justify-items: center;
+	gap: 9px;
+	padding: 11px;
+	border-radius: 12px;
+	background: var(--workspace-surface);
+	text-align: center;
+	overflow-wrap: anywhere;
+}
+.rabi-ocr-status svg { color: #b9a8fa; }
+.rabi-ocr-status strong { font-size: 12px; line-height: 1.4; }
+.rabi-ocr-status progress { width: min(132px, 100%); height: 5px; accent-color: #b9a8fa; }
+.rabi-shelf-tool-notice { overflow-wrap: anywhere; }
+.rabi-download-toggle { margin-inline-start: auto; }
+.rabi-download-toggle[aria-pressed="true"] { color: #93dfb6; }
+.rabi-download-empty {
+	display: grid;
+	gap: 8px;
+	justify-items: center;
+	place-content: center;
+	min-height: 124px;
+	margin: 0;
+	padding: 8px;
+	text-align: center;
+	border-radius: 13px;
+	background: var(--workspace-surface);
+	color: var(--bloom-text-muted, currentColor);
+	font-size: 12px;
+}
+.rabi-download-items { display: grid; gap: 5px; }
+.rabi-download-item {
+	display: grid;
+	grid-template-columns: auto auto minmax(0, 1fr) repeat(3, auto);
+	gap: 4px;
+	align-items: center;
+	min-width: 0;
+	padding: 5px;
+	background: var(--workspace-surface);
+	border-radius: 11px;
+}
+.rabi-download-item .island-tool-icon { width: 26px; height: 27px; }
+.rabi-download-name { min-width: 0; display: grid; gap: 2px; }
+.rabi-download-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.rabi-download-grip {
+	display: grid;
+	place-items: center;
+	width: 22px;
+	height: 27px;
+	cursor: grab;
+	touch-action: none;
+	color: var(--bloom-text-muted, currentColor);
+}
+.rabi-download-grip svg { pointer-events: none; }
+.rabi-download-drop {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 7px;
+	min-height: 34px;
+	padding: 5px;
+	border-radius: 10px;
+	background: var(--workspace-surface);
+	color: var(--bloom-text-muted, currentColor);
+	font-size: 11px;
+}
+.rabi-download-drop[data-active="true"] { background: color-mix(in srgb, #62dca3 23%, transparent); color: inherit; }
+.activity-bubble.rabi-download-notice {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	gap: 9px;
+	align-items: center;
+	left: 50%;
+	translate: -50% 0;
+	z-index: 10;
+	box-sizing: border-box;
+	width: min(310px, calc(100% - 28px));
+	height: 55px;
+	padding: 7px 10px;
+	border-radius: 16px;
+	font-family: "Inter", "Segoe UI", sans-serif;
+	text-align: start;
+}
+.activity-bubble.rabi-download-notice::before {
+	background: linear-gradient(110deg, #4cb88628, transparent 68%),
+		color-mix(in srgb, var(--bloom-bg-expanded, #17112a) 89%, var(--bloom-text, white));
+	border: 1px solid color-mix(in srgb, #6bdca3 23%, transparent);
+	box-shadow: 0 5px 14px #0004;
+}
+.rabi-download-notice:hover::before {
+	border-color: color-mix(in srgb, #6bdca3 60%, transparent);
+}
+.rabi-download-notice-icon {
+	display: grid;
+	place-items: center;
+	width: 33px;
+	height: 33px;
+	border-radius: 10px;
+	background: color-mix(in srgb, #6bdca3 28%, transparent);
+}
+.rabi-download-notice-info { min-width: 0; display: grid; gap: 2px; }
+.rabi-download-notice-info strong { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rabi-download-notice small { color: var(--bloom-text-muted, currentColor); font-size: 10px; white-space: nowrap; }
+.rabi-download-notice-end { display: flex; align-items: center; gap: 4px; }
+@media (prefers-reduced-motion: reduce) { .rabi-shelf-tool { animation: none; } }
 
 .rabi-workspace-header button:hover,
 .rabi-moment-screen button:not(:disabled):hover {

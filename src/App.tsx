@@ -55,6 +55,9 @@ import { ChatPanel } from "./components/ChatPanel";
 import { CommandCenterTray } from "./components/CommandCenterTray";
 import { ReminderAlert, RemindersPanel } from "./components/RemindersPanel";
 import { WorkspaceShelfTools } from "./components/WorkspaceShelfTools";
+import { isShelfImage, ShelfImageTools } from "./components/ShelfImageTools";
+import { formatDownloadSize, IslandDownloads } from "./components/IslandDownloads";
+import { useIslandDownloads } from "./hooks/useIslandDownloads";
 import { useReminders } from "./hooks/useReminders";
 import { ChatActivitySignal, type ChatActivity } from "./components/ChatActivity";
 import { chatAvatarSetting, chatPanelSetting, normalizeChatAvatar } from "./chatAppearance";
@@ -68,6 +71,8 @@ import {
 	ArrowUpDown,
 	BellRing,
 	CalendarDays,
+	Download,
+	ScanText,
 	Play,
 	Pause,
 	RotateCcw,
@@ -663,6 +668,7 @@ function App() {
 	const reminders = useReminders();
 	const boost = useBoost();
 	const [shelfTools, setShelfTools] = useState<"actions" | "moments" | "reminder" | null>(null);
+	const [shelfView, setShelfView] = useState<{ kind: "image"; path: string; name: string } | { kind: "downloads" } | null>(null);
 	const [incomingChatDraft, setIncomingChatDraft] = useState<string | null>(null);
 	const receiveChatDraft = useCallback(() => setIncomingChatDraft(null), []);
 	const [remindersOpen, setRemindersOpen] = useState(false);
@@ -897,6 +903,7 @@ function App() {
 	announcementOpenRef.current = announcementOpen;
 
 	const [isVisible, setIsVisible] = useState(true);
+	const downloads = useIslandDownloads(windowLabel === "main", isVisible && isReady && !reminders.due);
 	const [isImpacted, setIsImpacted] = useState(false);
 	const [isExpanded, setIsExpanded] = useState(false);
 	const [startupAnimating, setStartupAnimating] = useState(false);
@@ -995,6 +1002,7 @@ function App() {
 		!deviceAlertOnScreen &&
 		!reminders.due &&
 		!googleNotice &&
+		!downloads.notice &&
 		!(settingsChatPanelEnabled && chatActivity) &&
 		((notchMode === "smart" && isOverlapped && interactionState === "none") ||
 			(notchMode === "peek" && interactionState === "none" && !eventPeek));
@@ -1631,7 +1639,7 @@ function App() {
 		if (item.type !== "file" || !item.path) return;
 		// The remove button must keep receiving its own click; capturing the
 		// pointer on the tile would retarget it.
-		if ((e.target as HTMLElement).closest(".shelf-tile-remove")) return;
+		if ((e.target as HTMLElement).closest(".shelf-tile-remove, .shelf-tile-image-tools")) return;
 		e.stopPropagation();
 		e.currentTarget.setPointerCapture(e.pointerId);
 		shelfPointerRef.current = { id: item.id, x: e.clientX, y: e.clientY, dragging: false };
@@ -2305,6 +2313,24 @@ function App() {
 		openNotch("shelf");
 	};
 
+	const openDownloads = () => {
+		clearShelfCollapse();
+		setIsNotchHovered(true);
+		openNotch("shelf");
+		setShelfView({ kind: "downloads" });
+		setShelfTools(null);
+		downloads.markRead();
+	};
+
+	const sendShelfText = (text: string) => {
+		if (!settingsChatPanelEnabled) {
+			showShelfNotice(t("workspace.enableChat"));
+			return;
+		}
+		setIncomingChatDraft(text);
+		openNotch("chat");
+	};
+
 	useEffect(() => {
 		if (windowLabel !== "main") return;
 		const off = listen("rabi-workspace-shortcut", () => {
@@ -2320,7 +2346,10 @@ function App() {
 	}, [triggerEventPeek, windowLabel]);
 
 	useEffect(() => {
-		if (bloomMode !== "shelf") setShelfTools(null);
+		if (bloomMode !== "shelf") {
+			setShelfTools(null);
+			setShelfView(null);
+		}
 	}, [bloomMode]);
 
 	const rememberPanel = (panel: NotchPanel) => {
@@ -3252,8 +3281,9 @@ function App() {
 		// plus room for the scrollbar once the tiles overflow it.
 		if (isGoogleAgendaOpen) return Math.min(316, availablePanelHeight);
 		if (bloomMode === "shelf") {
-			const height = shelfTools === "reminder" ? 345 : shelfTools === "moments" ? 374 : shelfTools ? 357 : WORKSPACE_HEIGHT;
-			return Math.min(height + (notchFloating ? 10 : 0) + (updateAvailable && !shelfTools ? 40 : 0), availablePanelHeight);
+			const height = shelfView?.kind === "image" ? 395 : shelfView ? 340 :
+				shelfTools === "reminder" ? 345 : shelfTools === "moments" ? 374 : shelfTools ? 357 : WORKSPACE_HEIGHT;
+			return Math.min(height + (notchFloating ? 10 : 0) + (updateAvailable && !shelfTools && !shelfView ? 40 : 0), availablePanelHeight);
 		}
 		if (bloomMode === "command-center") return isCommandCenterOpen ? (mixerOpen ? 326 : COMMAND_CENTER_HEIGHT) : 36;
 		if (bloomMode === "devices") {
@@ -4706,6 +4736,12 @@ function App() {
 											transition={{ type: "spring", stiffness: 400, damping: 30 }}
 										>
 											{shelfNotice && <div className="shelf-notice">{shelfNotice}</div>}
+											{shelfView?.kind === "image" ? <ShelfImageTools key={shelfView.path} path={shelfView.path} name={shelfView.name}
+												onBack={() => setShelfView(null)} onAdd={(path) => addShelfItems([path])}
+												onSend={sendShelfText} onPinChange={setNotchPinned} />
+											: shelfView?.kind === "downloads" ? <IslandDownloads state={downloads} onBack={() => setShelfView(null)}
+												onAdd={(path) => { addShelfItems([path]); setShelfView(null); }} onPinChange={setNotchPinned} />
+											: <>
 											{updateAvailable && !shelfTools && (
 												<button type="button" className="rabi-workspace-update"
 													onClick={() => void invoke("open_update_settings").catch(console.error)}>
@@ -4720,14 +4756,9 @@ function App() {
 												dragFiles={dragShelfPaths}
 												addFile={(path) => addShelfItems([path])}
 												addText={addShelfText}
-												askChat={(text) => {
-													if (!settingsChatPanelEnabled) {
-														showShelfNotice(t("workspace.enableChat"));
-														return;
-													}
-													setIncomingChatDraft(text);
-													openNotch("chat");
-												}}
+												askChat={sendShelfText}
+												onDownloads={openDownloads}
+												downloadCount={downloads.unread}
 												scheduleReminder={reminders.schedule}
 												expanded={shelfTools}
 												setExpanded={setShelfTools}
@@ -4821,7 +4852,16 @@ function App() {
 																				})
 																			: item.name}
 																	</span>
-																	<button
+															{item.path && !preview?.folder && isShelfImage(item.path) && (
+																<button type="button" className="shelf-tile-image-tools" title={t("imageTools.open")}
+																	aria-label={t("imageTools.open")} onClick={(event) => {
+																		event.stopPropagation();
+																		if (item.path) setShelfView({ kind: "image", path: item.path, name: item.name });
+																	}}>
+																	<ScanText size={13} />
+																</button>
+															)}
+															<button
 																		className="shelf-tile-remove"
 																		title={t("ui.app.removeFromShelf")}
 																		onClick={(e) => {
@@ -4837,6 +4877,7 @@ function App() {
 													</AnimatePresence>
 												</div>
 											)}
+											</>}
 										</motion.div>
 									)}
 								</AnimatePresence>
@@ -4951,12 +4992,32 @@ function App() {
 					)}
 				</AnimatePresence>
 				<AnimatePresence onExitComplete={() => reportNotchRect.current()}>
+					{downloads.notice && isReady && isVisible && !isHidden && bloomMode !== "announcement" && (
+						<motion.button type="button" className="activity-bubble rabi-download-notice"
+							initial={reduceMotion ? false : { opacity: 0, y: -5, scale: 0.96 }}
+							animate={{ opacity: 1, y: 0, scale: 1, top: Math.max(42, Math.min(pillTargetHeight + (googleNotice ? 56 : 8), window.innerHeight / scale - islandInset - 66)) }}
+							exit={{ opacity: 0 }} transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 380, damping: 32 }}
+							onAnimationComplete={() => reportNotchRect.current()}
+							onClick={(event) => { event.stopPropagation(); openDownloads(); }}>
+							<span className="rabi-download-notice-icon" aria-hidden="true"><Download size={17} /></span>
+							<span className="rabi-download-notice-info" role="status">
+								<small>{downloads.unread > 1 ? tCount("islandDownloads.readyCount", downloads.unread) : t("islandDownloads.ready")}</small>
+								<strong title={downloads.notice.name}>{downloads.notice.name}</strong>
+							</span>
+							<span className="rabi-download-notice-end">
+								<small>{formatDownloadSize(downloads.notice.bytes, getLocale())}</small>
+								<ChevronRight size={13} aria-hidden="true" />
+							</span>
+						</motion.button>
+					)}
+				</AnimatePresence>
+				<AnimatePresence onExitComplete={() => reportNotchRect.current()}>
 					{boost.notice && isReady && isVisible && !isHidden && (
 						<motion.div
 							className="activity-bubble rabi-boost-toast"
 							role="status"
 							initial={reduceMotion ? false : { opacity: 0, y: -5, scale: 0.96 }}
-							animate={{ opacity: 1, y: 0, scale: 1, top: Math.min(pillTargetHeight + (reminders.due ? 80 : 6) + (googleNotice ? 50 : 0), window.innerHeight / scale - islandInset - 34) }}
+							animate={{ opacity: 1, y: 0, scale: 1, top: Math.min(pillTargetHeight + (reminders.due ? 80 : 6) + (googleNotice ? 50 : 0) + (downloads.notice ? 64 : 0), window.innerHeight / scale - islandInset - 34) }}
 							exit={{ opacity: 0, y: reduceMotion ? 0 : -3 }}
 							transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 400, damping: 34 }}
 							onAnimationComplete={() => reportNotchRect.current()}

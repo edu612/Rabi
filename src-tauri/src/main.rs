@@ -11,6 +11,7 @@ mod chat_usage;
 mod chatgpt;
 mod commands;
 mod diagnostics;
+mod downloads;
 mod free_chat;
 mod google_calendar;
 mod google_calendar_account;
@@ -21,6 +22,7 @@ mod onboarding;
 mod services;
 mod settings_window;
 mod shelf;
+mod shelf_image;
 mod shelf_preview;
 mod state;
 mod temp_cleanup;
@@ -171,6 +173,9 @@ fn main() {
             shelf_drag_icon,
             shelf_prune,
             shelf_open,
+            shelf_image::shelf_image_preview,
+            shelf_image::shelf_export_image,
+            downloads::recent_downloads,
             workspace_bridge::shelf_capture_image,
             workspace_bridge::workspace_windows,
             workspace_bridge::workspace_park,
@@ -257,6 +262,7 @@ fn main() {
             // invoke save_setting as soon as it loads, which happens before the
             // rest of this hook runs.
             crate::utils::init_settings_cache(app.handle());
+            downloads::start(app.handle().clone());
             agent_alerts::setup(app.handle());
             // Crash-recovery: if a previous session was force-killed while the native
             // taskbar was hidden by an older installation, restore it once.

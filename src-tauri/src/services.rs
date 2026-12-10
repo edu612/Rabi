@@ -794,7 +794,7 @@ pub fn setup_system_worker(app_handle: AppHandle) -> Sender<SystemCommand> {
                     last_emit = Instant::now();
                 }
 
-                // Update full-screen visibility (hides TopBar/Corners)
+                // Update full-screen visibility.
                 if current_is_fs && last_visible {
                     let _ = tx_clone.send(SystemCommand::ToggleVisibility(false));
                     last_visible = false;

@@ -3,7 +3,7 @@ import { readText } from "@tauri-apps/plugin-clipboard-manager";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Archive, ArrowLeft, Bookmark, CalendarPlus, Check, ChevronDown, Clipboard, FileText, Grip, ImagePlus, Link2, MapPin, MessageCircle, PanelsTopLeft, Play, Plus, X } from "lucide-react";
+import { Archive, ArrowLeft, Bookmark, CalendarPlus, Check, ChevronDown, Clipboard, Download, FileText, Grip, ImagePlus, Link2, MapPin, MessageCircle, PanelsTopLeft, Play, Plus, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { t, useTranslation } from "../i18n";
 import { parseReminder } from "../reminders";
@@ -61,7 +61,8 @@ function initialDue(text: string) {
 }
 
 export function WorkspaceShelfTools({
-	items, dragFiles, addFile, addText, askChat, scheduleReminder, expanded, setExpanded, room, onPinChange, onBack
+	items, dragFiles, addFile, addText, askChat, scheduleReminder, expanded, setExpanded, room, onPinChange, onBack,
+	onDownloads, downloadCount
 }: {
 	items: ShelfEntry[];
 	dragFiles: (paths: string[]) => void;
@@ -74,6 +75,8 @@ export function WorkspaceShelfTools({
 	room: boolean;
 	onPinChange: (pinned: boolean) => void;
 	onBack: () => void;
+	onDownloads: () => void;
+	downloadCount: number;
 }) {
 	const { locale } = useTranslation();
 	const reduced = useReducedMotion();
@@ -150,13 +153,20 @@ export function WorkspaceShelfTools({
 	async function paste() {
 		setNotice("");
 		try {
-			const value = (await readText()).trim();
-			if (!value) throw new Error();
-			addText(value.slice(0, 16000));
-			setNoteIndex(0);
-			setExpanded("actions");
+			const value = (await readText().catch(() => "")).trim();
+			if (value) {
+				addText(value.slice(0, 16000));
+				setNoteIndex(0);
+				setExpanded("actions");
+			} else {
+				setBusy(true);
+				addFile(await invoke<string>("shelf_capture_image"));
+				setExpanded(null);
+			}
 		} catch {
 			setNotice(t("workspace.pasteFailed"));
+		} finally {
+			setBusy(false);
 		}
 	}
 
@@ -208,6 +218,10 @@ export function WorkspaceShelfTools({
 				</button>
 				<strong>{t("workspace.shortTitle")}</strong>
 				{items.length > 0 && <span>{items.length}</span>}
+				<button type="button" className="rabi-workspace-downloads" title={t("islandDownloads.title")}
+					aria-label={t("islandDownloads.title")} onClick={onDownloads}>
+					<Download size={15} />{downloadCount > 0 && <i aria-hidden="true" />}
+				</button>
 			</header>
 			{expanded !== "reminder" && <div className="rabi-workspace-bar">
 				<button type="button" className="rabi-drag-all" disabled={files.length < 2}
@@ -227,8 +241,8 @@ export function WorkspaceShelfTools({
 					title={t("workspace.dragAllHelp")} aria-label={t("workspace.dragAll")}><Grip size={14} /></button>
 				<button type="button" disabled={!room || busy} onClick={() => void capture()}
 					title={t("workspace.capture")} aria-label={t("workspace.capture")}><ImagePlus size={14} /></button>
-				<button type="button" disabled={!room} onClick={() => void paste()}
-					title={t("workspace.paste")} aria-label={t("workspace.paste")}><Clipboard size={14} /></button>
+				<button type="button" disabled={!room || busy} onClick={() => void paste()}
+					title={t("imageTools.paste")} aria-label={t("imageTools.paste")}><Clipboard size={14} /></button>
 				<button type="button" className="rabi-workspace-tab" aria-pressed={expanded === "actions"}
 					aria-label={t("workspace.actions")} title={t("workspace.actions")}
 					onClick={() => { setNotice(""); setExpanded(expanded === "actions" ? null : "actions"); }}>

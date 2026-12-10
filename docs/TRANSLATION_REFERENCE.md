@@ -65,6 +65,58 @@ This page is generated from the [current English catalog](../src/i18n/locales/en
 | `mixer.savedGame` | Game mix saved. |
 | `mixer.appliedGame` | Game mix applied. |
 
+## Image Tools
+
+| Reference key | English text |
+| --- | --- |
+| `imageTools.open` | Image tools |
+| `imageTools.paste` | Paste text or an image |
+| `imageTools.edit` | Edit image |
+| `imageTools.text` | Text from image |
+| `imageTools.loading` | Opening image… |
+| `imageTools.imageError` | Couldn’t open this image. |
+| `imageTools.crop` | Crop |
+| `imageTools.resetCrop` | Reset crop |
+| `imageTools.cropHint` | Drag over the part of the image you want to keep. |
+| `imageTools.cropPreview` | Live crop preview |
+| `imageTools.scale` | Resize |
+| `imageTools.format` | File format |
+| `imageTools.saveCopy` | Save a copy |
+| `imageTools.saving` | Saving… |
+| `imageTools.saved` | Image copy saved. |
+| `imageTools.exists` | That file already exists. Choose a new name. |
+| `imageTools.saveError` | Couldn’t save the image copy. |
+| `imageTools.readHint` | Extract Spanish or English text on this PC. You can edit and select the result. |
+| `imageTools.readCropHint` | Extract text from the selected area. |
+| `imageTools.extract` | Extract text |
+| `imageTools.reading` | Reading image… |
+| `imageTools.emptyText` | No readable text was found. |
+| `imageTools.readError` | Couldn’t extract text. Try again with a clearer image. |
+| `imageTools.retry` | Try again |
+| `imageTools.copy` | Copy |
+| `imageTools.copied` | Text copied. |
+| `imageTools.copyError` | Couldn’t copy the text. |
+
+## Island Downloads
+
+| Reference key | English text |
+| --- | --- |
+| `islandDownloads.title` | Downloads |
+| `islandDownloads.on` | Alerts on |
+| `islandDownloads.off` | Alerts off |
+| `islandDownloads.empty` | New files in your Downloads folder will appear here. |
+| `islandDownloads.paused` | Turn on alerts to see new downloads here. |
+| `islandDownloads.unavailable` | The Windows Downloads folder is unavailable. |
+| `islandDownloads.ready` | Download ready |
+| `islandDownloads.readyCount_one` | {{count}} download ready |
+| `islandDownloads.readyCount_other` | {{count}} downloads ready |
+| `islandDownloads.drag` | Drag file |
+| `islandDownloads.drop` | Drop here to add to the shelf |
+| `islandDownloads.open` | Open file |
+| `islandDownloads.reveal` | Show in File Explorer |
+| `islandDownloads.add` | Add to the shelf |
+| `islandDownloads.actionError` | Couldn’t complete this action. |
+
 ## Google Calendar
 
 | Reference key | English text |

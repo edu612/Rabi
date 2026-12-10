@@ -1844,7 +1844,7 @@ img {
 	flex-shrink: 0;
 }
 
-.shelf-tile-remove {
+.shelf-tile-remove, .shelf-tile-image-tools {
 	position: absolute;
 	top: 4px;
 	right: 4px;
@@ -1861,6 +1861,15 @@ img {
 	cursor: pointer;
 	padding: 0;
 	transition: opacity 0.12s ease;
+}
+
+.shelf-tile-image-tools {
+	right: auto;
+	left: 4px;
+	width: 22px;
+	height: 22px;
+	border-radius: 8px;
+	opacity: 1;
 }
 
 .shelf-tile:hover .shelf-tile-remove,
