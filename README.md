@@ -12,6 +12,14 @@ Una isla dinámica para Windows. Ten a mano la música, la agenda y las cosas qu
 
 </div>
 
+## Formas de la isla
+
+| Al borde | Flotante |
+| :---: | :---: |
+| <img src="docs/images/centro-al-borde.png" width="440" alt="Centro de control de Rabi unido al borde superior"> | <img src="docs/images/centro-flotante.png" width="440" alt="Centro de control de Rabi flotando debajo del borde superior"> |
+
+Cambia la forma en **Configuración → Apariencia → Forma de la isla**.
+
 ## Instalar Rabi
 
 1. Abre [Releases](https://github.com/edu612/Rabi/releases/latest) y descarga **Rabi-Setup.exe** para Windows x64.
@@ -31,7 +39,7 @@ Pasa el cursor por encima de la isla y haz clic para abrirla. Usa las flechas pa
 
 ## Actualizaciones
 
-Cuando haya una nueva versión, Rabi te avisará en la isla y dejará el aviso en el **Estante de trabajo**. Desde allí puedes abrir **Configuración → Acerca de → Actualizaciones**. Rabi verifica la firma del paquete antes de instalarlo en la misma carpeta, con tus ajustes.
+Cuando haya una nueva versión, verás un punto verde junto a **Estante de trabajo** en el Centro de control. Abre el Estante y pulsa **Ver actualización** para llegar a **Configuración → Acerca de → Actualizaciones**. Rabi verifica la firma del paquete antes de instalarlo en la misma carpeta, con tus ajustes.
 
 Si instalaste una versión de prueba anterior al canal público, usa el Setup de Releases una vez para conectar tu instalación a las actualizaciones.
 

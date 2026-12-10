@@ -35,6 +35,7 @@ export function AboutTab({
 }: AboutTabProps) {
 	useTranslation();
 	const [hasFeed, setHasFeed] = useState(false);
+	const updateBusy = updateStatus === "checking" || updateStatus === "downloading" || updateStatus === "installing";
 	useEffect(() => {
 		let current = true;
 		void invoke<boolean>("release_feed_configured")
@@ -64,11 +65,6 @@ export function AboutTab({
 				return t("settings.about.check");
 		}
 	};
-
-	const getUpdateDesc = () =>
-		updateStatus === "available"
-			? t("settings.about.installDesc")
-			: t("settings.about.currentVersion", { version: appVersion });
 
 	const getExportLabel = () => {
 		if (exportStatus === "exporting") return t("settings.about.exporting");
@@ -140,11 +136,16 @@ export function AboutTab({
 						<SettingRow
 							icon={RefreshCw}
 							label={getUpdateLabel()}
-							desc={getUpdateDesc()}
-							action
+							desc={t("settings.about.currentVersion", { version: appVersion })}
+							action={!updateBusy}
 							divider={false}
-							onClick={() => (updateStatus === "available" ? installUpdate() : checkForUpdates())}
-						/>
+							onClick={updateBusy ? undefined : () => (updateStatus === "available" ? installUpdate() : checkForUpdates())}
+						>
+							{updateStatus === "available" && <button type="button" className="about-update-action"
+								onClick={(event) => { event.stopPropagation(); installUpdate(); }}>
+								{t("settings.about.installAction")}
+							</button>}
+						</SettingRow>
 					</>
 				) : (
 					<SettingRow

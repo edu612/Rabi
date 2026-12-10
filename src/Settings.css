@@ -1275,6 +1275,21 @@ input:checked + .slider:before {
 .about-credit-rabi { margin-top: 5px; }
 .about-author-handle { font-weight: 400; opacity: .7; }
 
+.about-update-action {
+	flex: none;
+	padding: 7px 10px;
+	border: 0;
+	border-radius: 8px;
+	background: color-mix(in srgb, #48bd80 23%, transparent);
+	color: inherit;
+	font: inherit;
+	font-size: 11px;
+	font-weight: 650;
+	cursor: pointer;
+}
+
+.about-update-action:hover { background: color-mix(in srgb, #48bd80 36%, transparent); }
+
 .about-author {
 	display: inline-flex;
 	align-items: center;

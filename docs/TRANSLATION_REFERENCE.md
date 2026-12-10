@@ -339,6 +339,7 @@ This page is generated from the [current English catalog](../src/i18n/locales/en
 | `settings.about.noUpdates` | No updates found |
 | `settings.about.check` | Check for Updates |
 | `settings.about.installDesc` | Click to install and restart |
+| `settings.about.installAction` | Install update |
 | `settings.about.currentVersion` | Currently running v{{version}} |
 | `settings.about.autoUpdate` | Auto Update |
 | `settings.about.autoUpdateDesc` | Update automatically on startup |
@@ -425,6 +426,7 @@ This page is generated from the [current English catalog](../src/i18n/locales/en
 | `workspace.noMoments` | Saved moments appear here. |
 | `workspace.newMoment` | New moment |
 | `workspace.open` | Workspace shelf |
+| `workspace.openWithUpdate` | Workspace shelf. Update available. |
 | `workspace.dragAll` | Drag all files to another app |
 | `workspace.capture` | Add image from the clipboard |
 | `workspace.paste` | Paste selected text from the clipboard |

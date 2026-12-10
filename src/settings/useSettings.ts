@@ -435,18 +435,20 @@ export function useSettings() {
 
 	// ── Update checker ──
 	const checkForUpdates = async (manual = true) => {
-		setUpdateStatus("checking");
+		const showCheckStatus = (next: "checking" | "available" | "uptodate" | "error") =>
+			setUpdateStatus((current) => current === "downloading" || current === "installing" ? current : next);
+		showCheckStatus("checking");
 		try {
 			const result = await invoke<UpdateCheckResult>("check_for_updates", { force: manual });
 			if (result.available) {
-				setUpdateStatus("available");
 				setUpdateVersion(result.version ?? "");
+				showCheckStatus("available");
 			} else {
-				setUpdateStatus("uptodate");
+				showCheckStatus("uptodate");
 			}
 		} catch (e) {
 			console.error("Updater error:", e);
-			setUpdateStatus("error");
+			showCheckStatus("error");
 		}
 	};
 
@@ -472,6 +474,9 @@ export function useSettings() {
 						break;
 					case "installing":
 						setUpdateStatus("installing");
+						break;
+					case "failed":
+						setUpdateStatus("error");
 						break;
 					case "done":
 						setUpdateStatus((prev) =>

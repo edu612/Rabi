@@ -29,7 +29,7 @@ function OverlayApp() {
 
 	type Mode = "idle" | "splash" | "updating" | "onboarding";
 	const [mode, setMode] = useState<Mode>("idle");
-	const [updateStatus, setUpdateStatus] = useState<string>("checking");
+	const [updateStatus, setUpdateStatus] = useState<"downloading" | "installing">("downloading");
 	const [updateProgress, setUpdateProgress] = useState(0);
 
 	const [scale, setScale] = useState(() =>
@@ -37,12 +37,14 @@ function OverlayApp() {
 	);
 	const hideWindowTimeoutRef = useRef<any>(null);
 	const splashActiveRef = useRef(false);
+	const updateActiveRef = useRef(false);
+	const updateWindowQueue = useRef(Promise.resolve());
 	const onboardingActiveRef = useRef(false);
 	const onboardingPendingRef = useRef(false);
 	const splashCompletionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
 	const beginOnboarding = useCallback(async () => {
-		if (onboardingActiveRef.current) return;
+		if (onboardingActiveRef.current || updateActiveRef.current) return;
 		onboardingActiveRef.current = true;
 		splashActiveRef.current = true;
 		if (hideWindowTimeoutRef.current) clearTimeout(hideWindowTimeoutRef.current);
@@ -151,21 +153,23 @@ function OverlayApp() {
 
 		const autoUpdatePromise = listen<{ status: string; progress?: number }>(
 			"auto-update-status",
-			(event) => {
+			({ payload: { status, progress } }) => {
 				if (onboardingActiveRef.current) return;
-				const { status, progress } = event.payload;
-				setUpdateStatus(status);
-				if (progress !== undefined) setUpdateProgress(progress);
-
-				if (status === "checking" || status === "downloading" || status === "installing") {
-					splashActiveRef.current = true;
-					setMode("updating");
-					invoke("set_splash_fullscreen", { fullscreen: true });
-				} else if (status === "done") {
-					splashActiveRef.current = false;
+				if (status === "done" || status === "failed") {
+					if (!updateActiveRef.current) return;
+					updateActiveRef.current = false;
 					setMode("idle");
-					invoke("set_splash_fullscreen", { fullscreen: false });
+					return;
 				}
+				if (status !== "downloading" && status !== "installing") return;
+				if (splashActiveRef.current) return;
+				setUpdateStatus(status);
+				if (!updateActiveRef.current) {
+					updateActiveRef.current = true;
+					setUpdateProgress(0);
+					setMode("updating");
+				}
+				if (progress !== undefined) setUpdateProgress(progress);
 			}
 		);
 
@@ -174,6 +178,20 @@ function OverlayApp() {
 			document.removeEventListener("contextmenu", preventContext);
 		};
 	}, []);
+
+	const updating = mode === "updating";
+	useEffect(() => {
+		if (!updating) return;
+		// Serialize the two native window transitions so a rapid failure or retry
+		// cannot reverse them. Progress only repaints the dialog.
+		const fullscreen = (show: boolean) => {
+			updateWindowQueue.current = updateWindowQueue.current
+				.then(() => invoke<void>("set_splash_fullscreen", { fullscreen: show }))
+				.catch(console.error);
+		};
+		fullscreen(true);
+		return () => fullscreen(false);
+	}, [updating]);
 
 	useSettingsSync({
 		"bloom-scale": setScale,
@@ -209,7 +227,7 @@ function OverlayApp() {
 		};
 
 		// Don't manage window visibility during splash — Rust handles it
-		if (mode !== "splash" && !splashActiveRef.current) {
+		if (mode !== "splash" && mode !== "updating" && !splashActiveRef.current) {
 			syncWindow();
 		}
 
@@ -285,7 +303,6 @@ function OverlayApp() {
 					>
 						<img src="/bloom.png" className="update-splash-logo" alt="Rabi" />
 						<p className="update-splash-text">
-							{updateStatus === "checking" && t("overlay.update.checking")}
 							{updateStatus === "downloading" &&
 								t("overlay.update.downloading", { percent: updateProgress })}
 							{updateStatus === "installing" && t("overlay.update.installing")}

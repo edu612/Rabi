@@ -2244,6 +2244,16 @@ img {
 	font-weight: 650;
 }
 
+.cc-workspace-action > svg { flex: none; }
+.cc-workspace-action .cc-workspace-update-dot {
+	position: static;
+	flex: none;
+	width: 6px;
+	height: 6px;
+	margin: 0;
+	transform: none;
+}
+
 .cc-workspace-action span,
 .cc-extra-actions span {
 	overflow: hidden;

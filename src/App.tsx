@@ -817,6 +817,8 @@ function App() {
 	const [showUpdateIndicator, setShowUpdateIndicator] = useState(
 		() => localStorage.getItem("bloom-show-update-indicator") !== "false"
 	);
+	const updateDotVisible = updateAvailable && showUpdateIndicator;
+	const workspaceActionLabel = t(updateDotVisible ? "workspace.openWithUpdate" : "workspace.open");
 	const [showUpdatePulse, setShowUpdatePulse] = useState(false);
 
 	useEffect(() => {
@@ -1264,6 +1266,7 @@ function App() {
 				setSettingsDevicesPanelEnabled(getVal("bloom-notch-devices-enabled", "false") === "true");
 				setSettingsChatPanelEnabled(getVal(chatPanelSetting) !== "false");
 				setSettingsGoogleCalendarEnabled(getVal(googleCalendarPanelSetting) !== "false");
+				setShowUpdateIndicator(getVal("bloom-show-update-indicator") !== "false");
 				setGoogleAlertMinutes(calendarAlertMinutes(getVal(googleCalendarAlertSetting)));
 				setChatAvatar(normalizeChatAvatar(getVal(chatAvatarSetting)));
 				setSettingsTimerSoundEnabled(getVal("bloom-timer-sound-enabled", "true") !== "false");
@@ -1412,7 +1415,7 @@ function App() {
 					}
 				} catch {}
 			},
-			"bloom-show-update-indicator": (value) => setShowUpdateIndicator(String(value) === "true"),
+			"bloom-show-update-indicator": { set: setShowUpdateIndicator, defaultValue: true },
 			"bloom-time-format-24h": setTimeFormat24h,
 			"bloom-language": {
 				set: (value) => setLocale(resolveLanguage(String(value))),
@@ -3939,8 +3942,8 @@ function App() {
 																		</motion.button>
 																	)}
 																</AnimatePresence>
-																{updateAvailable && showUpdateIndicator && (
-																	<div className="update-dot" />
+												{updateDotVisible && (
+													<div className="update-dot" aria-hidden="true" />
 																)}
 															</div>
 
@@ -4374,10 +4377,11 @@ function App() {
 
 														{/* Quick actions */}
 														<div className="cc-quick-actions">
-															<button className="cc-action cc-workspace-action" type="button" title={t("workspace.open")}
-																aria-label={t("workspace.open")} onClick={openWorkspace}>
+													<button className="cc-action cc-workspace-action" type="button" title={workspaceActionLabel}
+														aria-label={workspaceActionLabel} onClick={openWorkspace}>
 																<Inbox size={16} />
 																<span>{t("workspace.shortTitle")}</span>
+														{updateDotVisible && <span className="update-dot cc-workspace-update-dot" aria-hidden="true" />}
 															</button>
 															<BoostAction working={boost.working} onClean={() => void boost.clean()} />
 															<button
