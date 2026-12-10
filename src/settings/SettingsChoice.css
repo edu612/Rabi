@@ -1,0 +1,67 @@
+.settings-picker-trigger {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	flex: none;
+	border: 0;
+	border-radius: 18px;
+	padding: 7px 11px;
+	color: inherit;
+	background: var(--settings-tint, #a68cef26);
+	font: inherit;
+	font-size: 11px;
+	white-space: nowrap;
+	cursor: pointer;
+}
+.settings-picker-trigger:hover:enabled { background: var(--settings-hover, #a68cef38); }
+.settings-picker-trigger span { max-width: 11em; overflow: hidden; text-overflow: ellipsis; }
+.settings-picker-popover {
+	position: fixed;
+	inset: var(--picker-top) auto var(--picker-bottom) var(--picker-left);
+	margin: 0;
+	width: 192px;
+	box-sizing: border-box;
+	padding: 5px;
+	border: 1px solid color-mix(in srgb, var(--text-color, #f3f3f3) 13%, transparent);
+	border-radius: 12px;
+	background: var(--picker-surface, #242031);
+	color: var(--text-color, #f3f3f3);
+	box-shadow: 0 10px 24px #0004;
+	max-height: var(--picker-height, calc(100vh - 18px));
+	overflow: auto;
+	scrollbar-width: none;
+}
+.settings-container { --picker-surface: color-mix(in srgb, var(--bg-color) 88%, var(--text-color)); }
+.settings-picker-caption { padding: 5px 6px; color: var(--text-muted, #b7b7b7); font-size: 11px; }
+.settings-picker-popover button {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	width: 100%;
+	padding: 7px 6px;
+	border: 0;
+	border-radius: 7px;
+	color: inherit;
+	background: transparent;
+	font: inherit;
+	font-size: 12px;
+	text-align: left;
+	cursor: pointer;
+}
+.settings-picker-popover button span { flex: 1; }
+.settings-picker-popover button:hover, .settings-picker-popover button[aria-pressed="true"] {
+	background: var(--settings-chip, #a68cef20);
+}
+.settings-picker-popover button[aria-pressed="true"] svg:last-child { color: var(--settings-accent, #b4a2f6); }
+.settings-picker-popover button:focus-visible, .settings-picker-trigger:focus-visible {
+	outline: 2px solid var(--settings-accent, #b4a2f6);
+	outline-offset: -2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+	.settings-picker-popover:popover-open { animation: settings-picker-arrive 160ms ease-out both; }
+}
+@keyframes settings-picker-arrive {
+	from { opacity: 0; transform: translateY(3px) scale(.98); }
+	to { opacity: 1; transform: none; }
+}

@@ -1,0 +1,162 @@
+.calendar-timer-content.split-view {
+	flex-wrap: wrap;
+	row-gap: 10px;
+}
+
+.calendar-timer-content.is-reminders-open :is(.calendar-column, .timer-column) {
+	display: none;
+}
+
+.rabi-reminders-strip,
+.rabi-reminders-panel {
+	min-width: 0;
+	flex: 0 0 100%;
+	box-sizing: border-box;
+}
+
+.rabi-reminders-strip,
+.rabi-reminders-panel button,
+.rabi-reminder-actions button {
+	border: 0;
+	border-radius: 10px;
+	background: color-mix(in srgb, currentColor 8%, transparent);
+	color: inherit;
+	font: inherit;
+	font-size: 11px;
+	cursor: pointer;
+}
+
+.rabi-reminders-strip:hover,
+.rabi-reminders-panel button:hover:enabled,
+.rabi-reminder-actions button:hover {
+	background: color-mix(in srgb, currentColor 15%, transparent);
+}
+
+.rabi-reminders-strip {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	padding: 7px 10px;
+	min-height: 32px;
+}
+
+.rabi-reminders-next {
+	flex: 1;
+	text-align: start;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.rabi-reminders-strip time,
+.rabi-reminders-panel time,
+.rabi-reminders-note {
+	color: var(--bloom-text-muted, #b9b6c3);
+	font-size: 10px;
+}
+
+.rabi-reminders-panel {
+	display: flex;
+	flex-direction: column;
+	gap: 9px;
+}
+
+.rabi-reminders-panel :is(header, form, li),
+.rabi-reminder-message,
+.rabi-reminder-actions {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.rabi-reminders-panel header {
+	font-size: 13px;
+}
+
+.rabi-reminders-panel button,
+.rabi-reminder-actions button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 4px;
+	padding: 6px 9px;
+}
+
+.rabi-reminders-panel button:disabled {
+	opacity: 0.4;
+	cursor: default;
+}
+
+.rabi-reminders-panel input {
+	flex: 1;
+	min-width: 0;
+	border: 0;
+	border-radius: 10px;
+	padding: 8px 10px;
+	background: color-mix(in srgb, currentColor 9%, transparent);
+	color: inherit;
+	font: inherit;
+	font-size: 12px;
+}
+
+.rabi-reminders-panel ul {
+	display: grid;
+	gap: 4px;
+	max-height: 118px;
+	overflow: auto;
+	scrollbar-width: thin;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.rabi-reminders-panel li {
+	padding: 4px 5px 4px 9px;
+	border-radius: 9px;
+	background: color-mix(in srgb, currentColor 6%, transparent);
+	font-size: 11px;
+}
+
+.rabi-reminders-panel li span {
+	flex: 1;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.rabi-reminders-note {
+	margin: 0;
+}
+
+.activity-bubble.rabi-reminder-bubble {
+	left: 50%;
+	translate: -50% 0;
+	z-index: 10;
+	box-sizing: border-box;
+	height: auto;
+	width: min(295px, calc(100% - 32px));
+	padding: 10px;
+	display: grid;
+	gap: 8px;
+	border-radius: 15px;
+	cursor: default;
+}
+
+.rabi-reminder-message {
+	font-size: 12px;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+
+.rabi-reminder-message svg {
+	flex: none;
+}
+.rabi-reminder-message strong {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 3;
+	overflow: hidden;
+}
+.rabi-reminder-actions {
+	justify-content: flex-end;
+}

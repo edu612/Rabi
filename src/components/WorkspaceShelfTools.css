@@ -1,0 +1,295 @@
+.rabi-workspace-tools {
+	display: flex;
+	flex-direction: column;
+	gap: 7px;
+	min-height: 0;
+	margin-bottom: 9px;
+	container-type: inline-size;
+	--workspace-surface: color-mix(in srgb, currentColor 7%, transparent);
+	--workspace-hover: color-mix(in srgb, currentColor 16%, transparent);
+}
+
+.rabi-workspace-update {
+	display: flex;
+	align-items: center;
+	flex: none;
+	gap: 7px;
+	width: 100%;
+	min-height: 30px;
+	margin-bottom: 7px;
+	padding: 5px 8px;
+	border: 0;
+	border-radius: 9px;
+	background: color-mix(in srgb, #48bd80 16%, transparent);
+	color: inherit;
+	font: inherit;
+	font-size: 11px;
+	text-align: start;
+	cursor: pointer;
+}
+.rabi-workspace-update:hover { background: color-mix(in srgb, #48bd80 26%, transparent); }
+.rabi-workspace-update > span:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.rabi-workspace-update > span:last-child { opacity: .8; }
+@media (prefers-reduced-motion: no-preference) {
+	.rabi-workspace-update { animation: workspace-unfold 190ms ease-out both; }
+}
+
+.rabi-workspace-header {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 8px;
+	line-height: 1.2;
+}
+
+.rabi-workspace-header strong { font-size: 14px; font-weight: 640; }
+.rabi-workspace-header > span {
+	padding: 3px 6px;
+	border-radius: 10px;
+	background: var(--workspace-surface);
+	font-size: 10px;
+	opacity: .65;
+}
+
+.rabi-workspace-header button,
+.rabi-moment-screen button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 5px;
+	min-height: 27px;
+	padding: 4px 8px;
+	border: 0;
+	border-radius: 8px;
+	background: var(--workspace-surface);
+	color: inherit;
+	cursor: pointer;
+	font: inherit;
+	font-size: 11px;
+}
+
+.rabi-workspace-header button:hover,
+.rabi-moment-screen button:not(:disabled):hover {
+	background: var(--workspace-hover);
+}
+
+.rabi-moment-screen button:disabled { opacity: .38; cursor: default; }
+
+.rabi-workspace-bar {
+	display: grid;
+	flex: none;
+	grid-template-columns: repeat(3, 29px) minmax(0, 1.45fr) minmax(0, 1fr);
+	align-items: center;
+	gap: 5px;
+}
+
+.rabi-workspace-bar button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 5px;
+	min-width: 0;
+	min-height: 28px;
+	padding: 3px 7px;
+	border: 0;
+	border-radius: 9px;
+	color: inherit;
+	background: var(--workspace-surface);
+	font: inherit;
+	font-size: 11px;
+	cursor: pointer;
+	transition: background 160ms ease, translate 160ms ease;
+}
+
+.rabi-workspace-bar button:disabled {
+	opacity: .32;
+	cursor: default;
+}
+
+.rabi-workspace-bar button:not(:disabled):hover,
+.rabi-workspace-bar button[aria-pressed="true"] {
+	background: var(--workspace-hover);
+}
+.rabi-workspace-bar button:not(:disabled):hover { translate: 0 -1px; }
+.rabi-workspace-bar svg { flex-shrink: 0; }
+.rabi-workspace-tab span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+@container (max-width: 255px) {
+	.rabi-workspace-tab span { display: none; }
+}
+.rabi-workspace-note-single, .rabi-workspace-note-picker summary {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 5px 8px;
+	min-width: 0;
+	border-radius: 8px;
+	background: var(--workspace-surface);
+	font-size: 11px;
+}
+.rabi-workspace-note-picker summary { list-style: none; cursor: pointer; }
+.rabi-workspace-note-picker summary::-webkit-details-marker { display: none; }
+.rabi-workspace-note-picker summary > span, .rabi-workspace-note-single > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rabi-workspace-note-picker svg:last-child { margin-inline-start: auto; flex: none; }
+.rabi-workspace-note-picker > div { display: grid; gap: 2px; margin-top: 3px; }
+.rabi-workspace-note-picker > div > button { border: 0; padding: 5px 8px; text-align: left; border-radius: 5px; color: inherit; background: var(--workspace-surface); cursor: pointer; }
+.rabi-workspace-note-picker button[aria-pressed="true"] { background: var(--workspace-hover); }
+.rabi-workspace-pane.rabi-reminder-pane { flex: 1; max-height: none; padding: 7px; }
+.rabi-reminder-picker { display: grid; gap: 5px; }
+.rabi-reminder-month { display: flex; align-items: center; justify-content: space-between; gap: 5px; font-size: 11px; }
+.rabi-reminder-calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; text-align: center; }
+.rabi-reminder-calendar > button {
+	min-height: 19px;
+	padding: 1px 2px;
+	border: 0;
+	border-radius: 6px;
+	color: inherit;
+	background: transparent;
+	font: inherit;
+	font-size: 11px;
+	cursor: pointer;
+}
+.rabi-reminder-calendar button:hover:enabled, .rabi-reminder-calendar button[aria-pressed="true"] { background: color-mix(in srgb, #b298ff 25%, transparent); }
+.rabi-reminder-calendar button:disabled { opacity: .38; cursor: default; }
+.rabi-reminder-time { display: flex; align-items: center; gap: 4px; font-size: 11px; }
+.rabi-reminder-time-label { display: flex; align-items: center; gap: 5px; margin-inline-end: auto; }
+.rabi-reminder-time input { width: 25px; padding: 4px; border: 0; border-radius: 7px; text-align: center; color: inherit; background: var(--workspace-hover); }
+
+.rabi-workspace-pane {
+	display: grid;
+	align-content: start;
+	gap: 6px;
+	max-height: 145px;
+	overflow: auto;
+	scrollbar-width: none;
+	padding: 8px;
+	border-radius: 12px;
+	background: var(--workspace-surface);
+	animation: workspace-unfold 190ms ease-out both;
+}
+@keyframes workspace-unfold {
+	from { opacity: 0; transform: translateY(4px); }
+	to { opacity: 1; transform: translateY(0); }
+}
+
+.rabi-workspace-pane small,
+.rabi-workspace-notice {
+	color: var(--bloom-text-muted, currentColor);
+	font-size: 11px;
+	white-space: normal;
+}
+
+.rabi-workspace-pane.rabi-moments {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	min-height: 0;
+	max-height: none;
+	background: transparent;
+	padding: 4px 0 0;
+}
+
+.rabi-moment-screen {
+	display: grid;
+	grid-template-rows: auto auto minmax(0, 1fr) auto;
+	flex: 1;
+	gap: 8px;
+	min-height: 0;
+}
+
+.rabi-moment-top, .rabi-moment-footer {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 6px;
+}
+
+.rabi-moment-top > span { display: grid; gap: 3px; }
+.rabi-moment-top strong { font-size: 13px; }
+
+.rabi-moment-name {
+	width: 100%;
+	box-sizing: border-box;
+	padding: 8px 9px;
+	border: 0;
+	border-radius: 8px;
+	background: var(--workspace-surface);
+	color: inherit;
+	font: inherit;
+	font-size: 12px;
+}
+
+.rabi-workspace-windows, .rabi-moment-list {
+	display: grid;
+	align-content: start;
+	gap: 4px;
+	min-height: 0;
+	overflow: auto;
+	scrollbar-width: none;
+}
+
+.rabi-moment-list { grid-row: 2 / -1; }
+
+.rabi-moment-window, .rabi-moment-row {
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	min-height: 40px;
+	min-width: 0;
+	padding: 4px 6px;
+	border-radius: 9px;
+	background: var(--workspace-surface);
+}
+
+.rabi-moment-window {
+	position: relative;
+	cursor: pointer;
+}
+
+.rabi-moment-window:has(input:checked) { background: color-mix(in srgb, #6296e7 18%, transparent); }
+.rabi-moment-window:has(input:focus-visible) { outline: 1px solid currentColor; outline-offset: -2px; }
+.rabi-moment-window input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.rabi-moment-window .rabi-moment-check svg { visibility: hidden; }
+.rabi-moment-window:has(input:checked) .rabi-moment-check svg { visibility: visible; }
+
+.rabi-moment-app-icon, .rabi-moment-check {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 27px;
+	height: 27px;
+	border-radius: 7px;
+	background: var(--workspace-hover);
+}
+
+.rabi-moment-check { width: 18px; height: 18px; border-radius: 5px; }
+
+.rabi-moment-window-name {
+	display: grid;
+	flex: 1;
+	gap: 2px;
+	min-width: 0;
+	font-size: 11px;
+}
+
+.rabi-moment-window-name > :is(strong, small) {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.rabi-moment-counts, .rabi-moment-counts > span {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+}
+
+.rabi-moment-counts { flex: 1; opacity: .72; font-size: 10px; }
+.rabi-moment-screen .rabi-moment-primary { background: color-mix(in srgb, #6296e7 24%, var(--workspace-surface)); }
+.rabi-moment-row.parked .rabi-moment-app-icon { background: color-mix(in srgb, #6296e7 25%, transparent); }
+.rabi-workspace-notice { grid-row: 3; }
+
+@media (prefers-reduced-motion: reduce) {
+	.rabi-workspace-bar button { transition: none; }
+	.rabi-workspace-pane { animation: none; }
+}

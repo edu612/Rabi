@@ -1,0 +1,150 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="544" Height="348" WindowStyle="None" ResizeMode="NoResize"
+        AllowsTransparency="True" Background="Transparent" WindowStartupLocation="CenterScreen"
+        FontFamily="Segoe UI Variable, Segoe UI" Foreground="#F3F3F3" UseLayoutRounding="True">
+  <Window.Resources>
+    <Style x:Key="ButtonBase" TargetType="Button">
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Surface" CornerRadius="22" BorderThickness="1" BorderBrush="Transparent"
+                    Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Surface" Property="Opacity" Value=".82"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Surface" Property="Opacity" Value=".67"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="Surface" Property="BorderBrush" Value="#9B8AFA"/>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="Surface" Property="Opacity" Value=".36"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Window.Resources>
+
+  <Border x:Name="Card" Margin="10" CornerRadius="24" BorderThickness="1" BorderBrush="#35FFFFFF"
+          RenderTransformOrigin=".5,.5">
+    <Border.RenderTransform><ScaleTransform ScaleX="1" ScaleY="1"/></Border.RenderTransform>
+    <Border.Background>
+      <RadialGradientBrush GradientOrigin=".19,.03" Center=".19,.03" RadiusX=".86" RadiusY="1.03">
+        <GradientStop Color="#35284F" Offset="0"/>
+        <GradientStop Color="#221B35" Offset=".48"/>
+        <GradientStop Color="#161420" Offset=".96"/>
+      </RadialGradientBrush>
+    </Border.Background>
+    <Border.Effect><DropShadowEffect Color="#000000" BlurRadius="14" ShadowDepth="2" Opacity=".43"/></Border.Effect>
+    <Grid>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="*"/>
+        <RowDefinition Height="Auto"/>
+      </Grid.RowDefinitions>
+      <Grid x:Name="Header" Background="Transparent" Margin="22,14,15,0" Height="34">
+        <TextBlock Text="Rabi" FontSize="21" FontWeight="SemiBold" VerticalAlignment="Center"/>
+        <Button x:Name="CloseButton" Width="34" Height="34" HorizontalAlignment="Right" Background="#0DFFFFFF"
+                Style="{StaticResource ButtonBase}" IsCancel="False">
+          <Path Width="11" Height="11" Stretch="Fill" Stroke="#DBD5E4" StrokeThickness="1.4"
+                StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M1,1 L10,10 M10,1 L1,10"/>
+        </Button>
+      </Grid>
+      <Grid Grid.Row="1" x:Name="Page" Margin="28,8,28,0">
+        <Grid.RenderTransform><TranslateTransform/></Grid.RenderTransform>
+        <StackPanel VerticalAlignment="Center">
+          <Border x:Name="Island" Width="116" Height="41" CornerRadius="21" HorizontalAlignment="Center"
+                  Background="#100E19" BorderBrush="#50A393FB" BorderThickness="1" Margin="0,0,0,18"
+                  RenderTransformOrigin=".5,.5">
+            <Border.RenderTransform><ScaleTransform/></Border.RenderTransform>
+            <Grid>
+              <Image x:Name="Mark" Width="21" Height="21" Margin="16,0,0,0" HorizontalAlignment="Left" Stretch="Uniform"/>
+              <StackPanel x:Name="Signal" Margin="0,0,15,0" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Rectangle Width="3" Height="9" RadiusX="1.5" RadiusY="1.5" Fill="#9B8AFA" Margin="2,0" VerticalAlignment="Center"/>
+                <Rectangle Width="3" Height="14" RadiusX="1.5" RadiusY="1.5" Fill="#D4CAFF" Margin="2,0" VerticalAlignment="Center"/>
+                <Rectangle Width="3" Height="8" RadiusX="1.5" RadiusY="1.5" Fill="#B1A2FC" Margin="2,0" VerticalAlignment="Center"/>
+                <Rectangle Width="3" Height="11" RadiusX="1.5" RadiusY="1.5" Fill="#9B8AFA" Margin="2,0" VerticalAlignment="Center"/>
+              </StackPanel>
+              <Path x:Name="Check" Visibility="Collapsed" Stroke="#C4B7FF" StrokeThickness="2.2" StrokeStartLineCap="Round"
+                    StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M0,7 L5,12 L15,2"
+                    Width="16" Height="13" Stretch="Uniform" Margin="0,0,19,0" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+            </Grid>
+          </Border>
+          <TextBlock x:Name="Heading" FontSize="30" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap"/>
+          <TextBlock x:Name="Description" FontSize="14" Foreground="#BCB6C7" Margin="0,10,0,0" MaxWidth="415"
+                     TextWrapping="Wrap" TextAlignment="Center" LineHeight="21" LineStackingStrategy="BlockLineHeight"/>
+          <Border x:Name="InstallFolder" Visibility="Collapsed" Margin="16,15,16,0"
+                  CornerRadius="12" Background="#16FFFFFF" Padding="11,7,7,7">
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+              <StackPanel VerticalAlignment="Center" Margin="0,0,8,0">
+                <TextBlock x:Name="FolderLabel" FontSize="11" Foreground="#CFC3ED" FontWeight="SemiBold"/>
+                <TextBlock x:Name="FolderPath" FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+              </StackPanel>
+              <Button x:Name="BrowseFolder" Grid.Column="1" Style="{StaticResource ButtonBase}"
+                      MinHeight="31" Padding="10,0" Background="#20FFFFFF" Foreground="#F3F0FD"/>
+            </Grid>
+          </Border>
+          <CheckBox x:Name="RemoveData" Visibility="Collapsed" HorizontalAlignment="Center" Margin="0,15,0,0"
+                    Foreground="#EEEBF9" FontSize="12" Cursor="Hand">
+            <CheckBox.Template>
+              <ControlTemplate TargetType="CheckBox">
+                <Border x:Name="Toggle" BorderBrush="Transparent" BorderThickness="1" Padding="8,5" CornerRadius="9"
+                        Background="#13111120">
+                  <StackPanel Orientation="Horizontal">
+                    <Border x:Name="Box" Width="16" Height="16" CornerRadius="4" BorderBrush="#807598" BorderThickness="1" Margin="0,0,8,0">
+                      <Path x:Name="Tick" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center"
+                            Data="M 0,4 L 3,7 L 8,1" Stroke="#231C36" StrokeThickness="1.6" StrokeLineJoin="Round"/>
+                    </Border>
+                    <ContentPresenter VerticalAlignment="Center"/>
+                  </StackPanel>
+                </Border>
+                <ControlTemplate.Triggers>
+                  <Trigger Property="IsChecked" Value="True">
+                    <Setter TargetName="Box" Property="Background" Value="#BEADF7"/>
+                    <Setter TargetName="Box" Property="BorderBrush" Value="#BEADF7"/>
+                    <Setter TargetName="Tick" Property="Visibility" Value="Visible"/>
+                  </Trigger>
+                  <Trigger Property="IsKeyboardFocused" Value="True">
+                    <Setter TargetName="Toggle" Property="BorderBrush" Value="#9B8AFA"/>
+                  </Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate>
+            </CheckBox.Template>
+          </CheckBox>
+        </StackPanel>
+      </Grid>
+      <Grid Grid.Row="2" Margin="24,0,24,17" Height="42">
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <TextBlock x:Name="Step" Foreground="#BCB6C7" FontSize="11" VerticalAlignment="Center"/>
+          <Border Width="48" Height="3" Margin="9,0,0,0" CornerRadius="2" Background="#27FFFFFF" VerticalAlignment="Center">
+            <Border x:Name="Progress" Width="16" CornerRadius="2" Background="#9B8AFA" HorizontalAlignment="Left"/>
+          </Border>
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+          <Button x:Name="Secondary" Style="{StaticResource ButtonBase}" Padding="14,0"
+                  Background="Transparent" Foreground="#BCB6C7" Margin="0,0,5,0"/>
+          <Button x:Name="Primary" IsDefault="True" Style="{StaticResource ButtonBase}" Background="#EEEBF9"
+                  Padding="16,0" MinWidth="114" Foreground="#202020" FontWeight="SemiBold">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock x:Name="ActionText" VerticalAlignment="Center"/>
+              <Path Stroke="#202020" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                    StrokeLineJoin="Round" Data="M0,5 H12 M7,0 L12,5 L7,10" Width="13" Height="11"
+                    Stretch="Uniform" Margin="10,0,0,0" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </Grid>
+    </Grid>
+  </Border>
+</Window>

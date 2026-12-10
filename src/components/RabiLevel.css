@@ -1,0 +1,28 @@
+.rabi-level {
+	--rabi-level-tint: #b4a1fa;
+	appearance: none;
+	display: block;
+	width: 100%;
+	min-width: 0;
+	height: 19px;
+	margin: 0;
+	border: 0;
+	border-radius: 12px;
+	background: linear-gradient(to right, var(--rabi-level-tint) var(--rabi-level),
+		color-mix(in srgb, currentColor 14%, transparent) var(--rabi-level)) center / 100% 5px no-repeat;
+	cursor: pointer;
+}
+.rabi-level[data-tone="warm"] { --rabi-level-tint: #e6b981; }
+.rabi-level[data-tone="neutral"] { --rabi-level-tint: #8cbadf; }
+.rabi-level::-webkit-slider-thumb {
+	appearance: none;
+	width: 13px;
+	height: 13px;
+	border-radius: 50%;
+	background: #f5efff;
+	box-shadow: 0 2px 5px #18102660;
+	transition: scale 150ms ease;
+}
+.rabi-level:active::-webkit-slider-thumb { scale: 1.16; }
+.rabi-level:focus-visible { outline: 2px solid var(--rabi-level-tint); outline-offset: 1px; }
+@media (prefers-reduced-motion: reduce) { .rabi-level::-webkit-slider-thumb { transition: none; } }

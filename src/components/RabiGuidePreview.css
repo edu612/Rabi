@@ -1,0 +1,145 @@
+.rabi-guide-demo {
+	--demo-surface: color-mix(in srgb, currentColor 7%, transparent);
+	--demo-selected: color-mix(in srgb, #639be8 25%, transparent);
+	display: grid;
+	gap: 7px;
+	padding: 10px;
+	border-radius: 12px;
+	background: var(--demo-surface);
+	color: inherit;
+	font-size: 11px;
+}
+
+.rabi-guide-buttons, .rabi-guide-drag {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.rabi-guide-demo button, .rabi-guide-switch button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 5px;
+	min-height: 27px;
+	padding: 4px 7px;
+	border: 0;
+	border-radius: 7px;
+	background: color-mix(in srgb, currentColor 9%, transparent);
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+
+.rabi-guide-demo button:disabled { opacity: .42; cursor: default; }
+.rabi-guide-demo button[aria-pressed="true"], .rabi-guide-switch button[aria-pressed="true"] { background: color-mix(in srgb, #639be8 27%, transparent); }
+.rabi-guide-demo small { font-size: 11px; opacity: .76; white-space: normal; }
+
+.rabi-guide-control-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.rabi-guide-control-grid > button {
+	justify-content: flex-start;
+	padding: 5px 7px;
+	gap: 7px;
+	border-radius: 10px;
+	text-align: start;
+}
+.rabi-guide-control-grid > button i {
+	display: grid;
+	flex: 0 0 28px;
+	height: 28px;
+	place-items: center;
+	background: var(--demo-surface);
+	border-radius: 8px;
+	transition: background 180ms ease;
+}
+.rabi-guide-control-grid > button[aria-pressed="true"] i { background: var(--demo-selected); }
+.rabi-guide-control-grid > button small { display: block; font-size: 9px; line-height: 1.2; }
+.rabi-guide-controls .rabi-guide-level-row {
+	display: grid;
+	gap: 4px;
+	min-width: 0;
+	padding: 5px 7px;
+	border-radius: 10px;
+	background: var(--demo-surface);
+}
+.rabi-guide-level-row > span { display: flex; gap: 4px; align-items: center; }
+.rabi-guide-level-row output { margin-inline-start: auto; }
+.rabi-guide-level-row svg { flex: none; color: #b4a1fa; }
+.rabi-guide-level-row:has([data-tone="warm"]) svg { color: #e6b981; }
+.rabi-guide-level-row:focus-within { background: color-mix(in srgb, currentColor 11%, transparent); }
+.rabi-guide-controls output { text-align: end; font-variant-numeric: tabular-nums; }
+.rabi-guide-drag { justify-content: space-between; }
+.rabi-guide-drag img { display: block; width: 25px; height: 25px; object-fit: contain; }
+
+.rabi-guide-image, .rabi-guide-drop {
+	display: grid;
+	min-width: 0;
+	flex: 1;
+	min-height: 40px;
+	place-content: center;
+	justify-items: center;
+	gap: 2px;
+	border-radius: 8px;
+}
+
+.rabi-guide-drop { outline: 1px dashed color-mix(in srgb, currentColor 22%, transparent); outline-offset: -1px; }
+.rabi-guide-drop.has-image { background: var(--demo-selected); outline-color: transparent; }
+.rabi-guide-reset { justify-self: start; }
+
+.rabi-guide-mixer label {
+	display: grid;
+	grid-template-columns: 27px minmax(50px, 100px) minmax(0, 1fr) 31px;
+	align-items: center;
+	gap: 5px;
+}
+.rabi-guide-theme .rabi-guide-buttons { flex-wrap: wrap; }
+.rabi-guide-theme { transition: background 200ms ease, color 200ms ease; }
+.rabi-guide-theme[data-sample-theme="light"] { background: #ece8f7; color: #262030; }
+.rabi-guide-theme[data-sample-theme="adaptive"] { background: #433461; color: #f3ecff; }
+.rabi-guide-theme[data-sample-theme="custom"] { background: hsl(var(--demo-hue) 45% 27%); color: #fff; transition: none; }
+.rabi-guide-hue {
+	appearance: none;
+	width: 100%;
+	height: 9px;
+	margin: 2px 0;
+	border-radius: 99px;
+	background: linear-gradient(90deg, #f66, #fdee76, #80e48b, #67e0ee, #858aff, #e877e8, #f66);
+	cursor: pointer;
+}
+.rabi-guide-hue::-webkit-slider-thumb {
+	appearance: none;
+	width: 13px;
+	height: 13px;
+	border-radius: 50%;
+	border: 2px solid white;
+	background: hsl(var(--demo-hue) 65% 50%);
+}
+.rabi-guide-boost img { width: 16px; height: 16px; }
+.rabi-guide-boost[aria-busy="true"] img { animation: rabi-guide-orbit .9s linear infinite; }
+.rabi-guide-toast {
+	padding: 5px 8px;
+	border-radius: 8px;
+	background: var(--demo-surface);
+}
+.rabi-guide-chat-signal { justify-self: start; }
+.rabi-guide-chat-signal .bloom-chat-signal { display: inline-flex; align-items: center; gap: 5px; }
+.rabi-guide-chat-signal .agent-logo { width: 15px; height: 15px; }
+.rabi-guide-chat-signal :is(.is-thinking, .is-writing) .agent-logo { animation: rabi-guide-orbit 2.8s linear infinite; }
+@keyframes rabi-guide-orbit { to { rotate: 1turn; } }
+@keyframes rabi-guide-arrive {
+	from { opacity: 0; transform: translateY(5px) scale(.98); }
+	to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+	.rabi-guide-demo button { transition: background 180ms ease, transform 180ms ease; }
+	.rabi-guide-demo button:hover:enabled { transform: translateY(-1px); }
+	.rabi-guide-demo button:active:enabled { transform: scale(.96); }
+	.rabi-guide-control-grid > *, .rabi-guide-toast { animation: rabi-guide-arrive 230ms ease-out both; }
+	.rabi-guide-control-grid > :nth-child(2) { animation-delay: 35ms; }
+	.rabi-guide-control-grid > :nth-child(3) { animation-delay: 65ms; }
+	.rabi-guide-control-grid > :nth-child(4) { animation-delay: 95ms; }
+}
+@media (prefers-reduced-motion: reduce) {
+	.rabi-guide-chat-signal .agent-logo, .rabi-guide-boost[aria-busy="true"] img { animation: none !important; }
+	.rabi-guide-theme, .rabi-guide-control-grid > button i { transition: none; }
+}
