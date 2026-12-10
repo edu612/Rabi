@@ -19,8 +19,9 @@ use windows::{
     Win32::{
         Foundation::CloseHandle,
         Storage::FileSystem::{
-            CreateFileW, ReadDirectoryChangesW, FILE_ACTION_ADDED, FILE_ACTION_RENAMED_NEW_NAME,
-            FILE_FLAG_BACKUP_SEMANTICS, FILE_LIST_DIRECTORY, FILE_NOTIFY_CHANGE_FILE_NAME,
+            CreateFileW, ReadDirectoryChangesW, FILE_ACTION_ADDED, FILE_ACTION_MODIFIED,
+            FILE_ACTION_RENAMED_NEW_NAME, FILE_FLAG_BACKUP_SEMANTICS, FILE_LIST_DIRECTORY,
+            FILE_NOTIFY_CHANGE_FILE_NAME, FILE_NOTIFY_CHANGE_LAST_WRITE, FILE_NOTIFY_CHANGE_SIZE,
             FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING,
         },
     },
@@ -29,6 +30,7 @@ use windows::{
 const MAX_RECENT: usize = 12;
 const RETRY: Duration = Duration::from_millis(800);
 const TIMEOUT: Duration = Duration::from_secs(120);
+const FALLBACK_INTERVAL: Duration = Duration::from_secs(8);
 static WATCHING: AtomicBool = AtomicBool::new(false);
 static RECENT: Mutex<VecDeque<Download>> = Mutex::new(VecDeque::new());
 
@@ -48,18 +50,20 @@ pub struct DownloadStatus {
 }
 
 #[tauri::command]
-pub fn recent_downloads(app: AppHandle) -> DownloadStatus {
+pub async fn recent_downloads(app: AppHandle) -> DownloadStatus {
     let items = if enabled(&app) {
-        RECENT.lock().map_or_else(
-            |_| Vec::new(),
-            |recent| {
-                recent
-                    .iter()
-                    .filter(|item| item.path.is_file())
-                    .cloned()
-                    .collect()
-            },
-        )
+        let recent: Vec<_> = RECENT
+            .lock()
+            .map(|recent| recent.iter().cloned().collect())
+            .unwrap_or_default();
+        tauri::async_runtime::spawn_blocking(move || {
+            recent
+                .into_iter()
+                .filter(|item| item.path.is_file())
+                .collect()
+        })
+        .await
+        .unwrap_or_default()
     } else {
         Vec::new()
     };
@@ -113,6 +117,10 @@ fn completed_file(path: &Path) -> Option<(u64, u64)> {
     }) {
         return None;
     }
+    file_signature(&metadata)
+}
+
+fn file_signature(metadata: &fs::Metadata) -> Option<(u64, u64)> {
     let modified = metadata.modified().ok()?.duration_since(UNIX_EPOCH).ok()?;
     Some((metadata.len(), modified.as_millis() as u64))
 }
@@ -123,7 +131,9 @@ fn queue_names(directory: &Path, buffer: &[u8], events: &SyncSender<PathBuf>) {
         let next = u32::from_le_bytes(header[0..4].try_into().unwrap()) as usize;
         let action = u32::from_le_bytes(header[4..8].try_into().unwrap());
         let len = u32::from_le_bytes(header[8..12].try_into().unwrap()) as usize;
-        if (action == FILE_ACTION_ADDED.0 || action == FILE_ACTION_RENAMED_NEW_NAME.0)
+        if (action == FILE_ACTION_ADDED.0
+            || action == FILE_ACTION_RENAMED_NEW_NAME.0
+            || action == FILE_ACTION_MODIFIED.0)
             && len.is_multiple_of(2)
         {
             if let Some(encoded) = buffer.get(offset + 12..offset + 12 + len) {
@@ -144,7 +154,13 @@ fn queue_names(directory: &Path, buffer: &[u8], events: &SyncSender<PathBuf>) {
     }
 }
 
-fn watch(directory: PathBuf, app: AppHandle, events: SyncSender<PathBuf>) {
+fn set_watching(app: &AppHandle, available: bool) {
+    if WATCHING.swap(available, Ordering::Relaxed) != available {
+        let _ = app.emit("rabi-download-watcher", available);
+    }
+}
+
+fn watch(directory: &Path, app: &AppHandle, events: &SyncSender<PathBuf>) {
     unsafe {
         let Ok(handle) = CreateFileW(
             &HSTRING::from(directory.as_os_str()),
@@ -157,8 +173,7 @@ fn watch(directory: PathBuf, app: AppHandle, events: SyncSender<PathBuf>) {
         ) else {
             return;
         };
-        WATCHING.store(true, Ordering::Relaxed);
-        let _ = app.emit("rabi-download-watcher", true);
+        set_watching(app, true);
         let mut buffer = [0u32; 2048];
         loop {
             let mut bytes = 0;
@@ -167,7 +182,9 @@ fn watch(directory: PathBuf, app: AppHandle, events: SyncSender<PathBuf>) {
                 buffer.as_mut_ptr().cast(),
                 std::mem::size_of_val(&buffer) as u32,
                 false,
-                FILE_NOTIFY_CHANGE_FILE_NAME,
+                FILE_NOTIFY_CHANGE_FILE_NAME
+                    | FILE_NOTIFY_CHANGE_LAST_WRITE
+                    | FILE_NOTIFY_CHANGE_SIZE,
                 Some(&mut bytes),
                 None,
                 None,
@@ -176,14 +193,66 @@ fn watch(directory: PathBuf, app: AppHandle, events: SyncSender<PathBuf>) {
             {
                 break;
             }
-            if enabled(&app) && (bytes as usize) <= std::mem::size_of_val(&buffer) {
+            if enabled(app) && (bytes as usize) <= std::mem::size_of_val(&buffer) {
                 let raw = std::slice::from_raw_parts(buffer.as_ptr().cast::<u8>(), bytes as usize);
-                queue_names(&directory, raw, &events);
+                queue_names(directory, raw, events);
             }
         }
         let _ = CloseHandle(handle);
-        WATCHING.store(false, Ordering::Relaxed);
-        let _ = app.emit("rabi-download-watcher", false);
+    }
+}
+
+type FolderSnapshot = HashMap<PathBuf, (u64, u64)>;
+
+fn snapshot(directory: &Path) -> std::io::Result<FolderSnapshot> {
+    let mut files = HashMap::new();
+    for entry in fs::read_dir(directory)?.flatten() {
+        if !candidate(Path::new(&entry.file_name())) {
+            continue;
+        }
+        if let Ok(metadata) = entry.metadata() {
+            if metadata.is_file() {
+                if let Some(signature) = file_signature(&metadata) {
+                    files.insert(entry.path(), signature);
+                }
+            }
+        }
+    }
+    Ok(files)
+}
+
+// Redirected folders can be readable even when their provider doesn't support
+// change notifications. Seed from existing files so old downloads stay quiet.
+fn poll_folder(directory: &Path, app: &AppHandle, events: &SyncSender<PathBuf>) {
+    let mut previous = None;
+    while !crate::state::SHUTTING_DOWN.load(Ordering::Relaxed) {
+        if !enabled(app) {
+            previous = None;
+        } else {
+            match snapshot(directory) {
+                Ok(current) => {
+                    set_watching(app, true);
+                    if let Some(before) = &previous {
+                        queue_changed_files(before, &current, events);
+                    }
+                    previous = Some(current);
+                }
+                Err(_) => set_watching(app, false),
+            }
+        }
+        std::thread::sleep(FALLBACK_INTERVAL);
+    }
+}
+
+fn queue_changed_files(
+    before: &FolderSnapshot,
+    now: &FolderSnapshot,
+    events: &SyncSender<PathBuf>,
+) {
+    for (path, signature) in now {
+        if before.get(path) != Some(signature) {
+            let _ = events.try_send(path.clone());
+        }
     }
 }
 
@@ -246,16 +315,21 @@ fn dispatch(app: AppHandle, incoming: Receiver<PathBuf>) {
                     bytes,
                     modified_at,
                 };
-                if let Ok(mut recent) = RECENT.lock() {
-                    if !recent
-                        .iter()
-                        .any(|old| old.path == item.path && old.modified_at == modified_at)
-                    {
-                        recent.retain(|old| old.path != item.path);
-                        recent.push_front(item.clone());
-                        recent.truncate(MAX_RECENT);
-                        let _ = app.emit_to("main", "rabi-download-ready", item);
+                let added = RECENT.lock().is_ok_and(|mut recent| {
+                    if recent.iter().any(|old| {
+                        old.path == item.path
+                            && old.modified_at == modified_at
+                            && old.bytes == bytes
+                    }) {
+                        return false;
                     }
+                    recent.retain(|old| old.path != item.path);
+                    recent.push_front(item.clone());
+                    recent.truncate(MAX_RECENT);
+                    true
+                });
+                if added {
+                    let _ = app.emit_to("main", "rabi-download-ready", item);
                 }
                 false
             });
@@ -269,14 +343,18 @@ pub fn start(app: AppHandle) {
     };
     let (send, receive) = mpsc::sync_channel(128);
     let listener = app.clone();
-    std::thread::spawn(move || watch(directory, listener, send));
+    std::thread::spawn(move || {
+        watch(&directory, &listener, &send);
+        poll_folder(&directory, &listener, &send);
+    });
     std::thread::spawn(move || dispatch(app, receive));
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{candidate, completed_file};
-    use std::{fs::File, io::Write, path::Path};
+    use super::{candidate, completed_file, queue_changed_files, queue_names, snapshot};
+    use std::{fs::File, io::Write, path::Path, sync::mpsc::sync_channel};
+    use windows::Win32::Storage::FileSystem::FILE_ACTION_MODIFIED;
 
     #[test]
     fn only_final_top_level_names_qualify() {
@@ -305,5 +383,38 @@ mod tests {
         assert!(completed_file(&complete).is_none());
         std::fs::remove_file(&partial).unwrap();
         assert_eq!(completed_file(&complete).map(|value| value.0), Some(7));
+    }
+
+    #[test]
+    fn saving_over_an_existing_capture_queues_the_modified_file() {
+        let name = "Captura.png";
+        let encoded: Vec<u8> = name.encode_utf16().flat_map(u16::to_le_bytes).collect();
+        let mut record = vec![0; 4];
+        record.extend(FILE_ACTION_MODIFIED.0.to_le_bytes());
+        record.extend((encoded.len() as u32).to_le_bytes());
+        record.extend(encoded);
+        let (send, receive) = sync_channel(4);
+        let directory = Path::new("Downloads");
+        queue_names(directory, &record, &send);
+        assert_eq!(receive.try_recv().unwrap(), directory.join(name));
+    }
+
+    #[test]
+    fn polling_notices_new_and_replaced_files_without_alerting_for_old_files() {
+        let directory = tempfile::tempdir().unwrap();
+        let unchanged = directory.path().join("old.pdf");
+        let replaced = directory.path().join("capture.png");
+        let added = directory.path().join("new.pdf");
+        std::fs::write(&unchanged, b"existing").unwrap();
+        std::fs::write(&replaced, b"older").unwrap();
+        let before = snapshot(directory.path()).unwrap();
+        std::fs::write(&replaced, b"new capture").unwrap();
+        std::fs::write(&added, b"new").unwrap();
+        std::fs::write(directory.path().join("still.part"), b"unfinished").unwrap();
+        let after = snapshot(directory.path()).unwrap();
+        let (send, receive) = sync_channel(4);
+        queue_changed_files(&before, &after, &send);
+        let found: std::collections::HashSet<_> = receive.try_iter().collect();
+        assert_eq!(found, [replaced, added].into());
     }
 }

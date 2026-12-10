@@ -168,6 +168,7 @@ fn main() {
             window_region::set_window_region,
             set_notch_hovered,
             set_notch_visible,
+            services::notch_surface_visible,
             setup_shelf_drop,
             shelf_thumbnail,
             shelf_drag_icon,

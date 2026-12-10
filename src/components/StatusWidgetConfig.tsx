@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState } from "react";
+import { createPortal } from "react-dom";
 import {
 	DndContext,
 	DragOverlay,
@@ -7,9 +8,9 @@ import {
 	useSensors,
 	useDroppable,
 	useDraggable,
-	rectIntersection,
-	type DragEndEvent,
-	type DragStartEvent
+	pointerWithin,
+	type CollisionDetection,
+	type DragEndEvent
 } from "@dnd-kit/core";
 import {
 	SortableContext,
@@ -27,16 +28,13 @@ import {
 	ArrowUpDown,
 	X,
 	ArrowLeftRight,
-	ChevronUp,
-	ChevronDown
+	ChevronLeft,
+	ChevronRight,
+	GripVertical
 } from "lucide-react";
 import type { ComponentType, SVGProps } from "react";
+import type { WidgetConfig } from "../settings/types";
 import { t, useTranslation } from "../i18n";
-
-export interface WidgetConfig {
-	left: string[];
-	right: string[];
-}
 
 interface WidgetDef {
 	id: string;
@@ -54,29 +52,65 @@ const WIDGET_DEFS: WidgetDef[] = [
 	{ id: "net", labelKey: "settings.widgets.net", icon: ArrowUpDown, color: "#2dd4bf" }
 ];
 
-const DEFAULT_CONFIG: WidgetConfig = {
-	left: ["weather"],
-	right: ["battery"]
+type Side = keyof WidgetConfig;
+const MAX_PER_ZONE = 2;
+const widgetIds = new Set(WIDGET_DEFS.map(({ id }) => id));
+const isWidget = (id: string) => widgetIds.has(id);
+const getSide = (layout: WidgetConfig, id: string): Side | undefined =>
+	layout.left.includes(id) ? "left" : layout.right.includes(id) ? "right" : undefined;
+
+// The row contains its chips, so prefer the chip under the pointer over the row.
+const widgetCollision: CollisionDetection = (args) => {
+	const hovered = pointerWithin(args);
+	const chip = hovered.find(({ id }) => isWidget(String(id)));
+	return chip ? [chip] : hovered;
 };
 
-const MAX_PER_ZONE = 2;
+function place(layout: WidgetConfig, id: string, target: Side, overId?: string) {
+	const source = getSide(layout, id);
+	const chips = layout[target];
+	const targetIndex = overId ? chips.indexOf(overId) : -1;
+	if (source === target) {
+		const from = chips.indexOf(id);
+		const to = targetIndex === -1 ? chips.length - 1 : targetIndex;
+		return from === to ? layout : { ...layout, [target]: arrayMove(chips, from, to) };
+	}
+	const next = { ...layout };
+	if (source) next[source] = layout[source].filter((chip) => chip !== id);
+	if (chips.length >= MAX_PER_ZONE) {
+		if (targetIndex < 0) return layout;
+		next[target] = chips.map((chip, idx) => idx === targetIndex ? id : chip);
+		if (source) {
+			next[source] = layout[source].map((chip) => chip === id ? chips[targetIndex] : chip);
+		}
+	} else {
+		const at = targetIndex < 0 ? chips.length : targetIndex;
+		next[target] = [...chips.slice(0, at), id, ...chips.slice(at)];
+	}
+	return next;
+}
 
 /* ── Draggable pool chip ── */
-function PoolChip({ id }: { id: string }) {
+function PoolChip({ id, canAdd, onAdd }: { id: string; canAdd: boolean; onAdd: () => void }) {
 	const def = WIDGET_DEFS.find((w) => w.id === id)!;
 	useTranslation();
 	const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id });
 	const Icon = def.icon;
 	return (
-		<div
+		<button
+			type="button"
 			ref={setNodeRef}
+			data-widget={id}
 			className={`widget-pill widget-pill--available ${isDragging ? "dragging" : ""}`}
 			{...listeners}
 			{...attributes}
+			title={canAdd ? t("settings.widgets.addWidget", { name: t(def.labelKey) }) : t("settings.widgets.replaceHint")}
+			onClick={onAdd}
 		>
+			<GripVertical size={12} aria-hidden="true" />
 			<Icon size={12} strokeWidth={2} style={{ color: def.color }} />
 			<span>{t(def.labelKey)}</span>
-		</div>
+		</button>
 	);
 }
 
@@ -98,7 +132,7 @@ function SortablePlacedChip({
 }) {
 	const def = WIDGET_DEFS.find((w) => w.id === id)!;
 	useTranslation();
-	const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+	const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging, isOver } = useSortable({
 		id
 	});
 
@@ -115,32 +149,36 @@ function SortablePlacedChip({
 		<div
 			ref={setNodeRef}
 			style={style}
-			className={`widget-pill widget-pill--placed ${isDragging ? "dragging" : ""}`}
+			data-widget={id}
+			className={`widget-pill widget-pill--placed ${isDragging ? "dragging" : ""} ${isOver && !isDragging ? "widget-pill--target" : ""}`}
 		>
-			<div {...attributes} {...listeners} className="widget-pill-drag-handle">
+			<div ref={setActivatorNodeRef} {...attributes} {...listeners} className="widget-pill-drag-handle"
+				aria-label={t("settings.widgets.dragWidget", { name: t(def.labelKey) })}>
+				<GripVertical size={12} aria-hidden="true" />
 				<Icon size={12} strokeWidth={2} style={{ color: def.color }} />
 				<span>{t(def.labelKey)}</span>
 			</div>
 			<div className="widget-pill-btns">
 				{idx > 0 && (
-					<button className="widget-pill-btn" onClick={() => onMove(id, -1)}>
-						<ChevronUp size={9} />
+					<button type="button" className="widget-pill-btn" title={t("settings.widgets.moveEarlier")} onClick={() => onMove(id, -1)}>
+						<ChevronLeft size={12} />
 					</button>
 				)}
 				{idx < total - 1 && (
-					<button className="widget-pill-btn" onClick={() => onMove(id, 1)}>
-						<ChevronDown size={9} />
+					<button type="button" className="widget-pill-btn" title={t("settings.widgets.moveLater")} onClick={() => onMove(id, 1)}>
+						<ChevronRight size={12} />
 					</button>
 				)}
-				<button className="widget-pill-btn" title={t("common.swapSide")} onClick={() => onSwap(id)}>
-					<ArrowLeftRight size={9} />
+				<button type="button" className="widget-pill-btn" title={t("common.swapSide")} onClick={() => onSwap(id)}>
+					<ArrowLeftRight size={12} />
 				</button>
 				<button
+					type="button"
 					className="widget-pill-btn widget-pill-btn--x"
 					title={t("common.remove")}
 					onClick={() => onRemove(id)}
 				>
-					<X size={10} />
+					<X size={12} />
 				</button>
 			</div>
 		</div>
@@ -157,7 +195,7 @@ function DropZone({
 	onMove
 }: {
 	id: string;
-	side: "left" | "right";
+	side: Side;
 	items: string[];
 	onSwap: (id: string) => void;
 	onRemove: (id: string) => void;
@@ -168,6 +206,7 @@ function DropZone({
 	return (
 		<div
 			ref={setNodeRef}
+			data-side={side}
 			className={`widget-config-zone ${isOver ? "widget-config-zone--over" : ""}`}
 		>
 			<span className="widget-config-side">
@@ -203,191 +242,81 @@ interface StatusWidgetConfigProps {
 }
 
 export function StatusWidgetConfig({ value, onChange }: StatusWidgetConfigProps) {
-	const [config, setConfig] = useState<WidgetConfig>(() => value || DEFAULT_CONFIG);
+	useTranslation();
 	const [activeId, setActiveId] = useState<string | null>(null);
-	const draggedFromZone = useRef<"left" | "right" | null>(null);
-
-	useEffect(() => {
-		setConfig(value || DEFAULT_CONFIG);
-	}, [value]);
-
 	const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
+	const left = [...new Set(value.left.filter(isWidget))];
+	const right = [...new Set(value.right.filter((id) => isWidget(id) && !left.includes(id)))];
+	const config = { left, right };
+	const pool = WIDGET_DEFS.filter(({ id }) => !getSide(config, id));
+	const addSide = left.length < MAX_PER_ZONE ? "left" : right.length < MAX_PER_ZONE ? "right" : null;
 
-	const allPlaced = new Set([...config.left, ...config.right]);
-	const pool = WIDGET_DEFS.filter((w) => !allPlaced.has(w.id)).map((w) => w.id);
-
-	const emit = (next: WidgetConfig) => {
-		setConfig(next);
-		onChange(next);
+	const moveWidget = (id: string, target: Side, overId?: string) => {
+		const next = place(config, id, target, overId);
+		if (next !== config) onChange(next);
 	};
 
 	const remove = (id: string) => {
-		emit({
-			left: config.left.filter((x) => x !== id),
-			right: config.right.filter((x) => x !== id)
-		});
+		const side = getSide(config, id);
+		if (side) onChange({ ...config, [side]: config[side].filter((item) => item !== id) });
 	};
 
 	const swapSide = (id: string) => {
-		if (config.left.includes(id)) {
-			emit({ left: config.left.filter((x) => x !== id), right: [...config.right, id] });
-		} else {
-			emit({ right: config.right.filter((x) => x !== id), left: [...config.left, id] });
-		}
+		const target = getSide(config, id) === "left" ? "right" : "left";
+		const chips = config[target];
+		moveWidget(id, target, chips.length >= MAX_PER_ZONE ? chips[chips.length - 1] : undefined);
 	};
 
 	const moveInSide = (id: string, dir: -1 | 1) => {
-		for (const side of ["left", "right"] as const) {
-			const arr = config[side];
-			const idx = arr.indexOf(id);
-			if (idx === -1) continue;
-			const swap = idx + dir;
-			if (swap < 0 || swap >= arr.length) return;
-			emit({ ...config, [side]: arrayMove(arr, idx, swap) });
-			return;
-		}
+		const side = getSide(config, id);
+		if (!side) return;
+		const target = config[side][config[side].indexOf(id) + dir];
+		if (target) moveWidget(id, side, target);
 	};
 
-	const getZoneOf = (itemId: string): "left" | "right" | "pool" | null => {
-		if (config.left.includes(itemId)) return "left";
-		if (config.right.includes(itemId)) return "right";
-		if (pool.includes(itemId)) return "pool";
-		return null;
+	const handleDragEnd = ({ active, over }: DragEndEvent) => {
+		setActiveId(null);
+		const id = String(active.id);
+		if (!over || !isWidget(id)) return;
+		const overId = String(over.id);
+		const side = overId === "zone-left" ? "left" : overId === "zone-right" ? "right" : getSide(config, overId);
+		if (side) moveWidget(id, side, overId);
 	};
 
-	const handleDragStart = useCallback(
-		(event: DragStartEvent) => {
-			const id = event.active.id as string;
-			setActiveId(id);
-			const zone = getZoneOf(id);
-			draggedFromZone.current = zone === "pool" ? null : (zone as "left" | "right" | null);
-		},
-		[config, pool]
-	);
-
-	const handleDragEnd = useCallback(
-		(event: DragEndEvent) => {
-			const { active, over } = event;
-			setActiveId(null);
-			if (!over) return;
-
-			const itemId = active.id as string;
-			const overId = over.id as string;
-			const sourceZone = draggedFromZone.current;
-			const isPoolItem = pool.includes(itemId);
-
-			// Determine target zone
-			let targetZone: "left" | "right" | null = null;
-			if (overId === "zone-left" || overId === "zone-right") {
-				targetZone = overId === "zone-left" ? "left" : "right";
-			} else if (config.left.includes(overId)) {
-				targetZone = "left";
-			} else if (config.right.includes(overId)) {
-				targetZone = "right";
-			}
-
-			// Pool item → add to zone
-			if (isPoolItem && targetZone) {
-				if (config[targetZone].length >= MAX_PER_ZONE) return;
-				emit({ ...config, [targetZone]: [...config[targetZone], itemId] });
-				return;
-			}
-
-			// Zone item → reorder or move
-			if (sourceZone && targetZone) {
-				if (sourceZone === targetZone) {
-					// Reorder within zone
-					const arr = config[sourceZone];
-					const oldIdx = arr.indexOf(itemId);
-					const newIdx = arr.indexOf(overId);
-					if (oldIdx !== -1 && newIdx !== -1 && oldIdx !== newIdx) {
-						emit({ ...config, [sourceZone]: arrayMove(arr, oldIdx, newIdx) });
-					}
-				} else {
-					// Move between zones
-					if (config[targetZone].length >= MAX_PER_ZONE) return;
-					const newSource = config[sourceZone].filter((x) => x !== itemId);
-					const targetArr = [...config[targetZone]];
-					const insertIdx = targetArr.indexOf(overId);
-					if (insertIdx >= 0) {
-						targetArr.splice(insertIdx, 0, itemId);
-					} else {
-						targetArr.push(itemId);
-					}
-					emit({ ...config, [sourceZone]: newSource, [targetZone]: targetArr });
-				}
-				return;
-			}
-
-			// Pool item missed all zones — check pointer overlap for empty zones
-			if (isPoolItem && !targetZone && active.rect.current.initial) {
-				const rect = active.rect.current.initial;
-				const delta = event.delta;
-				const cx = rect.left + rect.width / 2 + delta.x;
-				const cy = rect.top + rect.height / 2 + delta.y;
-
-				for (const side of ["left", "right"] as const) {
-					if (config[side].length >= MAX_PER_ZONE) continue;
-					const el = document.getElementById(`zone-${side}`);
-					if (!el) continue;
-					const r = el.getBoundingClientRect();
-					if (cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom) {
-						emit({ ...config, [side]: [...config[side], itemId] });
-						return;
-					}
-				}
-			}
-		},
-		[config, pool]
-	);
-
-	const activeDef = activeId ? WIDGET_DEFS.find((w) => w.id === activeId) : null;
-	useTranslation();
+	const activeDef = WIDGET_DEFS.find((widget) => widget.id === activeId);
 
 	return (
 		<DndContext
 			sensors={sensors}
-			collisionDetection={rectIntersection}
-			onDragStart={handleDragStart}
+			collisionDetection={widgetCollision}
+			onDragStart={({ active }) => setActiveId(String(active.id))}
+			onDragCancel={() => setActiveId(null)}
 			onDragEnd={handleDragEnd}
 		>
 			<div className="widget-config">
-				<DropZone
-					id="zone-left"
-					side="left"
-					items={config.left}
-					onSwap={swapSide}
-					onRemove={remove}
-					onMove={moveInSide}
-				/>
-				<DropZone
-					id="zone-right"
-					side="right"
-					items={config.right}
-					onSwap={swapSide}
-					onRemove={remove}
-					onMove={moveInSide}
-				/>
-
+				<DropZone id="zone-left" side="left" items={left} onSwap={swapSide} onRemove={remove} onMove={moveInSide} />
+				<DropZone id="zone-right" side="right" items={right} onSwap={swapSide} onRemove={remove} onMove={moveInSide} />
 				{pool.length > 0 && (
 					<div className="widget-config-pool">
+						<span className="widget-config-side">{t("settings.widgets.availableWidgets")}</span>
 						<div className="widget-config-pool-chips">
-							{pool.map((id) => (
-								<PoolChip key={id} id={id} />
+							{pool.map(({ id }) => (
+								<PoolChip key={id} id={id} canAdd={addSide !== null}
+									onAdd={() => { if (addSide) moveWidget(id, addSide); }} />
 							))}
 						</div>
 					</div>
 				)}
 			</div>
-
-			<DragOverlay>
-				{activeDef ? (
-					<div className="widget-pill widget-pill--dragging">
+			{createPortal(<DragOverlay dropAnimation={null}>
+				{activeDef && (
+					<div className="widget-pill widget-pill--dragging" aria-hidden="true">
+						<GripVertical size={12} />
 						<activeDef.icon size={12} strokeWidth={2} style={{ color: activeDef.color }} />
 						<span>{t(activeDef.labelKey)}</span>
 					</div>
-				) : null}
-			</DragOverlay>
+				)}
+			</DragOverlay>, document.body)}
 		</DndContext>
 	);
 }

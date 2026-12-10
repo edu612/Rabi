@@ -793,15 +793,6 @@ pub fn setup_system_worker(app_handle: AppHandle) -> Sender<SystemCommand> {
                     last_notch_overlap = Some(should_notch_overlap);
                     last_emit = Instant::now();
                 }
-
-                // Update full-screen visibility.
-                if current_is_fs && last_visible {
-                    let _ = tx_clone.send(SystemCommand::ToggleVisibility(false));
-                    last_visible = false;
-                } else if !current_is_fs && !last_visible {
-                    let _ = tx_clone.send(SystemCommand::ToggleVisibility(true));
-                    last_visible = true;
-                }
             }
 
             // Capture UI state is event-driven: WinEvent callbacks set the
@@ -809,16 +800,22 @@ pub fn setup_system_worker(app_handle: AppHandle) -> Sender<SystemCommand> {
             // changes, so the scan below only runs when something changed
             // (throttled to coalesce bursts of window events).
             let scan_now = now_ms();
-            if CAPTURE_RECHECK.load(Ordering::Relaxed)
-                && scan_now - CAPTURE_LAST_SCAN_MS.load(Ordering::Relaxed) >= 400
+            let since_scan = scan_now - CAPTURE_LAST_SCAN_MS.load(Ordering::Relaxed);
+            let capture_was_active = CAPTURE_UI_ACTIVE.load(Ordering::Relaxed);
+            if (since_scan >= 400 && CAPTURE_RECHECK.swap(false, Ordering::Relaxed))
+                || (capture_was_active && since_scan >= 1_000)
             {
-                CAPTURE_RECHECK.store(false, Ordering::Relaxed);
                 CAPTURE_LAST_SCAN_MS.store(scan_now, Ordering::Relaxed);
                 let active = is_capture_ui_present();
-                if active != CAPTURE_UI_ACTIVE.load(Ordering::Relaxed) {
+                if active != capture_was_active {
                     CAPTURE_UI_ACTIVE.store(active, Ordering::Relaxed);
                     apply_capture_ui_state(&handle_visibility, active);
                 }
+            }
+            let visible = notch_surface_visible();
+            if visible != last_visible {
+                let _ = tx_clone.send(SystemCommand::ToggleVisibility(visible));
+                last_visible = visible;
             }
             std::thread::sleep(std::time::Duration::from_millis(150));
         }
@@ -1054,11 +1051,16 @@ pub fn refresh_main_interaction(app_handle: &AppHandle) {
     update_main_interaction(app_handle, pt, now_ms(), fg_fs);
 }
 
-/// True while a screen-capture UI (Windows Snipping Tool) has a visible window.
-/// Bloom's notch sits exactly where that toolbar lives, so it must get out of
-/// the way even if the capture window isn't recognised as fullscreen.
+/// The overlay doing the capture is distinct from the screenshot editor and its save dialog.
 unsafe extern "system" fn capture_ui_enum_proc(hwnd: HWND, lparam: LPARAM) -> BOOL {
-    use windows::Win32::UI::WindowsAndMessaging::IsIconic;
+    use windows::Win32::Foundation::RECT;
+    use windows::Win32::Graphics::Dwm::DWMWA_CLOAKED;
+    use windows::Win32::Graphics::Gdi::{
+        GetMonitorInfoA, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST,
+    };
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GetClassNameA, GetWindowRect, IsIconic, GWL_STYLE, WS_CAPTION, WS_EX_TOPMOST,
+    };
     let found = &mut *(lparam.0 as *mut bool);
     if *found {
         return BOOL(0);
@@ -1066,7 +1068,41 @@ unsafe extern "system" fn capture_ui_enum_proc(hwnd: HWND, lparam: LPARAM) -> BO
     if !IsWindowVisible(hwnd).as_bool() || IsIconic(hwnd).as_bool() {
         return BOOL(1);
     }
-
+    let style = GetWindowLongW(hwnd, GWL_STYLE) as u32;
+    if style & WS_CAPTION.0 == WS_CAPTION.0 {
+        return BOOL(1);
+    }
+    let mut cloaked = 0u32;
+    if DwmGetWindowAttribute(
+        hwnd,
+        DWMWA_CLOAKED,
+        (&mut cloaked as *mut u32).cast(),
+        std::mem::size_of_val(&cloaked) as u32,
+    )
+    .is_ok()
+        && cloaked != 0
+    {
+        return BOOL(1);
+    }
+    let topmost = GetWindowLongW(hwnd, GWL_EXSTYLE) as u32 & WS_EX_TOPMOST.0 != 0;
+    let mut rect = RECT::default();
+    let mut monitor = MONITORINFO {
+        cbSize: std::mem::size_of::<MONITORINFO>() as u32,
+        ..Default::default()
+    };
+    let covers_screen = GetWindowRect(hwnd, &mut rect).is_ok()
+        && GetMonitorInfoA(
+            MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST),
+            &mut monitor,
+        )
+        .as_bool()
+        && rect.left <= monitor.rcMonitor.left
+        && rect.top <= monitor.rcMonitor.top
+        && rect.right >= monitor.rcMonitor.right
+        && rect.bottom >= monitor.rcMonitor.bottom;
+    if !covers_screen && !topmost {
+        return BOOL(1);
+    }
     let mut pid = 0u32;
     GetWindowThreadProcessId(hwnd, Some(&mut pid));
     if pid != 0 && pid != std::process::id() {
@@ -1095,7 +1131,6 @@ unsafe extern "system" fn capture_ui_enum_proc(hwnd: HWND, lparam: LPARAM) -> BO
     }
 
     if !*found {
-        use windows::Win32::UI::WindowsAndMessaging::GetClassNameA;
         let mut class_buf = [0u8; 256];
         let len = GetClassNameA(hwnd, &mut class_buf);
         let class = std::str::from_utf8(&class_buf[..len as usize])
@@ -1107,6 +1142,12 @@ unsafe extern "system" fn capture_ui_enum_proc(hwnd: HWND, lparam: LPARAM) -> BO
     }
 
     BOOL(1)
+}
+
+#[tauri::command]
+pub fn notch_surface_visible() -> bool {
+    !CURRENT_FOREGROUND_FULLSCREEN.load(Ordering::Relaxed)
+        && !CAPTURE_UI_ACTIVE.load(Ordering::Relaxed)
 }
 
 fn is_capture_ui_present() -> bool {

@@ -123,6 +123,7 @@ export function useSettings() {
 		"idle" | "checking" | "available" | "uptodate" | "error" | "downloading" | "installing"
 	>("idle");
 	const [updateVersion, setUpdateVersion] = useState("");
+	const [updateNotes, setUpdateNotes] = useState("");
 	const [appVersion, setAppVersion] = useState("");
 	const [autoUpdate, setAutoUpdate] = useState(
 		() => localStorage.getItem("bloom-auto-update") === "true"
@@ -440,12 +441,9 @@ export function useSettings() {
 		showCheckStatus("checking");
 		try {
 			const result = await invoke<UpdateCheckResult>("check_for_updates", { force: manual });
-			if (result.available) {
-				setUpdateVersion(result.version ?? "");
-				showCheckStatus("available");
-			} else {
-				showCheckStatus("uptodate");
-			}
+			setUpdateVersion(result.available ? result.version ?? "" : "");
+			setUpdateNotes(result.available ? result.body?.trim() ?? "" : "");
+			showCheckStatus(result.available ? "available" : "uptodate");
 		} catch (e) {
 			console.error("Updater error:", e);
 			showCheckStatus("error");
@@ -467,6 +465,7 @@ export function useSettings() {
 	useEffect(() => {
 		const stopChecks = listen<UpdateCheckResult>("update-available", ({ payload }) => {
 			setUpdateVersion(payload.available ? payload.version ?? "" : "");
+			setUpdateNotes(payload.available ? payload.body?.trim() ?? "" : "");
 			setUpdateStatus((current) => {
 				if (current === "downloading" || current === "installing") return current;
 				return payload.available ? "available" : "uptodate";
@@ -971,6 +970,7 @@ export function useSettings() {
 		// Updates
 		updateStatus,
 		updateVersion,
+		updateNotes,
 		appVersion,
 		checkForUpdates,
 		installUpdate,

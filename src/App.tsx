@@ -33,7 +33,7 @@ import { reloadIfMirrorWasStale } from "./hooks/settingsMirror";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { startDrag } from "@crabnebula/tauri-plugin-drag";
-import type { WidgetConfig } from "./components/StatusWidgetConfig";
+import type { WidgetConfig } from "./settings/types";
 import { EdgeSurface } from "./components/EdgeSurface";
 import { ShelfTypeIcon } from "./components/ShelfTypeIcon";
 import { WifiPanel } from "./components/WifiPanel";
@@ -56,7 +56,7 @@ import { CommandCenterTray } from "./components/CommandCenterTray";
 import { ReminderAlert, RemindersPanel } from "./components/RemindersPanel";
 import { WorkspaceShelfTools } from "./components/WorkspaceShelfTools";
 import { isShelfImage, ShelfImageTools } from "./components/ShelfImageTools";
-import { formatDownloadSize, IslandDownloads } from "./components/IslandDownloads";
+import { IslandDownloads } from "./components/IslandDownloads";
 import { useIslandDownloads } from "./hooks/useIslandDownloads";
 import { useReminders } from "./hooks/useReminders";
 import { ChatActivitySignal, type ChatActivity } from "./components/ChatActivity";
@@ -950,6 +950,7 @@ function App() {
 	const shelfBubbleRef = useRef<HTMLButtonElement>(null);
 	const agentBubbleRef = useRef<HTMLButtonElement>(null);
 	const chatBubbleRef = useRef<HTMLButtonElement>(null);
+	const downloadBubbleRef = useRef<HTMLButtonElement>(null);
 	const reportNotchRect = useRef<() => void>(() => {});
 	// The pill's target box in window CSS px, and the sender that applies the
 	// notch window's region (holding earlier regions while it shrinks).
@@ -1036,7 +1037,7 @@ function App() {
 		const updateRect = () => {
 			if (bloomRef.current && windowLabel === "main") {
 				// Activity bubbles sit beside the pill and must stay clickable too.
-				const rects = [bloomRef.current, musicBubbleRef.current, shelfBubbleRef.current, agentBubbleRef.current, chatBubbleRef.current]
+				const rects = [bloomRef.current, musicBubbleRef.current, shelfBubbleRef.current, agentBubbleRef.current, chatBubbleRef.current, downloadBubbleRef.current]
 					.filter((el): el is NonNullable<typeof el> => el !== null)
 					.map((el) => el.getBoundingClientRect());
 				const left = Math.min(...rects.map((r) => r.left));
@@ -1067,7 +1068,7 @@ function App() {
 			window.removeEventListener("resize", updateRect);
 			observer.disconnect();
 		};
-	}, [isExpanded, isHidden, windowLabel, scale, notchFloating]);
+	}, [isExpanded, isHidden, isVisible, windowLabel, scale, notchFloating]);
 
 	useEffect(() => {
 		if (!windowLabel) return;
@@ -1355,9 +1356,18 @@ function App() {
 		const preventContext = (e: MouseEvent) => e.preventDefault();
 		document.addEventListener("contextmenu", preventContext);
 
+		let disposed = false;
+		let receivedVisibility = false;
 		const unlistenVisibility = listen<boolean>("visibility-change", (event) => {
+			if (disposed) return;
+			receivedVisibility = true;
 			setIsVisible(event.payload);
 		});
+		if (windowLabel === "main") {
+			void unlistenVisibility.then(() => invoke<boolean>("notch_surface_visible")).then((visible) => {
+				if (!disposed && !receivedVisibility) setIsVisible(visible);
+			}).catch(console.error);
+		}
 
 		const unlistenNotchOverlap = listen<boolean>("notch-overlap", (event) => {
 			setIsOverlapped(event.payload);
@@ -1375,6 +1385,7 @@ function App() {
 		});
 
 		return () => {
+			disposed = true;
 			unlistenVisibility.then((f) => f());
 			unlistenNotchOverlap.then((f) => f());
 			unlistenNotchEdgeHover.then((f) => f());
@@ -4993,21 +5004,18 @@ function App() {
 				</AnimatePresence>
 				<AnimatePresence onExitComplete={() => reportNotchRect.current()}>
 					{downloads.notice && isReady && isVisible && !isHidden && bloomMode !== "announcement" && (
-						<motion.button type="button" className="activity-bubble rabi-download-notice"
-							initial={reduceMotion ? false : { opacity: 0, y: -5, scale: 0.96 }}
-							animate={{ opacity: 1, y: 0, scale: 1, top: Math.max(42, Math.min(pillTargetHeight + (googleNotice ? 56 : 8), window.innerHeight / scale - islandInset - 66)) }}
+						<motion.button ref={downloadBubbleRef} type="button" className="activity-bubble rabi-google-notice rabi-download-notice"
+							initial={reduceMotion ? false : { opacity: 0, y: -5 }}
+							animate={{ opacity: 1, y: 0, top: Math.max(42, Math.min(pillTargetHeight + (googleNotice ? 56 : 6), window.innerHeight / scale - islandInset - 50)) }}
 							exit={{ opacity: 0 }} transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 380, damping: 32 }}
 							onAnimationComplete={() => reportNotchRect.current()}
 							onClick={(event) => { event.stopPropagation(); openDownloads(); }}>
-							<span className="rabi-download-notice-icon" aria-hidden="true"><Download size={17} /></span>
-							<span className="rabi-download-notice-info" role="status">
+							<Download size={16} aria-hidden="true" />
+							<span role="status">
 								<small>{downloads.unread > 1 ? tCount("islandDownloads.readyCount", downloads.unread) : t("islandDownloads.ready")}</small>
 								<strong title={downloads.notice.name}>{downloads.notice.name}</strong>
 							</span>
-							<span className="rabi-download-notice-end">
-								<small>{formatDownloadSize(downloads.notice.bytes, getLocale())}</small>
-								<ChevronRight size={13} aria-hidden="true" />
-							</span>
+							<ChevronRight size={14} aria-hidden="true" />
 						</motion.button>
 					)}
 				</AnimatePresence>
@@ -5017,7 +5025,7 @@ function App() {
 							className="activity-bubble rabi-boost-toast"
 							role="status"
 							initial={reduceMotion ? false : { opacity: 0, y: -5, scale: 0.96 }}
-							animate={{ opacity: 1, y: 0, scale: 1, top: Math.min(pillTargetHeight + (reminders.due ? 80 : 6) + (googleNotice ? 50 : 0) + (downloads.notice ? 64 : 0), window.innerHeight / scale - islandInset - 34) }}
+							animate={{ opacity: 1, y: 0, scale: 1, top: Math.min(pillTargetHeight + (reminders.due ? 80 : 6) + (googleNotice ? 50 : 0) + (downloads.notice ? 50 : 0), window.innerHeight / scale - islandInset - 34) }}
 							exit={{ opacity: 0, y: reduceMotion ? 0 : -3 }}
 							transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 400, damping: 34 }}
 							onAnimationComplete={() => reportNotchRect.current()}

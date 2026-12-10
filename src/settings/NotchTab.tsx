@@ -513,7 +513,7 @@ export function NotchTab({
 
 			<div className="setting-group-label">{t("settings.groups.widgets")}</div>
 			<div className="setting-group">
-				<details className="settings-disclosure settings-disclosure-standalone">
+				<details className="settings-disclosure settings-disclosure-standalone status-widgets-disclosure">
 					<summary>
 						{t("ui.notchTab.chooseStatusWidgets")}
 						<span>{t("ui.notchTab.arrangeWhatAppearsBesideTheClock")}</span>

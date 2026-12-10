@@ -360,6 +360,12 @@ This page is generated from the [current English catalog](../src/i18n/locales/en
 
 | Reference key | English text |
 | --- | --- |
+| `settings.widgets.availableWidgets` | Available widgets |
+| `settings.widgets.addWidget` | Add {{name}} |
+| `settings.widgets.dragWidget` | Drag {{name}} |
+| `settings.widgets.replaceHint` | Drag onto a widget to replace it |
+| `settings.widgets.moveEarlier` | Move earlier |
+| `settings.widgets.moveLater` | Move later |
 | `settings.widgets.weather` | Weather |
 | `settings.widgets.battery` | Battery |
 | `settings.widgets.cpu` | CPU |
@@ -392,6 +398,11 @@ This page is generated from the [current English catalog](../src/i18n/locales/en
 | `settings.about.check` | Check for Updates |
 | `settings.about.installDesc` | Click to install and restart |
 | `settings.about.installAction` | Install update |
+| `settings.about.releaseNotesTitle` | What’s new in {{version}} |
+| `settings.about.release3109Downloads` | The compact download alert is back. Rabi detects new files and replaced captures in Downloads. |
+| `settings.about.release3109Capture` | The island returns when you finish selecting a screenshot and shows alerts that arrived during capture. |
+| `settings.about.release3109Notes` | Updates shows the changes included in each new version. |
+| `settings.about.release3109Widgets` | Drag widgets to reorder them or swap them between sides of the clock. |
 | `settings.about.currentVersion` | Currently running v{{version}} |
 | `settings.about.autoUpdate` | Auto Update |
 | `settings.about.autoUpdateDesc` | Update automatically on startup |

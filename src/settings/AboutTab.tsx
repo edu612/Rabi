@@ -2,6 +2,7 @@ import { Download, RefreshCw, FileDown, Upload } from "lucide-react";
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
+import Markdown from "react-markdown";
 import { GithubIcon } from "../icons";
 import { SettingRow } from "./SettingRow";
 import { t, useTranslation } from "../i18n";
@@ -12,6 +13,7 @@ interface AboutTabProps {
 	toggleAutoUpdate: () => void;
 	updateStatus: string;
 	updateVersion: string;
+	updateNotes: string;
 	checkForUpdates: () => void;
 	installUpdate: () => void;
 	exportStatus: string;
@@ -26,6 +28,7 @@ export function AboutTab({
 	toggleAutoUpdate,
 	updateStatus,
 	updateVersion,
+	updateNotes,
 	checkForUpdates,
 	installUpdate,
 	exportStatus,
@@ -156,6 +159,26 @@ export function AboutTab({
 					/>
 				)}
 			</div>
+
+			{((updateVersion && updateNotes) || appVersion === "3.10.9") && (
+				<section className="about-release-notes" aria-labelledby="about-release-heading">
+					<h2 id="about-release-heading">{t("settings.about.releaseNotesTitle", {
+						version: updateVersion && updateNotes ? updateVersion : appVersion
+					})}</h2>
+					{updateVersion && updateNotes ? (
+						<Markdown skipHtml allowedElements={["h2", "h3", "h4", "p", "ul", "ol", "li", "strong", "em", "code"]} unwrapDisallowed>
+							{updateNotes}
+						</Markdown>
+					) : (
+						<ul>
+							<li>{t("settings.about.release3109Downloads")}</li>
+							<li>{t("settings.about.release3109Capture")}</li>
+							<li>{t("settings.about.release3109Widgets")}</li>
+							<li>{t("settings.about.release3109Notes")}</li>
+						</ul>
+					)}
+				</section>
+			)}
 
 			<div className="setting-group-label setting-group-label--spaced">
 				{t("settings.groups.data")}

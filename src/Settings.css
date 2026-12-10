@@ -1290,6 +1290,24 @@ input:checked + .slider:before {
 
 .about-update-action:hover { background: color-mix(in srgb, #48bd80 36%, transparent); }
 
+.about-release-notes {
+	margin-block-start: 10px;
+	padding: 14px 16px;
+	border-radius: 16px;
+	background: color-mix(in srgb, currentColor 6%, transparent);
+	font-size: 13px;
+	line-height: 1.5;
+	overflow-wrap: anywhere;
+}
+
+.about-release-notes h2 { margin: 0 0 6px; font-size: 14px; }
+.about-release-notes h3,
+.about-release-notes h4 { margin: 8px 0 4px; font-size: 13px; }
+.about-release-notes ul,
+.about-release-notes ol { margin: 0; padding-inline-start: 18px; }
+.about-release-notes p { margin: 6px 0 0; }
+.about-release-notes li + li { margin-block-start: 4px; }
+
 .about-author {
 	display: inline-flex;
 	align-items: center;
@@ -1334,23 +1352,28 @@ input:checked + .slider:before {
 
 /* Status Widget Config */
 .widget-config {
-	margin: 0 14px;
+	padding: 10px 14px 14px;
 	display: flex;
 	flex-direction: column;
 	gap: 8px;
 }
 
+.status-widgets-disclosure > summary span { text-align: end; }
+.status-widgets-disclosure > summary::after { flex: none; }
+
 .widget-config-zone {
-	display: flex;
+	display: grid;
+	grid-template-columns: minmax(76px, max-content) minmax(0, 1fr);
 	align-items: center;
 	gap: 10px;
-	padding: 6px 8px;
-	border-radius: 8px;
+	padding: 7px 10px;
+	border-radius: 12px;
 	border: 1px solid transparent;
+	background: color-mix(in srgb, currentColor 4%, transparent);
 	transition:
 		border-color 0.15s,
 		background 0.15s;
-	min-height: 34px;
+	min-height: 48px;
 }
 
 .widget-config-zone--over {
@@ -1359,32 +1382,30 @@ input:checked + .slider:before {
 }
 
 .widget-config-side {
-	font-size: 10px;
+	font-size: 11px;
 	font-weight: 600;
-	text-transform: uppercase;
-	letter-spacing: 0.5px;
-	color: var(--bloom-text-muted, rgba(255, 255, 255, 0.25));
-	width: 40px;
-	flex-shrink: 0;
+	color: var(--bloom-text-muted, currentColor);
 }
 
 .widget-config-chips {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 6px;
-	flex: 1;
 	min-height: 24px;
+	align-items: center;
+	min-width: 0;
 }
 
 .widget-config-empty {
 	font-size: 11px;
 	color: var(--bloom-text-muted, rgba(255, 255, 255, 0.15));
-	font-style: italic;
 }
 
 .widget-config-pool {
 	border-top: 1px solid var(--bloom-border, rgba(255, 255, 255, 0.06));
 	padding-top: 8px;
+	display: grid;
+	gap: 6px;
 }
 
 .widget-config-pool-chips {
@@ -1399,7 +1420,9 @@ input:checked + .slider:before {
 	align-items: center;
 	gap: 5px;
 	padding: 4px 8px;
-	border-radius: 6px;
+	border-radius: 9px;
+	min-height: 30px;
+	box-sizing: border-box;
 	font-size: 11px;
 	font-weight: 500;
 	color: var(--bloom-text, rgba(255, 255, 255, 0.7));
@@ -1419,10 +1442,11 @@ input:checked + .slider:before {
 	align-items: center;
 	gap: 5px;
 	cursor: grab;
-	padding: 2px 4px;
+	padding: 3px 4px;
 	border-radius: 4px;
 	flex: 1;
 	min-width: 0;
+	touch-action: none;
 }
 
 .widget-pill-drag-handle:active {
@@ -1430,9 +1454,11 @@ input:checked + .slider:before {
 }
 
 .widget-pill--available {
-	background: var(--bloom-group-bg, rgba(255, 255, 255, 0.03));
-	border: 1px dashed var(--bloom-border, rgba(255, 255, 255, 0.08));
+	background: color-mix(in srgb, currentColor 5%, transparent);
+	border: 1px solid transparent;
 	cursor: grab;
+	touch-action: none;
+	font-family: inherit;
 	transition:
 		background 0.1s,
 		border-color 0.1s;
@@ -1448,9 +1474,17 @@ input:checked + .slider:before {
 }
 
 .widget-pill--dragging {
-	opacity: 0.5;
-	background: rgba(96, 165, 250, 0.15);
+	pointer-events: none;
+	background: var(--bloom-bg-expanded, #251c38);
 	border: 1px solid rgba(96, 165, 250, 0.3);
+	box-shadow: 0 6px 16px #0005;
+}
+
+.widget-pill.dragging { opacity: .38; }
+.widget-pill--target { border-color: color-mix(in srgb, #93bbff 64%, transparent); }
+.widget-pill :focus-visible, .widget-pill--available:focus-visible {
+	outline: 2px solid #9abfff;
+	outline-offset: 2px;
 }
 
 .widget-pill-btns {
@@ -1464,8 +1498,8 @@ input:checked + .slider:before {
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	width: 14px;
-	height: 14px;
+	width: 21px;
+	height: 22px;
 	border: none;
 	border-radius: 3px;
 	background: transparent;

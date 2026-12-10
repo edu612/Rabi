@@ -74,6 +74,8 @@ struct PersistedUpdateState {
     app_version: String,
     version: String,
     date: String,
+    #[serde(default)]
+    body: Option<String>,
     /// Version whose installer was last launched, auto or manual.
     #[serde(default)]
     attempted_version: String,
@@ -122,7 +124,7 @@ fn result_from_state(state: &PersistedUpdateState) -> UpdateCheckResult {
         available: true,
         version: Some(state.version.clone()),
         date: (!state.date.is_empty()).then(|| state.date.clone()),
-        body: None,
+        body: state.body.clone(),
     }
 }
 
@@ -210,7 +212,10 @@ pub async fn check(app: &AppHandle, force: bool) -> Result<UpdateCheckResult, St
                 .get("pub_date")
                 .and_then(|value| value.as_str())
                 .map(str::to_string),
-            body: update.body.clone(),
+            body: update
+                .body
+                .as_ref()
+                .map(|notes| notes.chars().take(12_000).collect()),
         },
         None => UpdateCheckResult::default(),
     };
@@ -223,6 +228,7 @@ pub async fn check(app: &AppHandle, force: bool) -> Result<UpdateCheckResult, St
             app_version: app.package_info().version.to_string(),
             version: result.version.clone().unwrap_or_default(),
             date: result.date.clone().unwrap_or_default(),
+            body: result.body.clone(),
             attempted_version: previous.attempted_version,
             attempted_at: previous.attempted_at,
         },

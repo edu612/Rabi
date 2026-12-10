@@ -365,6 +365,7 @@ function SettingsApp() {
 							toggleAutoUpdate={settings.toggleAutoUpdate}
 							updateStatus={settings.updateStatus}
 							updateVersion={settings.updateVersion}
+							updateNotes={settings.updateNotes}
 							checkForUpdates={settings.checkForUpdates}
 							installUpdate={settings.installUpdate}
 							exportStatus={settings.exportStatus}
