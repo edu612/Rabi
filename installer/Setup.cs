@@ -31,6 +31,17 @@ namespace Rabi.Setup
 #if UNINSTALLER
             Environment.ExitCode = RemovalEngine.Start(args);
 #else
+            if (Array.Exists(args, arg => String.Equals(arg, "/UPDATE", StringComparison.OrdinalIgnoreCase)))
+            {
+                var result = InstallEngine.Update(Array.Exists(args, arg => String.Equals(arg, "/R", StringComparison.OrdinalIgnoreCase)));
+                if (result.Error != null)
+                {
+                    var strings = SetupView.LocalizedStrings(CultureInfo.CurrentUICulture);
+                    MessageBox.Show(strings[result.Error], strings["title"], MessageBoxButton.OK, MessageBoxImage.Information);
+                    Environment.ExitCode = 2;
+                }
+                return;
+            }
             var setup = new SetupView(CultureInfo.CurrentUICulture, InstallEngine.RunAsync);
             new Application().Run(setup.Window);
 #endif
@@ -66,12 +77,7 @@ namespace Rabi.Setup
         {
             this.operation = operation;
             this.uninstall = uninstall;
-            strings = ReadStrings("en");
-            if (culture.TwoLetterISOLanguageName == "es")
-            {
-                foreach (var entry in ReadStrings("es"))
-                    strings[entry.Key] = entry.Value;
-            }
+            strings = LocalizedStrings(culture);
 
             using (var layout = OpenResource("Setup.xaml"))
                 Window = (Window)XamlReader.Load(layout);
@@ -157,7 +163,7 @@ namespace Rabi.Setup
                 picker.ShowNewFolderButton = true;
                 if (picker.ShowDialog(new FolderPickerOwner(Window)) == Forms.DialogResult.OK)
                 {
-                    destination = picker.SelectedPath;
+                    destination = InstallEngine.ChooseLocation(picker.SelectedPath);
                     UpdateFolderText();
                 }
             }
@@ -267,6 +273,14 @@ namespace Rabi.Setup
                 return new JavaScriptSerializer().Deserialize<Dictionary<string, string>>(reader.ReadToEnd());
         }
 
+        internal static IDictionary<string, string> LocalizedStrings(CultureInfo culture)
+        {
+            var strings = ReadStrings("en");
+            if (culture.TwoLetterISOLanguageName == "es")
+                foreach (var entry in ReadStrings("es")) strings[entry.Key] = entry.Value;
+            return strings;
+        }
+
         private static DoubleAnimation Motion(double from, double to, int milliseconds)
         {
             return new DoubleAnimation(from, to, TimeSpan.FromMilliseconds(milliseconds))
@@ -292,10 +306,17 @@ namespace Rabi.Setup
     {
         internal static Task<InstallResult> RunAsync(IProgress<string> progress, string destination)
         {
-            return Task.Run(() => Install(progress, destination));
+            return Task.Run(() => Install(progress, destination, false, false));
         }
 
-        private static InstallResult Install(IProgress<string> progress, string destination)
+        internal static InstallResult Update(bool restart)
+        {
+            var deadline = Stopwatch.StartNew();
+            while (RabiIsRunning() && deadline.Elapsed < TimeSpan.FromSeconds(10)) Thread.Sleep(100);
+            return Install(new Progress<string>(), null, true, restart);
+        }
+
+        private static InstallResult Install(IProgress<string> progress, string destination, bool update, bool restart)
         {
             string folder = null;
             try
@@ -310,25 +331,23 @@ namespace Rabi.Setup
                     try
                     {
                         if (RabiIsRunning()) return new InstallResult(null, "closeRabi");
-                        var existing = FindInstalledLocation();
-                        var location = existing ?? Path.GetFullPath(destination).TrimEnd(Path.DirectorySeparatorChar);
+                        var existing = FindInstallation();
+                        if (update && existing == null) return new InstallResult(null, "failed");
+                        var location = existing != null ? existing.Path : Path.GetFullPath(destination).TrimEnd(Path.DirectorySeparatorChar);
                         if (existing == null && !IsEmptyInstallFolder(location))
                             return new InstallResult(null, "folderUnavailable");
+                        bool machine = existing != null ? existing.Machine : IsProgramFilesLocation(location);
                         folder = Path.Combine(Path.GetTempPath(), "RabiSetup-" + Guid.NewGuid().ToString("N"));
                         Directory.CreateDirectory(folder);
                         string payload = Path.Combine(folder, "install.exe");
-                        using (var asset = SetupView.OpenResource("Installer.exe"))
+                        using (var asset = SetupView.OpenResource(machine ? "MachineInstaller.exe" : "Installer.exe"))
                         using (var file = new FileStream(payload, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                             asset.CopyTo(file);
 
                         progress.Report("installing");
                         // NSIS reads /D as the final, unquoted argument, including spaces in the path.
-                        var start = new ProcessStartInfo(payload, "/S /D=" + location)
-                        {
-                            WorkingDirectory = folder,
-                            UseShellExecute = false,
-                            CreateNoWindow = true
-                        };
+                        string arguments = (update ? "/S /UPDATE" : "/S") + (restart ? " /R" : "") + " /D=" + location;
+                        var start = InstallerProcess(payload, arguments, folder, machine);
                         using (var child = Process.Start(start))
                         {
                             child.WaitForExit();
@@ -348,7 +367,7 @@ namespace Rabi.Setup
             }
             catch (IOException) { return new InstallResult(null, "failed"); }
             catch (UnauthorizedAccessException) { return new InstallResult(null, "failed"); }
-            catch (Win32Exception) { return new InstallResult(null, "failed"); }
+            catch (Win32Exception error) { return new InstallResult(null, error.NativeErrorCode == 1223 ? "elevationCancelled" : "failed"); }
             catch (System.Security.SecurityException) { return new InstallResult(null, "failed"); }
             finally
             {
@@ -368,33 +387,87 @@ namespace Rabi.Setup
 
         internal static bool RabiIsRunning()
         {
-            var processes = Process.GetProcessesByName("rabi");
-            try { return processes.Length != 0; }
-            finally { foreach (var process in processes) process.Dispose(); }
+            try
+            {
+                Mutex instance;
+                if (!Mutex.TryOpenExisting("BloomSingleInstance", out instance)) return false;
+                instance.Dispose();
+                return true;
+            }
+            catch (UnauthorizedAccessException) { return true; }
         }
 
-        internal static string InstalledLocation()
+        internal static ProcessStartInfo InstallerProcess(string exe, string args, string directory, bool machine)
         {
-            return FindInstalledLocation() ?? DefaultLocation();
+            return new ProcessStartInfo(exe, args)
+            {
+                WorkingDirectory = directory,
+                UseShellExecute = machine,
+                Verb = machine ? "runas" : "",
+                CreateNoWindow = !machine
+            };
         }
 
         internal static string DefaultLocation()
         {
-            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Rabi");
+            string programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+            return !String.IsNullOrEmpty(programFiles)
+                ? Path.Combine(programFiles, "Rabi")
+                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Rabi");
         }
 
         internal static string FindInstalledLocation()
         {
+            var installation = FindInstallation();
+            return installation == null ? null : installation.Path;
+        }
+
+        internal sealed class Installation
+        {
+            internal string Path { get; private set; }
+            internal bool Machine { get; private set; }
+
+            internal Installation(string path, bool machine) { Path = path; Machine = machine; }
+        }
+
+        internal static Installation FindInstallation(string matchPath = null)
+        {
             const string key = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Rabi";
-            using (var hive = RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, RegistryView.Registry32))
-            using (var entry = hive.OpenSubKey(key))
+            foreach (var scope in new[] { RegistryHive.CurrentUser, RegistryHive.LocalMachine })
+            foreach (var view in new[] { RegistryView.Registry32, RegistryView.Registry64 })
             {
-                var location = entry == null ? null : entry.GetValue("InstallLocation") as string;
-                if (String.IsNullOrWhiteSpace(location)) return null;
-                location = location.Trim('"');
-                return File.Exists(Path.Combine(location, "rabi.exe")) && File.Exists(Path.Combine(location, "uninstall.exe"))
-                    ? location : null;
+                using (var hive = RegistryKey.OpenBaseKey(scope, view))
+                using (var entry = hive.OpenSubKey(key))
+                {
+                    var location = entry == null ? null : entry.GetValue("InstallLocation") as string;
+                    if (String.IsNullOrWhiteSpace(location)) continue;
+                    location = location.Trim('"').TrimEnd(Path.DirectorySeparatorChar);
+                    if (matchPath != null && !String.Equals(location, matchPath, StringComparison.OrdinalIgnoreCase)) continue;
+                    if (Path.IsPathRooted(location) && File.Exists(Path.Combine(location, "rabi.exe")) &&
+                        File.Exists(Path.Combine(location, "uninstall.exe")))
+                        return new Installation(location, scope == RegistryHive.LocalMachine);
+                }
             }
+            return null;
+        }
+
+        private static bool IsProgramFilesLocation(string location)
+        {
+            foreach (var folder in new[] { Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86 })
+            {
+                string root = Environment.GetFolderPath(folder);
+                if (!String.IsNullOrEmpty(root) && location.StartsWith(root.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar,
+                    StringComparison.OrdinalIgnoreCase)) return true;
+            }
+            return false;
+        }
+
+        internal static string ChooseLocation(string picked)
+        {
+            string path = Path.GetFullPath(picked);
+            try { if (IsEmptyInstallFolder(path)) return path; }
+            catch (UnauthorizedAccessException) { }
+            return Path.Combine(path, "Rabi");
         }
 
         private static bool IsEmptyInstallFolder(string path)

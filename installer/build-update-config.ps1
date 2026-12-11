@@ -5,6 +5,7 @@ param(
     [Parameter(Mandatory = $true)][string]$PublicKeyPath,
     [Parameter(Mandatory = $true)][string]$UninstallerPath,
     [string]$CalendarClientPath,
+    [ValidateSet('currentUser','perMachine')][string]$InstallScope = 'currentUser',
     [Parameter(Mandatory = $true)][string]$Output
 )
 
@@ -34,11 +35,11 @@ $config = @{
     identifier = 'app.rabi.desktop'
     bundle = @{
         targets = @('nsis')
-        createUpdaterArtifacts = $true
+        createUpdaterArtifacts = $false
         resources = $resources
         windows = @{
             allowDowngrades = $false
-            nsis = @{ installerHooks = 'nsis/rabi-maintenance.nsh' }
+            nsis = @{ installerHooks = 'nsis/rabi-maintenance.nsh'; installMode = $InstallScope }
         }
     }
     plugins = @{

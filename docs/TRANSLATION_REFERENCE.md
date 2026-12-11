@@ -215,6 +215,7 @@ This page is generated from the [current English catalog](../src/i18n/locales/en
 | `installer.upgradeFolder` | Rabi will update in its current installation folder. |
 | `installer.folderUnavailable` | Choose an empty folder for Rabi. |
 | `installer.installFolderFailed` | Check that you can write to this folder and that WebView2 can install, then try again. |
+| `installer.elevationCancelled` | Windows needs administrator approval for this folder. Try again or choose a different folder. |
 | `installer.install` | Install Rabi |
 | `installer.preparing` | Preparing the installer |
 | `installer.installing` | Installing Rabi |

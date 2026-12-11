@@ -23,7 +23,7 @@ Cambia la forma en **Configuración → Apariencia → Forma de la isla**.
 ## Instalar Rabi
 
 1. Abre [Releases](https://github.com/edu612/Rabi/releases/latest) y descarga **Rabi.exe** para Windows de 64 bits.
-2. Ejecuta el instalador. Puedes elegir la carpeta al instalarlo por primera vez.
+2. Ejecuta el instalador. La carpeta predeterminada es Archivos de programa. Puedes elegir otra ruta en la primera instalación.
 3. Abre Rabi y recorre la guía. La isla aparece arriba, en el centro de la pantalla.
 
 Pasa el cursor por encima de la isla y haz clic para abrirla. Usa las flechas para cambiar de panel. Si prefieres que se oculte al estorbar, activa **Inteligente** en **Configuración → Notch**. En **Apariencia → Forma de la isla** puedes alternar entre **Al borde** e **Isla flotante**.

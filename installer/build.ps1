@@ -1,5 +1,6 @@
 param(
     [string]$Payload,
+    [string]$MachinePayload,
     [Parameter(Mandatory = $true)][string]$Output,
     [switch]$Uninstaller
 )
@@ -11,14 +12,16 @@ $version = (Get-Content -Raw -LiteralPath (Join-Path $project 'package.json') | 
 
 $engineArgument = '/define:UNINSTALLER'
 if (!$Uninstaller) {
-    $payloadFile = Get-Item -LiteralPath $Payload
-    if ($payloadFile.VersionInfo.ProductName -ne 'Rabi' -or $payloadFile.VersionInfo.ProductVersion -ne $version) {
-        throw 'Use the Rabi NSIS bundle that matches the current package version.'
+    if (!$Payload -or !$MachinePayload) { throw 'Provide the current-user and per-machine NSIS bundles.' }
+    $payloadFile, $machineFile = Get-Item -LiteralPath $Payload, $MachinePayload
+    foreach ($engine in @($payloadFile, $machineFile)) {
+        if ($engine.VersionInfo.ProductName -ne 'Rabi' -or $engine.VersionInfo.ProductVersion -ne $version) {
+            throw 'Use Rabi NSIS bundles that match the current package version.'
+        }
+        if ($engine.FullName -eq $outputPath) { throw 'Choose a different path for the finished setup.' }
     }
-    if ($payloadFile.FullName -eq $outputPath) {
-        throw 'Choose a different path for the finished setup.'
-    }
-    $engineArgument = "/resource:$($payloadFile.FullName),Installer.exe"
+    if ($payloadFile.FullName -eq $machineFile.FullName) { throw 'Provide separate bundles for each scope.' }
+    $engineArgument = @("/resource:$($payloadFile.FullName),Installer.exe", "/resource:$($machineFile.FullName),MachineInstaller.exe")
 }
 
 $framework = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319'

@@ -161,6 +161,7 @@
 		"upgradeFolder": "Rabi se actualizará en su carpeta de instalación actual.",
 		"folderUnavailable": "Elige una carpeta vacía para instalar Rabi.",
 		"installFolderFailed": "Comprueba que la carpeta acepte escritura y que WebView2 pueda instalarse. Luego inténtalo de nuevo.",
+		"elevationCancelled": "Windows necesita permiso de administrador para esta carpeta. Vuelve a intentarlo o elige otra carpeta.",
 		"uninstallTitle": "Desinstalar Rabi",
 		"uninstallIntro": "Quita Rabi de este equipo.",
 		"uninstall": "Desinstalar Rabi",

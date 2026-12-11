@@ -178,6 +178,7 @@
 		"upgradeFolder": "Rabi will update in its current installation folder.",
 		"folderUnavailable": "Choose an empty folder for Rabi.",
 		"installFolderFailed": "Check that you can write to this folder and that WebView2 can install, then try again.",
+		"elevationCancelled": "Windows needs administrator approval for this folder. Try again or choose a different folder.",
 		"install": "Install Rabi",
 		"preparing": "Preparing the installer",
 		"installing": "Installing Rabi",

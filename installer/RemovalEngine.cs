@@ -20,11 +20,12 @@ namespace Rabi.Setup
         internal static int Start(string[] args)
         {
             string current = Assembly.GetExecutingAssembly().Location;
-            string location = InstallEngine.InstalledLocation();
             try
             {
-                if (args.Length == 2 && args[0] == "--staged" && IsStage(current))
+                if (args.Length == 3 && args[0] == "--staged" && IsStage(current))
                 {
+                    var chosen = InstallEngine.FindInstallation(args[2]);
+                    if (chosen == null) return 2;
                     int parent;
                     if (Int32.TryParse(args[1], out parent))
                     {
@@ -37,24 +38,21 @@ namespace Rabi.Setup
                     }
                     ScheduleStageCleanup(current);
                     var view = new SetupView(CultureInfo.CurrentUICulture,
-                        (progress, erase) => Task.Run(() => Remove(location, Path.GetDirectoryName(current), erase, false, progress)), true);
+                        (progress, erase) => Task.Run(() => Remove(chosen, Path.GetDirectoryName(current), erase, progress)), true);
                     return new Application().Run(view.Window);
                 }
 
-                if (!String.Equals(Path.GetFullPath(current), Path.GetFullPath(Path.Combine(location, Wrapper)),
+                var installed = InstallEngine.FindInstallation(Path.GetDirectoryName(current));
+                if (installed == null || !String.Equals(Path.GetFullPath(current), Path.GetFullPath(Path.Combine(installed.Path, Wrapper)),
                     StringComparison.OrdinalIgnoreCase))
                     return 2;
 
                 if (Array.Exists(args, argument => argument == "/S" || argument == "/P" || argument == "/UPDATE"))
                 {
-                    string engine = Path.Combine(location, NativeEngine);
+                    string engine = Path.Combine(installed.Path, NativeEngine);
                     bool update = Array.Exists(args, argument => argument == "/UPDATE");
-                    using (var process = Process.Start(new ProcessStartInfo(engine, update ? "/S /UPDATE" : "/S")
-                    {
-                        WorkingDirectory = location,
-                        UseShellExecute = false,
-                        CreateNoWindow = true
-                    }))
+                    using (var process = Process.Start(InstallEngine.InstallerProcess(engine, update ? "/S /UPDATE" : "/S",
+                        installed.Path, installed.Machine)))
                     {
                         process.WaitForExit();
                         return process.ExitCode;
@@ -66,7 +64,7 @@ namespace Rabi.Setup
                 string staged = Path.Combine(stage, Wrapper);
                 File.Copy(current, staged);
                 using (var me = Process.GetCurrentProcess())
-                using (Process.Start(new ProcessStartInfo(staged, "--staged " + me.Id.ToString(CultureInfo.InvariantCulture))
+                using (Process.Start(new ProcessStartInfo(staged, "--staged " + me.Id.ToString(CultureInfo.InvariantCulture) + " \"" + installed.Path + "\"")
                 {
                     UseShellExecute = false,
                     WorkingDirectory = stage
@@ -91,8 +89,9 @@ namespace Rabi.Setup
                 && (folder.Attributes & FileAttributes.ReparsePoint) == 0;
         }
 
-        internal static InstallResult Remove(string location, string stage, bool erase, bool update, IProgress<string> progress)
+        private static InstallResult Remove(InstallEngine.Installation installed, string stage, bool erase, IProgress<string> progress)
         {
+            string location = installed.Path;
             try
             {
                 using (var gate = new Mutex(false, "Local\\RabiSetup"))
@@ -113,14 +112,9 @@ namespace Rabi.Setup
                             File.Copy(source, engine, true);
                             try
                             {
-                                string switches = update ? "/S /UPDATE" : "/S";
                                 // NSIS takes an unquoted absolute _?= directory as the last argument.
-                                using (var child = Process.Start(new ProcessStartInfo(engine, switches + " _?=" + location)
-                                {
-                                    WorkingDirectory = stage,
-                                    UseShellExecute = false,
-                                    CreateNoWindow = true
-                                }))
+                                using (var child = Process.Start(InstallEngine.InstallerProcess(engine, "/S _?=" + location,
+                                    stage, installed.Machine)))
                                 {
                                     child.WaitForExit();
                                     if (child.ExitCode != 0) return new InstallResult(null, "uninstallFailed");
@@ -143,7 +137,7 @@ namespace Rabi.Setup
             }
             catch (IOException) { return new InstallResult(null, "uninstallFailed"); }
             catch (UnauthorizedAccessException) { return new InstallResult(null, "uninstallFailed"); }
-            catch (Win32Exception) { return new InstallResult(null, "uninstallFailed"); }
+            catch (Win32Exception error) { return new InstallResult(null, error.NativeErrorCode == 1223 ? "elevationCancelled" : "uninstallFailed"); }
         }
 
         private static void DeleteUserData()
