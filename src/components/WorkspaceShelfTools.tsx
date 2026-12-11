@@ -3,7 +3,7 @@ import { readText } from "@tauri-apps/plugin-clipboard-manager";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Archive, ArrowLeft, Bookmark, CalendarPlus, Check, ChevronDown, Clipboard, Download, FileText, Grip, ImagePlus, Link2, MapPin, MessageCircle, PanelsTopLeft, Play, Plus, X } from "lucide-react";
+import { Archive, ArrowLeft, Bell, Bookmark, CalendarPlus, Check, ChevronDown, Clipboard, ClipboardList, Download, FileText, Grip, ImagePlus, Link2, MapPin, MessageCircle, PanelsTopLeft, Play, Plus, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { t, useTranslation } from "../i18n";
 import { parseReminder } from "../reminders";
@@ -62,7 +62,7 @@ function initialDue(text: string) {
 
 export function WorkspaceShelfTools({
 	items, dragFiles, addFile, addText, askChat, scheduleReminder, expanded, setExpanded, room, onPinChange, onBack,
-	onDownloads, downloadCount
+	onDownloads, downloadCount, onClipboard, onNotifications, notificationCount
 }: {
 	items: ShelfEntry[];
 	dragFiles: (paths: string[]) => void;
@@ -77,6 +77,9 @@ export function WorkspaceShelfTools({
 	onBack: () => void;
 	onDownloads: () => void;
 	downloadCount: number;
+	onClipboard: () => void;
+	onNotifications: () => void;
+	notificationCount: number;
 }) {
 	const { locale } = useTranslation();
 	const reduced = useReducedMotion();
@@ -223,7 +226,7 @@ export function WorkspaceShelfTools({
 					<Download size={15} />{downloadCount > 0 && <i aria-hidden="true" />}
 				</button>
 			</header>
-			{expanded !== "reminder" && <div className="rabi-workspace-bar">
+			{expanded !== "reminder" && <div className="rabi-workspace-bar rabi-workspace-mainbar">
 				<button type="button" className="rabi-drag-all" disabled={files.length < 2}
 					onPointerDown={(event) => {
 						if (event.button !== 0) return;
@@ -243,10 +246,16 @@ export function WorkspaceShelfTools({
 					title={t("workspace.capture")} aria-label={t("workspace.capture")}><ImagePlus size={14} /></button>
 				<button type="button" disabled={!room || busy} onClick={() => void paste()}
 					title={t("imageTools.paste")} aria-label={t("imageTools.paste")}><Clipboard size={14} /></button>
+				<button type="button" onClick={onClipboard}
+					title={t("clipboardHistory.title")} aria-label={t("clipboardHistory.title")}><ClipboardList size={14} /></button>
+				<button type="button" onClick={onNotifications}
+					title={t("islandNotifications.title")} aria-label={t("islandNotifications.title")}>
+					<Bell size={14} />{notificationCount > 0 && <span className="rabi-workspace-notification-count">{notificationCount}</span>}
+				</button>
 				<button type="button" className="rabi-workspace-tab" aria-pressed={expanded === "actions"}
 					aria-label={t("workspace.actions")} title={t("workspace.actions")}
 					onClick={() => { setNotice(""); setExpanded(expanded === "actions" ? null : "actions"); }}>
-					<CalendarPlus size={14} /><span>{t("workspace.actions")}</span>
+					<CalendarPlus size={14} /><span>{t("workspace.textToolsShort")}</span>
 				</button>
 				<button type="button" className="rabi-workspace-tab" aria-pressed={expanded === "moments"}
 					aria-label={t("workspace.moments")} title={t("workspace.moments")}

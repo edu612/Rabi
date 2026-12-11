@@ -267,7 +267,7 @@
 .rabi-workspace-bar {
 	display: grid;
 	flex: none;
-	grid-template-columns: repeat(3, 29px) minmax(0, 1.45fr) minmax(0, 1fr);
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 94px), 1fr));
 	align-items: center;
 	gap: 5px;
 }
@@ -290,6 +290,24 @@
 	transition: background 160ms ease, translate 160ms ease;
 }
 
+.rabi-workspace-mainbar { grid-template-columns: repeat(5, 30px) minmax(0, .8fr) minmax(0, 1.2fr); }
+.rabi-workspace-mainbar button { position: relative; padding-inline: 5px; }
+.rabi-workspace-mainbar .rabi-workspace-tab { justify-content: flex-start; }
+.rabi-workspace-notification-count {
+	position: absolute;
+	inset: -3px -3px auto auto;
+	border-radius: 999px;
+	background: #cdbafa;
+	color: #1c1326;
+	font-size: 8px;
+	padding: 1px 3px;
+}
+@container (max-width: 335px) {
+	.rabi-workspace-mainbar { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+	.rabi-workspace-mainbar .rabi-workspace-tab { justify-content: center; }
+	.rabi-workspace-tab span { display: none; }
+}
+
 .rabi-workspace-bar button:disabled {
 	opacity: .32;
 	cursor: default;
@@ -302,9 +320,6 @@
 .rabi-workspace-bar button:not(:disabled):hover { translate: 0 -1px; }
 .rabi-workspace-bar svg { flex-shrink: 0; }
 .rabi-workspace-tab span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-@container (max-width: 255px) {
-	.rabi-workspace-tab span { display: none; }
-}
 .rabi-workspace-note-single, .rabi-workspace-note-picker summary {
 	display: flex;
 	align-items: center;

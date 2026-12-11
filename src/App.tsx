@@ -10,17 +10,9 @@ import { createRegionSender, FLOATING_NOTCH_INSET, measureElements, notchPillBox
 import "./App.css";
 import { useOnboardingReveal } from "./hooks/useOnboardingReveal";
 import { initTheme } from "./theme";
-import {
-	PlayIcon,
-	PauseIcon,
-	SkipBackIcon,
-	SkipForwardIcon,
-	VolumeLowIcon,
-	VolumeHighIcon,
-	MusicNoteIcon,
-	HeadphonesIcon
-} from "./icons";
-import { CompactMediaPlayer } from "./CompactMediaPlayer";
+import { MusicNoteIcon } from "./icons";
+import { MusicPlayerPanel } from "./components/MusicPlayerPanel";
+import { Visualizer } from "./components/Visualizer";
 import { artworkTransition, type MediaInfo } from "./media";
 import { useWeather } from "./hooks/useWeather";
 import { useSettingsSync } from "./hooks/useSettingsSync";
@@ -35,7 +27,6 @@ import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { startDrag } from "@crabnebula/tauri-plugin-drag";
 import type { WidgetConfig } from "./settings/types";
 import { EdgeSurface } from "./components/EdgeSurface";
-import { ShelfTypeIcon } from "./components/ShelfTypeIcon";
 import { WifiPanel } from "./components/WifiPanel";
 import { BluetoothPanel } from "./components/BluetoothPanel";
 import { DeviceArt, DeviceArtDefs } from "./devices/DeviceArt";
@@ -43,20 +34,20 @@ import { deviceArtFor } from "./devices/deviceArtFor";
 import { deviceLookFor } from "./devices/deviceLooks";
 import type { BudLevel, BudsBattery } from "./devices/connectedDevices";
 import { ConnectedDevicesPanel } from "./components/ConnectedDevicesPanel";
-import { Calendar, calendarRows } from "./components/Calendar";
-import { CalendarAgenda, appointmentsForDay } from "./components/CalendarAgenda";
+import { calendarRows } from "./components/Calendar";
+import { CalendarTimerPanel } from "./components/CalendarTimerPanel";
+import { appointmentsForDay } from "./components/CalendarAgenda";
 import { calendarAlertMinutes, googleCalendarAlertSetting, googleCalendarPanelSetting, useGoogleCalendar } from "./hooks/useGoogleCalendar";
 import { useGoogleCalendarAlert } from "./hooks/useGoogleCalendarAlert";
 import type { CalendarAppointment } from "./googleCalendar";
-import { AppVolumeMixer } from "./components/AppVolumeMixer";
-import { BoostAction, useBoost } from "./components/BoostAction";
+import { CommandCenterPanel, CONTROL_VIEW_TRANSITION } from "./components/CommandCenterPanel";
+import { useBoost } from "./components/BoostAction";
 import { GoogleAgendaPanel } from "./components/GoogleAgendaPanel";
 import { ChatPanel } from "./components/ChatPanel";
-import { CommandCenterTray } from "./components/CommandCenterTray";
-import { ReminderAlert, RemindersPanel } from "./components/RemindersPanel";
-import { WorkspaceShelfTools } from "./components/WorkspaceShelfTools";
-import { isShelfImage, ShelfImageTools } from "./components/ShelfImageTools";
-import { IslandDownloads } from "./components/IslandDownloads";
+import { ReminderAlert } from "./components/RemindersPanel";
+import { ShelfPanel, type ShelfItem, type ShelfPreview, type ShelfTool, type ShelfView } from "./components/ShelfPanel";
+import { PrivacyIndicators, usePrivacyActivity, useWindowsNotices } from "./components/IslandServices";
+import { useClipboardHistory } from "./components/ShelfUtilities";
 import { useIslandDownloads } from "./hooks/useIslandDownloads";
 import { useReminders } from "./hooks/useReminders";
 import { ChatActivitySignal, type ChatActivity } from "./components/ChatActivity";
@@ -72,17 +63,10 @@ import {
 	BellRing,
 	CalendarDays,
 	Download,
-	ScanText,
-	Play,
-	Pause,
-	RotateCcw,
 	Megaphone,
-	Type,
 	X,
 	ChevronLeft,
 	ChevronRight,
-	Ellipsis,
-	SlidersHorizontal,
 	Inbox,
 	Music,
 	Zap,
@@ -113,7 +97,6 @@ const asNotchPanel = (value: unknown): NotchPanel | null =>
 const COMMAND_CENTER_WIDTH = 404;
 const COMMAND_CENTER_HEIGHT = 216;
 const WORKSPACE_HEIGHT = 254;
-const CONTROL_VIEW_TRANSITION = { duration: 0.22, ease: [0.22, 1, 0.36, 1] } as const;
 const CHAT_PANEL_WIDTH = 552;
 const CHAT_PANEL_HEIGHT = 332;
 const NETWORK_PANEL_WIDTH = 340;
@@ -208,48 +191,6 @@ const playTimerChime = () => {
 		harmonic.stop(start + at + 1.5);
 	});
 };
-
-// Simple SVG icons
-function WifiIcon({ enabled, connected }: { enabled: boolean; connected: boolean }) {
-	return (
-		<svg
-			width="18"
-			height="18"
-			viewBox="0 0 24 24"
-			fill="none"
-			stroke="currentColor"
-			strokeWidth="2.5"
-			strokeLinecap="round"
-			strokeLinejoin="round"
-			opacity={!enabled ? 0.4 : connected ? 1 : 0.7}
-		>
-			<path d="M5 12.55a11 11 0 0 1 14.08 0" />
-			<path d="M1.42 9a16 16 0 0 1 21.16 0" />
-			<path d="M8.53 16.11a6 6 0 0 1 6.95 0" />
-			<line x1="12" y1="20" x2="12.01" y2="20" />
-		</svg>
-	);
-}
-
-function TrayIcon() {
-	return (
-		<svg
-			width="14"
-			height="14"
-			viewBox="0 0 24 24"
-			fill="none"
-			stroke="currentColor"
-			strokeWidth="2.5"
-			strokeLinecap="round"
-			strokeLinejoin="round"
-		>
-			<rect x="3" y="3" width="6" height="6" rx="1" />
-			<rect x="15" y="3" width="6" height="6" rx="1" />
-			<rect x="15" y="15" width="6" height="6" rx="1" />
-			<rect x="3" y="15" width="6" height="6" rx="1" />
-		</svg>
-	);
-}
 
 function BatteryIcon({
 	charging,
@@ -358,62 +299,6 @@ function GreenDownArrowIcon() {
 	);
 }
 
-export const Visualizer = memo(function Visualizer({
-	isPlaying,
-	bars = 5,
-	height = 20
-}: {
-	isPlaying: boolean;
-	bars?: number;
-	height?: number;
-}) {
-	const [audioData, setAudioData] = useState<number[]>(new Array(bars).fill(0.18));
-
-	useEffect(() => {
-		if (!isPlaying) {
-			setAudioData(new Array(bars).fill(0.18));
-			return;
-		}
-
-		const unlisten = listen<{ frequencies: number[] }>("audio-visualization", (event) => {
-			// If we receive fewer frequencies than bars, repeat or interpolate
-			// If more, slice
-			let data = event.payload.frequencies;
-			if (data.length > bars) data = data.slice(0, bars);
-			while (data.length < bars) data.push(0.18);
-			setAudioData(data);
-		});
-
-		return () => {
-			unlisten.then((fn) => fn());
-		};
-	}, [isPlaying, bars]);
-
-	return (
-		<div
-			className="visualizer-horizontal"
-			style={{ height: `${height}px`, width: `${bars * 6}px` }}
-		>
-			{audioData.map((value, i) => (
-				<motion.div
-					key={i}
-					className="bar-horizontal"
-					animate={{
-						scaleY: isPlaying ? Math.max(0.2, value) : 0.1,
-						opacity: isPlaying ? 0.95 : 0.5
-					}}
-					transition={{
-						type: "spring",
-						stiffness: 600,
-						damping: 30,
-						mass: 0.5
-					}}
-				/>
-			))}
-		</div>
-	);
-});
-
 // Odometer-style digit for the timer clock. When the value changes the old
 // digit rolls up and out while the new one rolls in from below with a slight
 // 3D tilt — no card chrome, just the numerals.
@@ -446,24 +331,6 @@ interface WifiStatus {
 	enabled: boolean;
 	connected: boolean;
 	ssid: string | null;
-}
-
-// A shelf file's preview from the backend: a picture when one can be made,
-// else the opening text of a document or text file, and whether it's a folder
-// (for the placeholder icon).
-interface ShelfPreview {
-	thumb: string | null;
-	text: string | null;
-	folder: boolean;
-}
-
-interface ShelfItem {
-	id: string;
-	type: "file" | "text";
-	name: string;
-	path?: string;
-	text?: string;
-	timestamp: number;
 }
 
 type BloomMode =
@@ -589,58 +456,6 @@ function DeviceBudsBattery({ buds }: { buds: BudsBattery }) {
 // The shelf is a short-lived stash: one row, newest first, oldest evicted.
 const SHELF_MAX_ITEMS = 10;
 
-const MARQUEE_SPEED = 30; // px/s — constant for all titles
-const MARQUEE_MIN_DURATION = 5; // floor so short titles don't flicker
-
-const TitleMarquee = ({ title }: { title: string }) => {
-	const textRef = useRef<HTMLSpanElement>(null);
-	const containerRef = useRef<HTMLDivElement>(null);
-	const [isOverflowing, setIsOverflowing] = useState(false);
-	const [scrollDistance, setScrollDistance] = useState(0);
-	const [scrollDuration, setScrollDuration] = useState(8);
-
-	useEffect(() => {
-		const check = () => {
-			if (textRef.current && containerRef.current) {
-				const textWidth = textRef.current.scrollWidth;
-				const containerWidth = containerRef.current.clientWidth;
-				const overflow = textWidth > containerWidth;
-				setIsOverflowing(overflow);
-				if (overflow) {
-					const distance = textWidth - containerWidth;
-					setScrollDistance(distance);
-					setScrollDuration(Math.max(distance / MARQUEE_SPEED, MARQUEE_MIN_DURATION));
-				}
-			}
-		};
-		check();
-		const observer = new ResizeObserver(check);
-		if (containerRef.current) observer.observe(containerRef.current);
-		return () => observer.disconnect();
-	}, [title]);
-
-	return (
-		<div
-			ref={containerRef}
-			className="premium-title-wrap"
-			style={{ width: "100%", overflow: "hidden" }}
-		>
-			<span
-				ref={textRef}
-				className={`premium-title ${isOverflowing ? "marquee" : ""}`}
-				style={
-					{
-						"--scroll-distance": isOverflowing ? `-${scrollDistance}px` : undefined,
-						"--scroll-duration": `${scrollDuration}s`
-					} as React.CSSProperties
-				}
-			>
-				{title}
-			</span>
-		</div>
-	);
-};
-
 function App() {
 	useTranslation();
 	const reduceMotion = useReducedMotion();
@@ -667,8 +482,8 @@ function App() {
 	}, []);
 	const reminders = useReminders();
 	const boost = useBoost();
-	const [shelfTools, setShelfTools] = useState<"actions" | "moments" | "reminder" | null>(null);
-	const [shelfView, setShelfView] = useState<{ kind: "image"; path: string; name: string } | { kind: "downloads" } | null>(null);
+	const [shelfTools, setShelfTools] = useState<ShelfTool>(null);
+	const [shelfView, setShelfView] = useState<ShelfView>(null);
 	const [incomingChatDraft, setIncomingChatDraft] = useState<string | null>(null);
 	const receiveChatDraft = useCallback(() => setIncomingChatDraft(null), []);
 	const [remindersOpen, setRemindersOpen] = useState(false);
@@ -904,6 +719,9 @@ function App() {
 
 	const [isVisible, setIsVisible] = useState(true);
 	const downloads = useIslandDownloads(windowLabel === "main", isVisible && isReady && !reminders.due);
+	const clipboard = useClipboardHistory(windowLabel === "main");
+	const windowsNotices = useWindowsNotices(windowLabel === "main");
+	const privacy = usePrivacyActivity(windowLabel === "main" && isReady);
 	const [isImpacted, setIsImpacted] = useState(false);
 	const [isExpanded, setIsExpanded] = useState(false);
 	const [startupAnimating, setStartupAnimating] = useState(false);
@@ -1004,6 +822,8 @@ function App() {
 		!reminders.due &&
 		!googleNotice &&
 		!downloads.notice &&
+		!privacy.camera.length &&
+		!privacy.microphone.length &&
 		!(settingsChatPanelEnabled && chatActivity) &&
 		((notchMode === "smart" && isOverlapped && interactionState === "none") ||
 			(notchMode === "peek" && interactionState === "none" && !eventPeek));
@@ -1631,12 +1451,6 @@ function App() {
 			.catch(() => {});
 	}, []);
 
-	// Picking a file back up is a drag-out gesture: press, move past a small
-	// threshold, and the OS takes over the drag. A press without movement is a
-	// plain click that opens the file (or copies text items).
-	const shelfPointerRef = useRef<{ id: string; x: number; y: number; dragging: boolean } | null>(
-		null
-	);
 	// Timestamp of the last drop onto the notch. A drop recorded during our
 	// own drag-out means the item came back to the notch (pointer still over
 	// it), which decides whether the drag cleanup clears the hover flags.
@@ -1644,28 +1458,6 @@ function App() {
 	// True while our own drag-out is running, so the drag-enter we receive when
 	// it starts over the notch does not flash the hover outline or re-open it.
 	const shelfSelfDragRef = useRef(false);
-	const handleShelfPointerDown = (e: React.PointerEvent<HTMLDivElement>, item: ShelfItem) => {
-		if (e.button !== 0) return;
-		// Text items have no native drag-out; a click copies them.
-		if (item.type !== "file" || !item.path) return;
-		// The remove button must keep receiving its own click; capturing the
-		// pointer on the tile would retarget it.
-		if ((e.target as HTMLElement).closest(".shelf-tile-remove, .shelf-tile-image-tools")) return;
-		e.stopPropagation();
-		e.currentTarget.setPointerCapture(e.pointerId);
-		shelfPointerRef.current = { id: item.id, x: e.clientX, y: e.clientY, dragging: false };
-	};
-	const handleShelfPointerMove = (e: React.PointerEvent<HTMLDivElement>, item: ShelfItem) => {
-		const st = shelfPointerRef.current;
-		if (!st || st.id !== item.id || st.dragging) return;
-		if (Math.hypot(e.clientX - st.x, e.clientY - st.y) < 6) return;
-		if (!item.path) return;
-		const path = item.path;
-		const icon = shelfThumbs[path]?.thumb ?? shelfDragIcon;
-		if (!icon) return;
-		st.dragging = true;
-		dragShelfPaths([path], icon);
-	};
 	const dragShelfPaths = (paths: string[], icon = shelfDragIcon) => {
 		if (!icon || !paths.length || shelfSelfDragRef.current) return;
 		// Picking an item up is a deliberate act; don't let the post-drop
@@ -1690,16 +1482,6 @@ function App() {
 				}
 			});
 	};
-	const handleShelfTileClick = (e: React.MouseEvent<HTMLDivElement>, item: ShelfItem) => {
-		e.stopPropagation();
-		const st = shelfPointerRef.current;
-		shelfPointerRef.current = null;
-		// Only this tile's own drag suppresses the click; a stale flag from a
-		// previous tile's drag-out must not swallow it.
-		if (st && st.id === item.id && st.dragging) return;
-		openShelfItem(item);
-	};
-
 	// Wheel scrolling for the shelf strip: ease towards a target instead of
 	// jumping, so wheel and trackpad input both feel fluid.
 	const shelfScrollTargetRef = useRef<number | null>(null);
@@ -3217,20 +2999,11 @@ function App() {
 	const [commandTrayOpen, setCommandTrayOpen] = useState(false);
 	const [commandExtrasOpen, setCommandExtrasOpen] = useState(false);
 	const [mixerOpen, setMixerOpen] = useState(false);
-	const mixerButton = useRef<HTMLButtonElement>(null);
-	const restoreMixerFocus = useRef(false);
-	const commandExtrasButtonRef = useRef<HTMLButtonElement>(null);
-	const restoreCommandExtrasFocus = useRef(false);
-	const commandTrayButtonRef = useRef<HTMLButtonElement>(null);
-	const restoreCommandTrayFocus = useRef(false);
 	useEffect(() => {
 		if (!isCommandCenterOpen) {
 			setCommandTrayOpen(false);
 			setCommandExtrasOpen(false);
 			setMixerOpen(false);
-			restoreMixerFocus.current = false;
-			restoreCommandTrayFocus.current = false;
-			restoreCommandExtrasFocus.current = false;
 		}
 	}, [isCommandCenterOpen]);
 
@@ -3292,8 +3065,10 @@ function App() {
 		// plus room for the scrollbar once the tiles overflow it.
 		if (isGoogleAgendaOpen) return Math.min(316, availablePanelHeight);
 		if (bloomMode === "shelf") {
-			const height = shelfView?.kind === "image" ? 395 : shelfView ? 340 :
-				shelfTools === "reminder" ? 345 : shelfTools === "moments" ? 374 : shelfTools ? 357 : WORKSPACE_HEIGHT;
+			const height = shelfView?.kind === "notifications" ?
+				Math.min(265, 145 + windowsNotices.items.length * 49) :
+				shelfView?.kind === "image" ? 395 : shelfView ? 340 :
+				shelfTools === "reminder" ? 345 : shelfTools === "moments" ? 374 : shelfTools ? 357 : WORKSPACE_HEIGHT + (shelfItems.some((item) => item.path) ? 36 : 0);
 			return Math.min(height + (notchFloating ? 10 : 0) + (updateAvailable && !shelfTools && !shelfView ? 40 : 0), availablePanelHeight);
 		}
 		if (bloomMode === "command-center") return isCommandCenterOpen ? (mixerOpen ? 326 : COMMAND_CENTER_HEIGHT) : 36;
@@ -3487,6 +3262,7 @@ function App() {
 						reflective={edgeShineEnabled}
 						resolutionScale={scale}
 					/>}
+					<PrivacyIndicators snapshot={privacy} onClick={() => { openNotch("shelf"); setShelfView({ kind: "privacy" }); }} />
 					<ChatPanel
 						active={isChatOpen && isExpanded && isVisible && !isHidden}
 						customAvatar={chatAvatar}
@@ -3540,269 +3316,12 @@ function App() {
 								{/* Faster Waiting Transition Area */}
 								<AnimatePresence mode="wait">
 									{isMusicOpen ? (
-										<motion.div
-											key="expanded-music"
-											className="expanded-music-container"
-											initial={reduceMotion ? false : { opacity: 0, scale: 0.98 }}
-											animate={{ opacity: 1, scale: 1 }}
-											exit={{ opacity: 0, scale: 0.98, transition: { duration: 0.1 } }}
-											transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 500, damping: 30 }}
-										>
-											{!mediaInfo.has_media ? (
-												<p className="music-player-empty"><Music size={21} />{t("notch.music.noSources")}</p>
-											) : mediaLayout === "compact" ? (
-												<CompactMediaPlayer
-													key={mediaSessionId ?? "current"}
-													mediaInfo={mediaInfo}
-													albumArtUrl={albumArtUrl}
-													albumArtKey={albumArtKey}
-													isPlaying={isPlaying}
-													volume={displayVolume}
-													volumeExpanded={compactVolumeExpanded}
-													onVolumeExpandedChange={setCompactVolumeExpanded}
-													onTogglePlayPause={togglePlayPause}
-													onVolumeChange={handleVolumeChange}
-													prevFront={prevFront}
-													prevBack={prevBack}
-													nextFront={nextFront}
-													nextBack={nextBack}
-													onAnimatePrev={animatePrev}
-													onAnimateNext={animateNext}
-													onLayoutChange={(layout) => {
-														setMediaLayout(layout);
-														localStorage.setItem("bloom-media-layout", layout);
-														invoke("save_setting", {
-															key: "bloom-media-layout",
-															value: layout
-														}).catch(console.error);
-														window.dispatchEvent(
-															new CustomEvent("settings-changed", {
-																detail: { key: "media-layout", value: layout }
-															})
-														);
-													}}
-												/>
-											) : (
-												<div className="compact-premium-layout">
-													<div className="album-art-section">
-														<motion.div
-															className="premium-album-art"
-															whileHover={{ scale: 1.05 }}
-															whileTap={{ scale: 0.95 }}
-															onClick={(e) => {
-																e.stopPropagation();
-																setMediaLayout("compact");
-																localStorage.setItem("bloom-media-layout", "compact");
-																invoke("save_setting", {
-																	key: "bloom-media-layout",
-																	value: "compact"
-																}).catch(console.error);
-																window.dispatchEvent(
-																	new CustomEvent("settings-changed", {
-																		detail: { key: "media-layout", value: "compact" }
-																	})
-																);
-															}}
-															style={{ cursor: "pointer" }}
-														>
-															<AnimatePresence initial={false}>
-																{albumArtUrl ? (
-																	<motion.img
-																		key={`art-${albumArtKey}`}
-																		src={albumArtUrl}
-																		alt={t("notch.music.artAlt")}
-																		{...albumArtMotion}
-																		style={{ width: "100%", height: "100%", objectFit: "cover" }}
-																	/>
-																) : (
-																	<motion.div
-																		key="placeholder"
-																		className="art-placeholder-mini"
-																		{...albumArtMotion}
-																	>
-																		<MusicNoteIcon size={32} className="music-placeholder-svg" />
-																	</motion.div>
-																)}
-															</AnimatePresence>
-														</motion.div>
-													</div>
-
-													<div className="metadata-controls-section-middle">
-														<div className="track-header-row">
-															<div className="track-info-middle">
-																<TitleMarquee title={mediaInfo.title} />
-																<span className="premium-artist">{mediaInfo.artist}</span>
-															</div>
-															<div className="header-visualizer-wrap">
-																<div className="header-visualizer">
-																	<Visualizer isPlaying={isPlaying} bars={5} height={18} />
-																</div>
-																<motion.button
-																	className="classic-audio-output-btn"
-																	onClick={(e) => {
-																		e.stopPropagation();
-																		invoke("open_sound_settings").catch(() => {});
-																	}}
-																	whileTap={{ scale: 0.9 }}
-																	title={t("notch.music.audioOutput")}
-																>
-																	<HeadphonesIcon size={20} style={{ opacity: 0.5 }} />
-																</motion.button>
-															</div>
-														</div>
-
-														<div className="controls-row-sleek">
-															<motion.button
-																className="sleek-btn previous-btn"
-																aria-label={t("notch.music.previous")}
-																disabled={mediaInfo.previous_enabled === false}
-																onClick={(e) => {
-																	e.stopPropagation();
-																	animatePrev();
-																}}
-																whileHover={{ scale: 1.2 }}
-																whileTap={{ scale: 0.9 }}
-																transition={{ type: "spring", stiffness: 400, damping: 25 }}
-															>
-																<div
-																	style={{
-																		position: "relative",
-																		width: 32,
-																		height: 16,
-																		overflow: "hidden"
-																	}}
-																>
-																	<motion.div
-																		animate={prevBack}
-																		style={{
-																			position: "absolute",
-																			inset: 0,
-																			display: "flex",
-																			alignItems: "center",
-																			justifyContent: "center"
-																		}}
-																	>
-																		<SkipBackIcon size={32} />
-																	</motion.div>
-																	<motion.div
-																		animate={prevFront}
-																		style={{
-																			position: "absolute",
-																			inset: 0,
-																			display: "flex",
-																			alignItems: "center",
-																			justifyContent: "center"
-																		}}
-																	>
-																		<SkipBackIcon size={32} />
-																	</motion.div>
-																</div>
-															</motion.button>
-
-															<motion.button
-																className="sleek-btn play-pause-btn-floating"
-																aria-label={isPlaying ? t("notch.music.pause") : t("notch.music.play")}
-																disabled={mediaInfo.play_pause_enabled === false}
-																onClick={(e) => {
-																	e.stopPropagation();
-																	togglePlayPause();
-																}}
-																whileHover={{ scale: 1.2 }}
-																whileTap={{ scale: 0.95 }}
-																transition={{ type: "spring", stiffness: 400, damping: 25 }}
-															>
-																<AnimatePresence mode="wait" initial={false}>
-																	<motion.div
-																		key={isPlaying ? "pause" : "play"}
-																		initial={{ opacity: 0, scale: 0.8 }}
-																		animate={{ opacity: 1, scale: 1 }}
-																		exit={{ opacity: 0, scale: 0.8 }}
-																		transition={{ duration: 0.15 }}
-																		style={{
-																			display: "flex",
-																			alignItems: "center",
-																			justifyContent: "center"
-																		}}
-																	>
-																		{isPlaying ? <PauseIcon size={26} /> : <PlayIcon size={26} />}
-																	</motion.div>
-																</AnimatePresence>
-															</motion.button>
-
-															<motion.button
-																className="sleek-btn next-btn"
-																aria-label={t("notch.music.next")}
-																disabled={mediaInfo.next_enabled === false}
-																onClick={(e) => {
-																	e.stopPropagation();
-																	animateNext();
-																}}
-																whileHover={{ scale: 1.2 }}
-																whileTap={{ scale: 0.9 }}
-																transition={{ type: "spring", stiffness: 400, damping: 25 }}
-															>
-																<div
-																	style={{
-																		position: "relative",
-																		width: 32,
-																		height: 16,
-																		overflow: "hidden"
-																	}}
-																>
-																	<motion.div
-																		animate={nextBack}
-																		style={{
-																			position: "absolute",
-																			inset: 0,
-																			display: "flex",
-																			alignItems: "center",
-																			justifyContent: "center"
-																		}}
-																	>
-																		<SkipForwardIcon size={32} />
-																	</motion.div>
-																	<motion.div
-																		animate={nextFront}
-																		style={{
-																			position: "absolute",
-																			inset: 0,
-																			display: "flex",
-																			alignItems: "center",
-																			justifyContent: "center"
-																		}}
-																	>
-																		<SkipForwardIcon size={32} />
-																	</motion.div>
-																</div>
-															</motion.button>
-														</div>
-
-														<div className="volume-slider-container">
-															<VolumeLowIcon size={12} style={{ opacity: 0.5 }} />
-															<div className="slider-track-premium">
-																<input
-																	type="range"
-																	min="0"
-																	max="1"
-																	step="0.01"
-																	aria-label={t("notch.music.volume")}
-																	value={displayVolume}
-																	onChange={(e) => handleVolumeChange(parseFloat(e.target.value))}
-																	onPointerDown={(e) => e.stopPropagation()}
-																	onClick={(e) => e.stopPropagation()}
-																	className="premium-slider"
-																/>
-																<div
-																	className="slider-progress-fill"
-																	style={{ width: `${displayVolume * 100}%` }}
-																/>
-															</div>
-															<VolumeHighIcon size={14} style={{ opacity: 0.5 }} />
-														</div>
-													</div>
-												</div>
-											)}
-										</motion.div>
+										<MusicPlayerPanel key="expanded-music" mediaInfo={mediaInfo} mediaLayout={mediaLayout} reduceMotion={reduceMotion}
+											albumArtUrl={albumArtUrl} albumArtKey={albumArtKey} isPlaying={isPlaying} volume={displayVolume}
+											volumeExpanded={compactVolumeExpanded} onVolumeExpandedChange={setCompactVolumeExpanded}
+											onTogglePlayPause={togglePlayPause} onVolumeChange={handleVolumeChange}
+											prevFront={prevFront} prevBack={prevBack} nextFront={nextFront} nextBack={nextBack}
+											onAnimatePrev={animatePrev} onAnimateNext={animateNext} onLayoutChange={setMediaLayout} />
 									) : (
 										<motion.div
 											key="standard-view-group"
@@ -4122,340 +3641,18 @@ function App() {
 									)}
 								</AnimatePresence>
 
-								{/* Command Center Panel */}
-								<AnimatePresence>
-									{isCommandCenterOpen && (
-										<motion.div
-											className="command-center-content"
-											onClick={(e) => e.stopPropagation()}
-											onWheel={(event) => event.stopPropagation()}
-											initial={reduceMotion ? false : { opacity: 0, y: 5 }}
-											animate={{ opacity: 1, y: 0 }}
-											exit={
-												reduceMotion
-													? undefined
-													: { opacity: 0, y: 3, pointerEvents: "none", transition: { duration: 0.12 } }
-											}
-											transition={reduceMotion ? { duration: 0 } : CONTROL_VIEW_TRANSITION}
-										>
-											<AnimatePresence initial={false} mode="wait">
-												{mixerOpen ? (
-													<motion.div className="cc-view" key="app-mixer"
-														initial={reduceMotion ? false : { opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }}
-														exit={{ opacity: 0, x: reduceMotion ? 0 : 6 }} transition={CONTROL_VIEW_TRANSITION}>
-														<AppVolumeMixer onPinChange={setNotchPinned} onBack={() => {
-															restoreMixerFocus.current = true;
-															setMixerOpen(false);
-														}} />
-													</motion.div>
-												) : commandTrayOpen ? (
-													<motion.div
-														className="cc-view"
-														key="system-tray"
-														initial={reduceMotion ? false : { opacity: 0, x: 10 }}
-														animate={{ opacity: 1, x: 0 }}
-														exit={reduceMotion ? undefined : { opacity: 0, x: 8, transition: { duration: 0.12 } }}
-														transition={reduceMotion ? { duration: 0 } : CONTROL_VIEW_TRANSITION}
-													>
-														<CommandCenterTray
-															onBack={() => {
-																restoreCommandTrayFocus.current = true;
-																setCommandTrayOpen(false);
-															}}
-															onPinChange={setNotchPinned}
-														/>
-													</motion.div>
-												) : commandExtrasOpen ? (
-													<motion.div className="cc-view cc-extra-view" key="more-controls"
-														initial={reduceMotion ? false : { opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }}
-														exit={{ opacity: 0, x: reduceMotion ? 0 : 6 }} transition={CONTROL_VIEW_TRANSITION}>
-														<header className="cc-extra-header">
-															<button type="button" className="cc-action" aria-label={t("workspace.back")}
-																onClick={() => { restoreCommandExtrasFocus.current = true; setCommandExtrasOpen(false); }}>
-																<ChevronLeft size={15} />
-															</button>
-															<strong>{t("notch.commandCenter.moreControls")}</strong>
-														</header>
-														<div className="cc-extra-actions">
-															<button type="button" className="cc-action" onClick={() => void invoke("open_app", { appName: "ms-settings:notifications" }).catch(console.error)}>
-																<MoonIcon /><span>{t("notch.commandCenter.doNotDisturb")}</span>
-															</button>
-															<button type="button" className={`cc-action ${batterySaverEnabled ? "active" : ""}`} onClick={openBatterySaverSettings}
-																title={t("notch.commandCenter.energySaver", { state: batterySaverEnabled ? t("notch.commandCenter.on") : t("notch.commandCenter.off") })}>
-																<BatterySaverIcon /><span>{t("notch.commandCenter.energySaverLabel")}</span>
-															</button>
-															<button type="button" className="cc-action" onClick={() => void invoke("open_notification_center")}>
-																<BellIcon /><span>{t("notch.commandCenter.notificationCenter")}</span>
-															</button>
-															<button type="button" className="cc-action" onClick={() => void invoke("restart_bloom")}>
-																<ReloadIcon /><span>{t("notch.commandCenter.restartBloom")}</span>
-															</button>
-														</div>
-													</motion.div>
-												) : (
-													<motion.div
-														className="cc-view cc-controls-view"
-														key="quick-controls"
-														initial={reduceMotion ? false : { opacity: 0, x: -10 }}
-														animate={{ opacity: 1, x: 0 }}
-														exit={reduceMotion ? undefined : { opacity: 0, x: -8, transition: { duration: 0.12 } }}
-														transition={reduceMotion ? { duration: 0 } : CONTROL_VIEW_TRANSITION}
-														onAnimationComplete={() => {
-															if (restoreMixerFocus.current) {
-																restoreMixerFocus.current = false;
-																mixerButton.current?.focus({ preventScroll: true });
-															}
-															if (!commandTrayOpen && restoreCommandTrayFocus.current) {
-																restoreCommandTrayFocus.current = false;
-																commandTrayButtonRef.current?.focus({ preventScroll: true });
-															}
-															if (restoreCommandExtrasFocus.current) {
-																restoreCommandExtrasFocus.current = false;
-																commandExtrasButtonRef.current?.focus({ preventScroll: true });
-															}
-														}}
-													>
-														<div className="cc-pills-grid">
-															{/* Wi-Fi Pill */}
-															<div
-															className={`cc-pill-tile ${wifiEnabled ? "active" : ""}`}
-																onContextMenu={handleWifiRightClick}
-															>
-																<button
-																	type="button"
-																	className="cc-pill-button"
-																	aria-labelledby="cc-wifi-title"
-																	aria-describedby="cc-wifi-status"
-																	aria-pressed={wifiEnabled}
-																	onClick={toggleWifi}
-																	title={t("ui.app.leftClickToToggleRightClickForNetworks")}
-																>
-																	<span className="cc-pill-icon-wrapper">
-																		<WifiIcon enabled={wifiEnabled} connected={wifiConnected} />
-																	</span>
-																	<span className="cc-pill-info">
-																		<span id="cc-wifi-title" className="cc-pill-title">
-																			Wi-Fi
-																		</span>
-																		<span id="cc-wifi-status" className="cc-pill-status">
-																			{wifiStatus === null
-																				? "…"
-																				: !wifiEnabled
-																					? t("notch.commandCenter.off")
-																					: wifiConnected
-																						? (wifiStatus?.ssid ?? t("notch.commandCenter.connected"))
-																						: t("notch.commandCenter.notConnected")}
-																		</span>
-																	</span>
-																</button>
-																<button
-																	type="button"
-																	className="cc-pill-more"
-																	aria-label={t("ui.app.wiFiNetworks")}
-																	title={t("ui.app.wiFiNetworks")}
-																	onClick={(e) => {
-																		e.stopPropagation();
-																		setBloomMode("wifi");
-																	}}
-																>
-																	<ChevronRight />
-																</button>
-															</div>
-
-															{/* Bluetooth Pill */}
-															<div
-															className={`cc-pill-tile ${bluetoothEnabled ? "active" : ""}`}
-																onContextMenu={handleBluetoothRightClick}
-															>
-																<button
-																	type="button"
-																	className="cc-pill-button"
-																	aria-labelledby="cc-bluetooth-title"
-																	aria-describedby="cc-bluetooth-status"
-																	aria-pressed={bluetoothEnabled}
-																	onClick={toggleBluetooth}
-																	title={t("ui.app.leftClickToToggleRightClickForDevices")}
-																>
-																	<span className="cc-pill-icon-wrapper">
-																		<BluetoothIcon />
-																	</span>
-																	<span className="cc-pill-info">
-																		<span id="cc-bluetooth-title" className="cc-pill-title">
-																			Bluetooth
-																		</span>
-																		<span id="cc-bluetooth-status" className="cc-pill-status">
-																			{!bluetoothEnabled
-																				? t("notch.commandCenter.off")
-																				: btConnectedNames.length === 1
-																					? btConnectedNames[0]
-																					: btConnectedNames.length > 1
-																						? tCount("ui.app.connectedCount", btConnectedNames.length)
-																						: t("notch.commandCenter.on")}
-																		</span>
-																	</span>
-																</button>
-																<button
-																	type="button"
-																	className="cc-pill-more"
-																	aria-label={t("ui.app.bluetoothDevices")}
-																	title={t("ui.app.bluetoothDevices")}
-																	onClick={(e) => {
-																		e.stopPropagation();
-																		setBloomMode("bluetooth");
-																	}}
-																>
-																	<ChevronRight />
-																</button>
-															</div>
-
-														</div>
-
-														{/* Level controls */}
-														<div className="cc-sliders-area">
-															{/* Volume Slider */}
-															<div className="cc-slider-row">
-																<div className="cc-slider-label">
-																	<button
-																		type="button"
-																		className="cc-level-toggle"
-																		onClick={toggleVolumeLevel}
-																		aria-label={
-																			displayVolume > 0
-																				? t("ui.app.muteVolume")
-																				: t("ui.app.restoreVolume")
-																		}
-																		aria-pressed={displayVolume === 0}
-																		title={
-																			displayVolume > 0
-																				? t("ui.app.muteVolume")
-																				: t("ui.app.restoreVolume")
-																		}
-																	>
-																		<CommandVolumeIcon />
-																	</button>
-																	<button type="button" ref={mixerButton} className="cc-mixer-trigger"
-																		title={t("mixer.title")} aria-label={t("mixer.title")}
-																		onClick={() => setMixerOpen(true)}>
-																		<span>{t("notch.music.volume")}</span><SlidersHorizontal size={12} />
-																	</button>
-																</div>
-																<div className="cc-slider-track">
-																	<input
-																		type="range"
-																		min="0"
-																		max="1"
-																		step="0.01"
-																		aria-label={t("notch.music.volume")}
-																		aria-valuetext={`${Math.round(displayVolume * 100)}%`}
-																		value={displayVolume}
-																		onChange={(e) => handleVolumeChange(parseFloat(e.target.value))}
-																		onPointerDown={(e) => e.stopPropagation()}
-																		onClick={(e) => e.stopPropagation()}
-																		className="cc-input"
-																	/>
-																	<div
-																		className="cc-fill"
-																		style={{ width: `${displayVolume * 100}%` }}
-																	/>
-																</div>
-																<span className="cc-percentage">
-																	{Math.round(displayVolume * 100)}%
-																</span>
-															</div>
-
-															{/* Brightness Slider */}
-														<div
-															className="cc-slider-row"
-															data-unavailable={!brightnessAvailable || undefined}
-															title={!brightnessAvailable ? t("notch.commandCenter.brightnessUnavailable") : undefined}
-														>
-																<div className="cc-slider-label">
-																	<button
-																		type="button"
-																		className="cc-level-toggle"
-																		onClick={toggleBrightnessLevel}
-																	disabled={!brightnessAvailable}
-																		aria-label={
-																			currentBrightness > 0
-																				? t("ui.app.minimizeBrightness")
-																				: t("ui.app.restoreBrightness")
-																		}
-																		aria-pressed={currentBrightness === 0}
-																		title={
-																			currentBrightness > 0
-																				? t("ui.app.minimizeBrightness")
-																				: t("ui.app.restoreBrightness")
-																		}
-																	>
-																		<CommandBrightnessIcon />
-																	</button>
-																	<span>{t("notch.commandCenter.brightness")}</span>
-																</div>
-																<div className="cc-slider-track">
-																	<input
-																		type="range"
-																		min="0"
-																		max="100"
-																		step="1"
-																		aria-label={t("notch.commandCenter.brightness")}
-																	aria-valuetext={brightnessAvailable ? `${currentBrightness}%` : t("notch.commandCenter.brightnessUnavailable")}
-																	disabled={!brightnessAvailable}
-																		value={currentBrightness}
-																		onChange={(e) => handleBrightnessChange(parseInt(e.target.value))}
-																		onPointerDown={(e) => e.stopPropagation()}
-																		onClick={(e) => e.stopPropagation()}
-																		className="cc-input"
-																	/>
-																	<div
-																		className="cc-fill"
-																		style={{ width: `${currentBrightness}%` }}
-																	/>
-																</div>
-															<span className="cc-percentage">{brightnessAvailable ? `${currentBrightness}%` : "—"}</span>
-															</div>
-														</div>
-
-														{/* Quick actions */}
-														<div className="cc-quick-actions">
-													<button className="cc-action cc-workspace-action" type="button" title={workspaceActionLabel}
-														aria-label={workspaceActionLabel} onClick={openWorkspace}>
-																<Inbox size={16} />
-																<span>{t("workspace.shortTitle")}</span>
-														{updateDotVisible && <span className="update-dot cc-workspace-update-dot" aria-hidden="true" />}
-															</button>
-															<BoostAction working={boost.working} onClean={() => void boost.clean()} />
-															<button
-																									className="cc-action cc-action-tray"
-																									ref={commandTrayButtonRef}
-																									type="button"
-																									onClick={() => setCommandTrayOpen(true)}
-																									aria-label={t("notch.commandCenter.systemTray")}
-																									title={t("notch.commandCenter.systemTray")}
-															>
-																<TrayIcon />
-															</button>
-															<button
-																className="cc-action"
-																onClick={(e) => {
-																	e.stopPropagation();
-																	openSettingsWindow();
-																}}
-																title={t("notch.commandCenter.bloomSettings")}
-															>
-																<SettingsIcon />
-															</button>
-															<button ref={commandExtrasButtonRef} className="cc-action" type="button"
-																aria-label={t("notch.commandCenter.moreControls")} title={t("notch.commandCenter.moreControls")}
-																onClick={() => setCommandExtrasOpen(true)}>
-																<Ellipsis size={16} />
-															</button>
-														</div>
-													</motion.div>
-												)}
-											</AnimatePresence>
-										</motion.div>
-									)}
-								</AnimatePresence>
+								<CommandCenterPanel
+									isCommandCenterOpen={isCommandCenterOpen} reduceMotion={reduceMotion}
+									mixerOpen={mixerOpen} setMixerOpen={setMixerOpen}
+									commandTrayOpen={commandTrayOpen} setCommandTrayOpen={setCommandTrayOpen}
+									commandExtrasOpen={commandExtrasOpen} setCommandExtrasOpen={setCommandExtrasOpen}
+									setNotchPinned={setNotchPinned} batterySaverEnabled={batterySaverEnabled} openBatterySaverSettings={openBatterySaverSettings}
+									wifi={{ wifiEnabled, wifiConnected, wifiStatus, handleWifiRightClick, toggleWifi }}
+									bluetooth={{ bluetoothEnabled, btConnectedNames, handleBluetoothRightClick, toggleBluetooth }}
+									volume={{ displayVolume, CommandVolumeIcon, toggleVolumeLevel, handleVolumeChange }}
+									brightness={{ brightnessAvailable, currentBrightness, CommandBrightnessIcon, toggleBrightnessLevel, handleBrightnessChange }}
+									setBloomMode={setBloomMode} workspaceActionLabel={workspaceActionLabel} openWorkspace={openWorkspace}
+									updateDotVisible={updateDotVisible} boost={boost} openSettingsWindow={openSettingsWindow} />
 
 								<AnimatePresence onExitComplete={() => setAgentAlertOnScreen(agentAlertRef.current !== null)}>
 									{agentAlert && (
@@ -4586,311 +3783,31 @@ function App() {
 									)}
 								</AnimatePresence>
 
-								{/* Calendar & Timer Split View */}
 								<AnimatePresence>
-									{settingsCalendarEnabled && isCalendarMode && (
-										<motion.div
-											className={`calendar-timer-content split-view ${remindersOpen ? "is-reminders-open" : ""}`}
-											onClick={(e) =>
-												e.stopPropagation()
-											} /* Block mode switches when clicking inside */
-											initial={{ opacity: 0 }}
-											animate={{ opacity: 1 }}
-											exit={{ opacity: 0, filter: "blur(4px)", transition: { duration: 0.1 } }}
-											transition={{ type: "spring", stiffness: 400, damping: 30 }}
-										>
-											<div className="calendar-column">
-												<Calendar
-													mondayFirst={calendarMondayFirst}
-													month={calendarMonth}
-													onMonthChange={(month) => { setCalendarMonth(month); setAgendaDay(undefined); }}
-													selectedDay={agendaDay}
-													eventDays={calendarEventDays}
-													onSelectDay={settingsGoogleCalendarEnabled && (googleCalendar.connected || googleCalendar.failed) ? (day) => {
-														setRemindersOpen(false);
-														setAgendaDay(day);
-													} : undefined}
-												/>
-											</div>
-
-											<div className="timer-column">
-											{settingsGoogleCalendarEnabled && agendaDay !== undefined && (googleCalendar.connected || googleCalendar.failed) ? (
-												<CalendarAgenda day={new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), agendaDay)}
-													appointments={appointmentsForDay(googleCalendar.appointments, new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), agendaDay))}
-													busy={googleCalendar.busy} failed={googleCalendar.failed}
-													onRefresh={() => void googleCalendar.reload(true)} onBack={() => setAgendaDay(undefined)} />
-											) : <div className={`timer-section-new state-${timerState}`}>
-													<div className="timer-main">
-														<div className="timer-status">
-															{isEditingTimer
-																? t("ui.app.typeToSetDuration")
-																: isTimerFinished
-																	? t("notch.calendar.timesUp")
-																	: timerEndTime
-																		? t(
-																				timerState === "paused"
-																					? "notch.calendar.pausedEndsAt"
-																					: "notch.calendar.endsAt",
-																				{ time: timerEndTime }
-																			)
-																		: t("notch.calendar.clickToEdit")}
-														</div>
-
-														<div className={`timer-clock-row ${isEditingTimer ? "editing" : ""}`}>
-															<div
-																className={`timer-clock ${isEditingTimer && !timerEditValid ? "invalid" : ""}`}
-																onClick={beginTimerEdit}
-																title={
-																	isTimerRunning
-																		? undefined
-																		: t("notch.calendar.clickToSetDuration")
-																}
-															>
-																{minuteDigitItems.map(({ digit, key }) => (
-																	<RollDigit key={key} value={digit} compact={clockCompact} />
-																))}
-																<span className="timer-colon">:</span>
-																{secondDigitItems.map(({ digit, key }) => (
-																	<RollDigit key={key} value={digit} compact={clockCompact} />
-																))}
-															</div>
-															<span className="timer-edit-underline" aria-hidden="true" />
-															{isEditingTimer && (
-																<input
-																	ref={timerInputRef}
-																	className="timer-edit-input"
-																	type="text"
-																	inputMode="numeric"
-																	aria-label={t(
-																		"ui.app.setTimerDurationAsMinutesAndSecondsForExample1230"
-																	)}
-																	maxLength={5}
-																	aria-invalid={!timerEditValid}
-																	value={timerEditDigits}
-																	onChange={(e) =>
-																		setTimerEditDigits(
-																			e.target.value.replace(/\D/g, "").slice(0, 5)
-																		)
-																	}
-																	onKeyDown={(e) => {
-																		if (e.key === "Enter") commitTimerEdit(true);
-																		if (e.key === "Escape") {
-																			timerEditActiveRef.current = false;
-																			setIsEditingTimer(false);
-																		}
-																	}}
-																	onBlur={() => commitTimerEdit(false)}
-																	onWheel={(e) => e.stopPropagation()}
-																/>
-															)}
-														</div>
-													</div>
-
-													<div className="timer-controls-row">
-														<span className="timer-controls-spacer" aria-hidden="true" />
-														<button
-															onClick={handlePrimaryTimerAction}
-															onMouseDown={(e) => e.preventDefault()}
-															className="timer-btn-play"
-															title={primaryTimerLabel}
-														>
-															{isTimerRunning ? (
-																<Pause size={14} strokeWidth={2} fill="currentColor" />
-															) : (
-																<Play size={14} strokeWidth={2} fill="currentColor" />
-															)}
-															<span>{primaryTimerLabel}</span>
-														</button>
-														<button
-															onClick={resetTimer}
-															className="timer-btn-reset"
-															disabled={timerSeconds === 0 && !isTimerFinished}
-															title={t("notch.calendar.reset")}
-														>
-															<RotateCcw size={14} strokeWidth={2.5} />
-														</button>
-													</div>
-
-													<div className="timer-preset-group">
-														{[5, 15, 25, 50].map((mins) => (
-															<button
-																key={mins}
-																onClick={() => startTimer(mins * 60)}
-																className={`timer-preset-segment ${lastDurationSeconds === mins * 60 && !isTimerFinished ? "active" : ""}`}
-															>
-																{t("notch.calendar.presetMinutes", { count: mins })}
-															</button>
-														))}
-													</div>
-												</div>}
-											</div>
-											<RemindersPanel
-												reminders={reminders}
-												expanded={remindersOpen}
-												onToggle={() => setRemindersOpen((open) => !open)}
-												onPinChange={setNotchPinned}
-											/>
-										</motion.div>
-									)}
+									{settingsCalendarEnabled && isCalendarMode && <CalendarTimerPanel key="calendar-timer"
+										calendar={{ calendarMondayFirst, calendarMonth, setCalendarMonth, agendaDay, setAgendaDay,
+											calendarEventDays, settingsGoogleCalendarEnabled, googleCalendar }}
+										timer={{ timerState, isEditingTimer, isTimerFinished, timerEndTime, timerEditValid, beginTimerEdit,
+											isTimerRunning, minuteDigitItems, secondDigitItems, RollDigit, clockCompact, timerInputRef,
+											timerEditDigits, setTimerEditDigits, commitTimerEdit, timerEditActiveRef, setIsEditingTimer,
+											handlePrimaryTimerAction, primaryTimerLabel, resetTimer, timerSeconds, startTimer, lastDurationSeconds }}
+										reminders={reminders} remindersOpen={remindersOpen} setRemindersOpen={setRemindersOpen} setNotchPinned={setNotchPinned} />}
 								</AnimatePresence>
 
-								{/* Shelf Panel */}
 								<AnimatePresence>
-									{bloomMode === "shelf" && (
-										<motion.div
-											className={`shelf-content ${shelfTools === "moments" || shelfTools === "reminder" ? "shelf-show-moments" : ""}`}
-											onClick={(e) => e.stopPropagation()}
-											onWheel={handleShelfWheel}
-											initial={{ opacity: 0 }}
-											animate={{ opacity: 1 }}
-											exit={{ opacity: 0, filter: "blur(4px)", transition: { duration: 0.1 } }}
-											transition={{ type: "spring", stiffness: 400, damping: 30 }}
-										>
-											{shelfNotice && <div className="shelf-notice">{shelfNotice}</div>}
-											{shelfView?.kind === "image" ? <ShelfImageTools key={shelfView.path} path={shelfView.path} name={shelfView.name}
-												onBack={() => setShelfView(null)} onAdd={(path) => addShelfItems([path])}
-												onSend={sendShelfText} onPinChange={setNotchPinned} />
-											: shelfView?.kind === "downloads" ? <IslandDownloads state={downloads} onBack={() => setShelfView(null)}
-												onAdd={(path) => { addShelfItems([path]); setShelfView(null); }} onPinChange={setNotchPinned} />
-											: <>
-											{updateAvailable && !shelfTools && (
-												<button type="button" className="rabi-workspace-update"
-													onClick={() => void invoke("open_update_settings").catch(console.error)}>
-													<GreenDownArrowIcon />
-													<span>{pendingUpdateVersion ? t("settings.about.available", { version: pendingUpdateVersion }) : t("notch.status.updateAvailable")}</span>
-													<span>{t("workspace.viewUpdate")}</span>
-												</button>
-											)}
-											<WorkspaceShelfTools
-												items={shelfItems}
-												onBack={() => openNotch(settingsControlsPanelEnabled ? "command-center" : openingPanel())}
-												dragFiles={dragShelfPaths}
-												addFile={(path) => addShelfItems([path])}
-												addText={addShelfText}
-												askChat={sendShelfText}
-												onDownloads={openDownloads}
-												downloadCount={downloads.unread}
-												scheduleReminder={reminders.schedule}
-												expanded={shelfTools}
-												setExpanded={setShelfTools}
-												room={shelfItems.length < SHELF_MAX_ITEMS}
-												onPinChange={setNotchPinned}
-											/>
-											{shelfItems.length === 0 ? (
-												<div className="shelf-empty">
-													<span>{t("ui.app.dropFilesOrSelectedTextHere")}</span>
-												</div>
-											) : (
-												<div
-													className={`shelf-items-grid ${shelfOverflowing ? "overflowing" : ""}`}
-													ref={shelfGridRef}
-												>
-													<AnimatePresence mode="popLayout" onExitComplete={measureShelfOverflow}>
-														{shelfItems.map((item) => {
-															const preview = item.path ? shelfThumbs[item.path] : undefined;
-															const thumb = preview?.thumb;
-															return (
-																<motion.div
-																	key={item.id}
-																	layout
-																	initial={
-																		shelfNewIdsRef.current.has(item.id)
-																			? { opacity: 0, scale: 0.82 }
-																			: false
-																	}
-																	animate={{ opacity: 1, scale: 1 }}
-																	exit={{
-																		opacity: 0,
-																		scale: 0.82,
-																		transition: { duration: 0.16, ease: "easeOut" }
-																	}}
-																	transition={{
-																		type: "spring",
-																		stiffness: 520,
-																		damping: 38,
-																		mass: 0.7
-																	}}
-																	className={`shelf-tile ${item.type === "text" || (!thumb && preview?.text) ? "is-text" : ""}`}
-																	title={
-																		item.type === "text" ? item.text?.slice(0, 1000) : item.path
-																	}
-																	onPointerDown={(e) => handleShelfPointerDown(e, item)}
-																	onPointerMove={(e) => handleShelfPointerMove(e, item)}
-																	onClick={(e) => handleShelfTileClick(e, item)}
-																>
-																	<div className="shelf-tile-preview">
-																		{item.type === "text" ? (
-																			<div className="shelf-tile-text">
-																				<Type
-																					size={11}
-																					strokeWidth={2}
-																					className="shelf-tile-text-icon"
-																				/>
-																				<span className="shelf-tile-text-body">{item.text}</span>
-																			</div>
-																		) : !thumb && preview?.text ? (
-																			// A document or text file: its opening text,
-																			// marked with its type's icon.
-																			<div className="shelf-tile-text">
-																				<ShelfTypeIcon
-																					name={item.name}
-																					folder={false}
-																					size={11}
-																					className="shelf-tile-text-icon"
-																				/>
-																				<span className="shelf-tile-text-body">{preview.text}</span>
-																			</div>
-																		) : (
-																			<>
-																				<div className="shelf-tile-placeholder">
-																					{preview && !thumb ? (
-																						<ShelfTypeIcon
-																							name={item.name}
-																							folder={preview.folder}
-																						/>
-																					) : null}
-																				</div>
-																				{thumb ? (
-																					<img src={thumb} alt="" draggable={false} />
-																				) : null}
-																			</>
-																		)}
-																	</div>
-																	<span className="shelf-tile-name">
-																		{item.type === "text"
-																			? t("ui.app.textValue1Chars", {
-																					value1: item.text?.length ?? 0
-																				})
-																			: item.name}
-																	</span>
-															{item.path && !preview?.folder && isShelfImage(item.path) && (
-																<button type="button" className="shelf-tile-image-tools" title={t("imageTools.open")}
-																	aria-label={t("imageTools.open")} onClick={(event) => {
-																		event.stopPropagation();
-																		if (item.path) setShelfView({ kind: "image", path: item.path, name: item.name });
-																	}}>
-																	<ScanText size={13} />
-																</button>
-															)}
-															<button
-																		className="shelf-tile-remove"
-																		title={t("ui.app.removeFromShelf")}
-																		onClick={(e) => {
-																			e.stopPropagation();
-																			removeShelfItem(item.id);
-																		}}
-																	>
-																		<X size={11} strokeWidth={2.5} />
-																	</button>
-																</motion.div>
-															);
-														})}
-													</AnimatePresence>
-												</div>
-											)}
-											</>}
-										</motion.div>
-									)}
+									{bloomMode === "shelf" && <ShelfPanel key="shelf"
+										view={shelfView} setView={(view) => { clearShelfCollapse(); setShelfView(view); }}
+										tools={shelfTools} setTools={setShelfTools}
+										items={shelfItems} previews={shelfThumbs} newIds={shelfNewIdsRef.current}
+										gripFallback={shelfDragIcon} gridRef={shelfGridRef} overflowing={shelfOverflowing}
+										measureOverflow={measureShelfOverflow} onWheel={handleShelfWheel}
+										onBack={() => openNotch(settingsControlsPanelEnabled ? "command-center" : openingPanel())}
+										onOpen={openShelfItem} onRemove={removeShelfItem} onAdd={(path) => addShelfItems([path])}
+										onAddText={addShelfText} onDrag={dragShelfPaths} onPin={setNotchPinned}
+										onChat={sendShelfText} onReminder={reminders.schedule}
+										room={shelfItems.length < SHELF_MAX_ITEMS} notice={shelfNotice}
+										update={{ available: updateAvailable, version: pendingUpdateVersion, icon: <GreenDownArrowIcon /> }}
+										downloads={downloads} clipboard={clipboard} notifications={windowsNotices} privacy={privacy} onDownloads={openDownloads} />}
 								</AnimatePresence>
 							</motion.div>
 						)}
@@ -5077,113 +3994,6 @@ function App() {
 				</AnimatePresence>
 			</motion.div>
 		</div>
-	);
-}
-
-function BluetoothIcon() {
-	return (
-		<svg
-			width="18"
-			height="18"
-			viewBox="0 0 24 24"
-			fill="none"
-			stroke="currentColor"
-			strokeWidth="2.5"
-			strokeLinecap="round"
-			strokeLinejoin="round"
-		>
-			<path d="M6.5 6.5l11 11L12 23V1l5.5 5.5-11 11" />
-		</svg>
-	);
-}
-
-function SettingsIcon() {
-	return (
-		<svg
-			width="14"
-			height="14"
-			viewBox="0 0 24 24"
-			fill="none"
-			stroke="currentColor"
-			strokeWidth="2.5"
-			strokeLinecap="round"
-			strokeLinejoin="round"
-			style={{ opacity: 0.9 }}
-		>
-			<circle cx="12" cy="12" r="3" />
-			<path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-		</svg>
-	);
-}
-
-function MoonIcon() {
-	return (
-		<svg
-			width="18"
-			height="18"
-			viewBox="0 0 24 24"
-			fill="none"
-			stroke="currentColor"
-			strokeWidth="2.5"
-			strokeLinecap="round"
-			strokeLinejoin="round"
-		>
-			<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-		</svg>
-	);
-}
-
-function BellIcon() {
-	return (
-		<svg
-			width="14"
-			height="14"
-			viewBox="0 0 24 24"
-			fill="none"
-			stroke="currentColor"
-			strokeWidth="2.5"
-			strokeLinecap="round"
-			strokeLinejoin="round"
-		>
-			<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9z" />
-			<path d="M13.73 21a2 2 0 0 1-3.46 0" />
-		</svg>
-	);
-}
-
-function ReloadIcon() {
-	return (
-		<svg
-			width="14"
-			height="14"
-			viewBox="0 0 24 24"
-			fill="none"
-			stroke="currentColor"
-			strokeWidth="2.5"
-			strokeLinecap="round"
-			strokeLinejoin="round"
-		>
-			<path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
-		</svg>
-	);
-}
-
-function BatterySaverIcon() {
-	return (
-		<svg
-			width="18"
-			height="18"
-			viewBox="0 0 24 24"
-			fill="none"
-			stroke="currentColor"
-			strokeWidth="2.5"
-			strokeLinecap="round"
-			strokeLinejoin="round"
-		>
-			<rect x="2" y="7" width="16" height="10" rx="2" />
-			<path d="M22 11v2" />
-			<path d="M6 12h4l2-3v6l-2-3H6" />
-		</svg>
 	);
 }
 

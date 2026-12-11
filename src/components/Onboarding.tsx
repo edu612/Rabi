@@ -77,7 +77,7 @@ function ModeChoice({
 }
 
 type TourAnchor = "center" | "island";
-type PageKind = "welcome" | "intro" | "island-mode" | "controls" | "mixer" | "calendar" | "chat" | "shelf" | "moments" | "actions" | "appearance" | "cleanup" | "preferences" | "finish";
+type PageKind = "welcome" | "intro" | "island-mode" | "controls" | "mixer" | "calendar" | "chat" | "shelf" | "moments" | "actions" | "island-shape" | "appearance" | "cleanup" | "privacy" | "notifications" | "clipboard" | "qr" | "preferences" | "finish";
 
 function getSTEPS(): {
 	title: string;
@@ -102,6 +102,12 @@ function getSTEPS(): {
 				t("ui.onboarding.hoverToRevealWidgets"),
 				t("ui.onboarding.openAndSwitchPanels")
 			]
+		},
+		{
+			title: t("settings.appearance.islandShape"),
+			description: t("ui.onboarding.islandShapeHint"),
+			anchor: "island",
+			kind: "island-shape"
 		},
 		{
 			title: t("ui.onboarding.keepItInReach"),
@@ -152,6 +158,10 @@ function getSTEPS(): {
 			anchor: "center",
 			kind: "actions"
 		},
+		{ title: t("islandPrivacy.title"), description: t("islandPrivacy.guide"), anchor: "center", kind: "privacy" },
+		{ title: t("islandNotifications.title"), description: t("islandNotifications.guide"), anchor: "center", kind: "notifications" },
+		{ title: t("clipboardHistory.title"), description: t("clipboardHistory.guide"), anchor: "center", kind: "clipboard" },
+		{ title: t("phoneShare.title"), description: t("phoneShare.guide"), anchor: "center", kind: "qr" },
 		{
 			title: t("settings.tabs.appearance"), description: t("guide.appearanceHint"), anchor: "center", kind: "appearance"
 		},
@@ -187,7 +197,8 @@ function TourPreview({ kind }: { kind: PageKind }) {
 		);
 	}
 	if (kind === "controls" || kind === "chat" || kind === "shelf" || kind === "moments" || kind === "actions" ||
-		kind === "mixer" || kind === "calendar" || kind === "appearance" || kind === "cleanup")
+		kind === "mixer" || kind === "calendar" || kind === "appearance" || kind === "cleanup" ||
+		kind === "privacy" || kind === "notifications" || kind === "clipboard" || kind === "qr")
 		return <RabiGuidePreview key={kind} kind={kind} />;
 	return kind === "finish" ? (
 		<div className="onboarding-demo onboarding-demo-finish" aria-hidden="true">
@@ -513,6 +524,19 @@ export function Onboarding({
 										<li key={hint}>{hint}</li>
 									))}
 								</ul>
+							)}
+							{choices && page.kind === "island-shape" && (
+								<fieldset className="onboarding-shape-choices" aria-labelledby="onboarding-title">
+									{[false, true].map((floating) => {
+										const label = t(floating ? "settings.appearance.islandFloating" : "settings.appearance.islandAttached");
+										return <label key={String(floating)} className="onboarding-shape-choice" data-selected={choices.floating === floating}>
+											<input type="radio" name="onboarding-shape" disabled={busy} checked={choices.floating === floating}
+												onChange={() => void changeChoice("floating", floating)} />
+											<span className="onboarding-shape-preview" data-floating={floating} aria-hidden="true"><i /></span>
+											<span className="onboarding-shape-name">{label}{choices.floating === floating && <Check size={14} aria-hidden="true" />}</span>
+										</label>;
+									})}
+								</fieldset>
 							)}
 							{choices && page.kind === "island-mode" && (
 								<div className="onboarding-mode-choices">

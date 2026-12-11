@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { motion, AnimatePresence, useAnimation, useReducedMotion } from "framer-motion";
 import { invoke } from "@tauri-apps/api/core";
-import { Visualizer } from "./App";
+import { Visualizer } from "./components/Visualizer";
 import {
 	PlayIcon,
 	PauseIcon,

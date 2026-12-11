@@ -1,4 +1,4 @@
-import { Archive, ArrowRight, BookOpen, CalendarDays, HardDrive, MessageCircle, Palette, RotateCcw, SlidersHorizontal, Type, Volume2, Bookmark } from "lucide-react";
+import { Archive, ArrowRight, Bell, BookOpen, CalendarDays, Camera, ClipboardList, HardDrive, MessageCircle, Palette, QrCode, RotateCcw, SlidersHorizontal, Type, Volume2, Bookmark } from "lucide-react";
 import { useState } from "react";
 import { RabiGuidePreview, type GuidePreviewKind } from "../components/RabiGuidePreview";
 import { t, useTranslation } from "../i18n";
@@ -17,7 +17,11 @@ export function GuideTab({ openOnboarding }: { openOnboarding: () => Promise<voi
 		moments: { title: t("workspace.moments"), hint: t("guide.momentsHint"), icon: Bookmark },
 		actions: { title: t("workspace.actions"), hint: t("guide.actionsHint"), icon: Type },
 		appearance: { title: t("settings.tabs.appearance"), hint: t("guide.appearanceHint"), icon: Palette },
-		cleanup: { title: t("cleanup.title"), hint: t("guide.cleanupHint"), icon: HardDrive }
+		cleanup: { title: t("cleanup.title"), hint: t("guide.cleanupHint"), icon: HardDrive },
+		privacy: { title: t("islandPrivacy.title"), hint: t("islandPrivacy.guide"), icon: Camera },
+		notifications: { title: t("islandNotifications.title"), hint: t("islandNotifications.guide"), icon: Bell },
+		clipboard: { title: t("clipboardHistory.title"), hint: t("clipboardHistory.guide"), icon: ClipboardList },
+		qr: { title: t("phoneShare.title"), hint: t("phoneShare.guide"), icon: QrCode }
 	};
 	async function replay() {
 		setOpening(true);

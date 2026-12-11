@@ -9,6 +9,75 @@ Headings follow the catalog's organization. Shared messages can appear on multip
 
 This page is generated from the [current English catalog](../src/i18n/locales/en.json), including text added since the latest release. Update the catalog rather than editing this reference. CI checks that the reference stays up to date.
 
+## Island Privacy
+
+| Reference key | English text |
+| --- | --- |
+| `islandPrivacy.title` | Camera and microphone |
+| `islandPrivacy.idle` | Windows reports no active camera or microphone. |
+| `islandPrivacy.camera` | Camera in use by {{apps}} |
+| `islandPrivacy.microphone` | Microphone in use by {{apps}} |
+| `islandPrivacy.guide` | A green dot means the camera is in use. An orange dot means the microphone is in use. Click a dot to see which apps Windows reports. |
+
+## Island Notifications
+
+| Reference key | English text |
+| --- | --- |
+| `islandNotifications.title` | Windows notifications |
+| `islandNotifications.intro` | Connect to show recent Windows notifications in the island. |
+| `islandNotifications.connect` | Connect |
+| `islandNotifications.pause` | Pause |
+| `islandNotifications.empty` | New Windows notifications will appear here. |
+| `islandNotifications.unsupported` | Windows does not grant notification access to this copy of Rabi. A package with Windows notification permission is required. |
+| `islandNotifications.denied` | Windows denied access. You can change this in Windows settings. |
+| `islandNotifications.failed` | Could not read or act on this notification. |
+| `islandNotifications.openApp` | Open app |
+| `islandNotifications.dismiss` | Dismiss from Windows |
+| `islandNotifications.guide` | Connect Windows notifications from the shelf to read alerts, open the app that sent them or dismiss them. Availability depends on Windows. |
+
+## Clipboard History
+
+| Reference key | English text |
+| --- | --- |
+| `clipboardHistory.title` | Clipboard history |
+| `clipboardHistory.intro` | Save recent text and images on this PC. Turn it on to start with your next copy. |
+| `clipboardHistory.enable` | Enable |
+| `clipboardHistory.pause` | Pause |
+| `clipboardHistory.search` | Search clipboard |
+| `clipboardHistory.noMatches` | No matching items. |
+| `clipboardHistory.empty` | Your next copied text or image will appear here. |
+| `clipboardHistory.image` | Copied image |
+| `clipboardHistory.clear` | Clear unpinned items |
+| `clipboardHistory.pin` | Pin item |
+| `clipboardHistory.unpin` | Unpin item |
+| `clipboardHistory.copy` | Copy again |
+| `clipboardHistory.shelf` | Add to the shelf |
+| `clipboardHistory.added` | Added to the shelf |
+| `clipboardHistory.copied` | Copied |
+| `clipboardHistory.failed` | Could not use this clipboard item. |
+| `clipboardHistory.guide` | Open Clipboard history in the shelf, turn it on and copy a text or an image. Search for an item or pin it to keep it. |
+
+## Phone Share
+
+| Reference key | English text |
+| --- | --- |
+| `phoneShare.title` | Share by QR |
+| `phoneShare.scanAndDownload` | Scan on the same Wi-Fi and tap Download. |
+| `phoneShare.download` | Download |
+| `phoneShare.transferring` | Sending the file to your phone… |
+| `phoneShare.retry` | The download was interrupted. Tap Download again on your phone. |
+| `phoneShare.expiry` | A single download. The link expires in two minutes. |
+| `phoneShare.code` | File download QR code |
+| `phoneShare.loading` | Preparing the local link… |
+| `phoneShare.expired` | This link has expired. |
+| `phoneShare.done` | File sent. |
+| `phoneShare.failed` | The transfer could not finish. |
+| `phoneShare.network` | Connect both devices to the same private network and try again. |
+| `phoneShare.file` | Choose a local file of up to 512 MB. |
+| `phoneShare.again` | New QR code |
+| `phoneShare.drop` | Drop here to share by QR |
+| `phoneShare.guide` | Drag a file onto Share by QR in the shelf, or open its QR button. Scan it on the same Wi-Fi and tap Download. |
+
 ## Shared controls
 
 | Reference key | English text |
@@ -400,6 +469,9 @@ This page is generated from the [current English catalog](../src/i18n/locales/en
 | `settings.about.installDesc` | Click to install and restart |
 | `settings.about.installAction` | Install update |
 | `settings.about.releaseNotesTitle` | What’s new in {{version}} |
+| `settings.about.release31013Shape` | Choose an edge-attached or floating island in the tutorial. |
+| `settings.about.release31013Workspace` | Compact Windows notifications, clipboard history and camera and microphone indicators are now available. |
+| `settings.about.release31013Share` | Share a shelf file by QR and retry interrupted downloads from your phone. |
 | `settings.about.release3109Downloads` | The compact download alert is back. Rabi detects new files and replaced captures in Downloads. |
 | `settings.about.release3109Capture` | The island returns when you finish selecting a screenshot and shows alerts that arrived during capture. |
 | `settings.about.release3109Notes` | Updates shows the changes included in each new version. |
@@ -468,6 +540,7 @@ This page is generated from the [current English catalog](../src/i18n/locales/en
 
 | Reference key | English text |
 | --- | --- |
+| `workspace.textToolsShort` | Text |
 | `workspace.viewUpdate` | View update |
 | `workspace.dragTogether` | Drag together |
 | `workspace.dragAllHelp` | Drag this handle into another app to carry all files on the shelf together. Available with two or more files. |
@@ -864,6 +937,7 @@ This page is generated from the [current English catalog](../src/i18n/locales/en
 
 | Reference key | English text |
 | --- | --- |
+| `ui.onboarding.islandShapeHint` | Choose the shape of your island. You can change it later in Appearance. |
 | `ui.onboarding.staysVisibleWithYourClockAndQuickInformationInReach` | Stays visible, with your clock and quick information in reach. |
 | `ui.onboarding.movesAsideWhenAWindowOverlapsItReturnToThe` | Moves aside when a window overlaps it.<br>Return to the top edge to reveal it. |
 | `ui.onboarding.waitsAtTheTopEdgeMoveThereToRevealIt` | Waits at the top edge.<br>Move there to reveal it. |

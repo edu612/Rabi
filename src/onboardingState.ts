@@ -2,6 +2,7 @@ export type SurfaceMode = "fixed" | "smart" | "peek";
 
 export interface OnboardingChoices {
 	island: SurfaceMode;
+	floating: boolean;
 	autostart: boolean;
 	autoUpdate: boolean;
 }
@@ -17,6 +18,7 @@ export function onboardingChoices(
 ): OnboardingChoices {
 	return {
 		island: mode(settings["bloom-notch-mode"], "fixed"),
+		floating: settings["bloom-notch-floating"] === "true",
 		autostart,
 		autoUpdate: settings["bloom-auto-update"] === "true"
 	};
@@ -36,6 +38,7 @@ export async function saveOnboardingChoice<K extends keyof OnboardingChoices>(
 	}
 	const settingKeys = {
 		island: "bloom-notch-mode",
+		floating: "bloom-notch-floating",
 		autoUpdate: "bloom-auto-update"
 	};
 	await operations.saveSetting(settingKeys[key as keyof typeof settingKeys], String(value));

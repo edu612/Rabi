@@ -160,7 +160,7 @@ export function AboutTab({
 				)}
 			</div>
 
-			{((updateVersion && updateNotes) || appVersion === "3.10.9") && (
+			{((updateVersion && updateNotes) || appVersion === "3.10.9" || appVersion === "3.10.13") && (
 				<section className="about-release-notes" aria-labelledby="about-release-heading">
 					<h2 id="about-release-heading">{t("settings.about.releaseNotesTitle", {
 						version: updateVersion && updateNotes ? updateVersion : appVersion
@@ -169,9 +169,15 @@ export function AboutTab({
 						<Markdown skipHtml allowedElements={["h2", "h3", "h4", "p", "ul", "ol", "li", "strong", "em", "code"]} unwrapDisallowed>
 							{updateNotes}
 						</Markdown>
-					) : (
-						<ul>
-							<li>{t("settings.about.release3109Downloads")}</li>
+					) : appVersion === "3.10.13" ? (
+					<ul>
+						<li>{t("settings.about.release31013Shape")}</li>
+						<li>{t("settings.about.release31013Workspace")}</li>
+						<li>{t("settings.about.release31013Share")}</li>
+					</ul>
+				) : (
+					<ul>
+						<li>{t("settings.about.release3109Downloads")}</li>
 							<li>{t("settings.about.release3109Capture")}</li>
 							<li>{t("settings.about.release3109Widgets")}</li>
 							<li>{t("settings.about.release3109Notes")}</li>

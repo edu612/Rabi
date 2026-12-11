@@ -1,4 +1,61 @@
 {
+	"islandPrivacy": {
+		"title": "Camera and microphone",
+		"idle": "Windows reports no active camera or microphone.",
+		"camera": "Camera in use by {{apps}}",
+		"microphone": "Microphone in use by {{apps}}",
+		"guide": "A green dot means the camera is in use. An orange dot means the microphone is in use. Click a dot to see which apps Windows reports."
+	},
+	"islandNotifications": {
+		"title": "Windows notifications",
+		"intro": "Connect to show recent Windows notifications in the island.",
+		"connect": "Connect",
+		"pause": "Pause",
+		"empty": "New Windows notifications will appear here.",
+		"unsupported": "Windows does not grant notification access to this copy of Rabi. A package with Windows notification permission is required.",
+		"denied": "Windows denied access. You can change this in Windows settings.",
+		"failed": "Could not read or act on this notification.",
+		"openApp": "Open app",
+		"dismiss": "Dismiss from Windows",
+		"guide": "Connect Windows notifications from the shelf to read alerts, open the app that sent them or dismiss them. Availability depends on Windows."
+	},
+	"clipboardHistory": {
+		"title": "Clipboard history",
+		"intro": "Save recent text and images on this PC. Turn it on to start with your next copy.",
+		"enable": "Enable",
+		"pause": "Pause",
+		"search": "Search clipboard",
+		"noMatches": "No matching items.",
+		"empty": "Your next copied text or image will appear here.",
+		"image": "Copied image",
+		"clear": "Clear unpinned items",
+		"pin": "Pin item",
+		"unpin": "Unpin item",
+		"copy": "Copy again",
+		"shelf": "Add to the shelf",
+		"added": "Added to the shelf",
+		"copied": "Copied",
+		"failed": "Could not use this clipboard item.",
+		"guide": "Open Clipboard history in the shelf, turn it on and copy a text or an image. Search for an item or pin it to keep it."
+	},
+	"phoneShare": {
+		"title": "Share by QR",
+		"scanAndDownload": "Scan on the same Wi-Fi and tap Download.",
+		"download": "Download",
+		"transferring": "Sending the file to your phone…",
+		"retry": "The download was interrupted. Tap Download again on your phone.",
+		"expiry": "A single download. The link expires in two minutes.",
+		"code": "File download QR code",
+		"loading": "Preparing the local link…",
+		"expired": "This link has expired.",
+		"done": "File sent.",
+		"failed": "The transfer could not finish.",
+		"network": "Connect both devices to the same private network and try again.",
+		"file": "Choose a local file of up to 512 MB.",
+		"again": "New QR code",
+		"drop": "Drop here to share by QR",
+		"guide": "Drag a file onto Share by QR in the shelf, or open its QR button. Scan it on the same Wi-Fi and tap Download."
+	},
 	"common": {
 		"cancel": "Cancel",
 		"dismiss": "Dismiss",
@@ -338,6 +395,9 @@
 			"installDesc": "Click to install and restart",
 			"installAction": "Install update",
 			"releaseNotesTitle": "What’s new in {{version}}",
+			"release31013Shape": "Choose an edge-attached or floating island in the tutorial.",
+			"release31013Workspace": "Compact Windows notifications, clipboard history and camera and microphone indicators are now available.",
+			"release31013Share": "Share a shelf file by QR and retry interrupted downloads from your phone.",
 			"release3109Downloads": "The compact download alert is back. Rabi detects new files and replaced captures in Downloads.",
 			"release3109Capture": "The island returns when you finish selecting a screenshot and shows alerts that arrived during capture.",
 			"release3109Notes": "Updates shows the changes included in each new version.",
@@ -398,6 +458,7 @@
 		"previewDraft": "This would put the selection in your chat draft."
 	},
 	"workspace": {
+		"textToolsShort": "Text",
 		"viewUpdate": "View update",
 		"dragTogether": "Drag together",
 		"dragAllHelp": "Drag this handle into another app to carry all files on the shelf together. Available with two or more files.",
@@ -762,6 +823,7 @@
 			"eachBudAndTheCase": "Each bud and the case"
 		},
 		"onboarding": {
+			"islandShapeHint": "Choose the shape of your island. You can change it later in Appearance.",
 			"staysVisibleWithYourClockAndQuickInformationInReach": "Stays visible, with your clock and quick information in reach.",
 			"movesAsideWhenAWindowOverlapsItReturnToThe": "Moves aside when a window overlaps it.\nReturn to the top edge to reveal it.",
 			"waitsAtTheTopEdgeMoveThereToRevealIt": "Waits at the top edge.\nMove there to reveal it.",

@@ -1,4 +1,61 @@
 {
+	"islandPrivacy": {
+		"title": "Cámara y micrófono",
+		"idle": "Windows no detecta ninguna cámara ni micrófono en uso.",
+		"camera": "Cámara en uso por {{apps}}",
+		"microphone": "Micrófono en uso por {{apps}}",
+		"guide": "El punto verde indica que la cámara está en uso. El naranja avisa del micrófono. Pulsa un punto para ver qué apps reconoce Windows."
+	},
+	"islandNotifications": {
+		"title": "Notificaciones de Windows",
+		"intro": "Conecta las notificaciones de Windows para ver los avisos recientes en la isla.",
+		"connect": "Conectar",
+		"pause": "Pausar",
+		"empty": "Las nuevas notificaciones de Windows aparecerán aquí.",
+		"unsupported": "Windows no concede acceso a las notificaciones a esta copia de Rabi. Hace falta un paquete con permiso para leer notificaciones.",
+		"denied": "Windows denegó el acceso. Puedes cambiar este permiso en su configuración.",
+		"failed": "No se pudo leer la notificación o realizar la acción.",
+		"openApp": "Abrir aplicación",
+		"dismiss": "Quitar de Windows",
+		"guide": "Conecta las notificaciones de Windows desde el Estante para leer avisos, abrir la app que los envió o quitarlos. La disponibilidad depende de Windows."
+	},
+	"clipboardHistory": {
+		"title": "Historial del portapapeles",
+		"intro": "Guarda texto e imágenes recientes en este equipo. Actívalo para empezar con lo próximo que copies.",
+		"enable": "Activar",
+		"pause": "Pausar",
+		"search": "Buscar en el portapapeles",
+		"noMatches": "No hay coincidencias.",
+		"empty": "El próximo texto o imagen que copies aparecerá aquí.",
+		"image": "Imagen copiada",
+		"clear": "Borrar elementos sin fijar",
+		"pin": "Fijar elemento",
+		"unpin": "Desfijar elemento",
+		"copy": "Volver a copiar",
+		"shelf": "Añadir al Estante",
+		"added": "Añadido al Estante",
+		"copied": "Copiado",
+		"failed": "No se pudo usar este elemento del portapapeles.",
+		"guide": "Abre el historial en el Estante, actívalo y copia un texto o una imagen. Puedes buscar elementos y fijarlos para conservarlos."
+	},
+	"phoneShare": {
+		"title": "Compartir por QR",
+		"scanAndDownload": "Escanea en la misma red Wi-Fi y toca Descargar.",
+		"download": "Descargar",
+		"transferring": "Enviando el archivo a tu móvil…",
+		"retry": "La descarga se interrumpió. Toca Descargar de nuevo en el móvil.",
+		"expiry": "Una sola descarga. El enlace vence en dos minutos.",
+		"code": "Código QR para descargar el archivo",
+		"loading": "Preparando el enlace local…",
+		"expired": "Este enlace venció.",
+		"done": "Archivo enviado.",
+		"failed": "No se pudo completar el envío.",
+		"network": "Conecta los dos dispositivos a la misma red privada y vuelve a intentarlo.",
+		"file": "Elige un archivo local de hasta 512 MB.",
+		"again": "Nuevo código QR",
+		"drop": "Suelta aquí para compartir por QR",
+		"guide": "Arrastra un archivo a Compartir por QR en el Estante o pulsa su botón QR. Escanéalo en la misma red Wi-Fi y toca Descargar."
+	},
 	"common": {
 		"cancel": "Cancelar",
 		"dismiss": "Descartar",
@@ -338,6 +395,9 @@
 			"installDesc": "Haz clic para instalar y reiniciar",
 			"installAction": "Instalar actualización",
 			"releaseNotesTitle": "Novedades de {{version}}",
+			"release31013Shape": "Elige la isla al borde o flotante en el tutorial.",
+			"release31013Workspace": "Llegan las notificaciones compactas de Windows, el historial del portapapeles y los indicadores de cámara y micrófono.",
+			"release31013Share": "Comparte archivos del Estante por QR y reintenta descargas interrumpidas desde el móvil.",
 			"release3109Downloads": "Vuelve el aviso compacto de descargas. Rabi detecta archivos nuevos y capturas que reemplazan otras en Descargas.",
 			"release3109Capture": "La isla vuelve al terminar de seleccionar una captura y muestra los avisos que llegaron mientras tanto.",
 			"release3109Notes": "En Actualizaciones puedes ver los cambios de cada versión nueva.",
@@ -398,6 +458,7 @@
 		"previewDraft": "Esto pasaría el texto seleccionado al borrador del chat."
 	},
 	"workspace": {
+		"textToolsShort": "Texto",
 		"viewUpdate": "Ver actualización",
 		"dragTogether": "Juntos",
 		"dragAllHelp": "Arrastra este control a otra app para llevar juntos todos los archivos del estante. Se activa con dos archivos o más.",
@@ -762,6 +823,7 @@
 			"eachBudAndTheCase": "Cada auricular y el estuche"
 		},
 		"onboarding": {
+			"islandShapeHint": "Elige cómo se ve la isla. Puedes cambiarlo después en Apariencia.",
 			"staysVisibleWithYourClockAndQuickInformationInReach": "Siempre visible, con tu reloj e información rápida a la mano.",
 			"movesAsideWhenAWindowOverlapsItReturnToThe": "Se aparta cuando una ventana lo cubre.\nVuelve al borde superior para mostrarlo.",
 			"waitsAtTheTopEdgeMoveThereToRevealIt": "Espera en el borde superior.\nLleva el mouse ahí para mostrarlo.",

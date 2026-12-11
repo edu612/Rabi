@@ -39,6 +39,10 @@ Pasa el cursor por encima de la isla y haz clic para abrirla. Usa las flechas pa
 - **Encuentra tus descargas.** La isla avisa cuando un archivo termina de descargarse en la carpeta Descargas de Windows. Abre el aviso para encontrar el archivo o llevarlo al Estante.
 - **Abre el chat sin cambiar de ventana.** Adjunta fotos o documentos y recupera tus conversaciones en Rabi. Los modos **ChatGPT con plan** y **Codex Gratis** tienen historiales separados y usan los límites de su cuenta. Codex Gratis requiere una instalación local compatible con ese modo.
 
+- **Consulta notificaciones y privacidad.** Activa las notificaciones de Windows desde el Estante para abrir la app de origen o descartar el aviso. Los puntos de la isla indican qué apps usan la cámara o el micrófono.
+- **Recupera lo que copiaste.** Activa el historial del portapapeles en el Estante para buscar textos e imágenes o fijarlos.
+- **Envía archivos al móvil.** Usa el botón QR de un archivo del Estante. En la misma red Wi-Fi, escanea el código y pulsa **Descargar**.
+
 ## Actualizaciones
 
 Rabi busca versiones nuevas cada diez minutos mientras está abierto. Cuando encuentra una, verás un punto verde junto a **Estante de trabajo** en el Centro de control. Abre el Estante y pulsa **Ver actualización** para llegar a **Configuración → Acerca de → Actualizaciones**. Rabi verifica la firma del paquete antes de instalarlo en la misma carpeta, con tus ajustes.

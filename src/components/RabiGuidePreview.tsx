@@ -1,11 +1,11 @@
 import { useEffect, useState, type CSSProperties } from "react";
-import { Archive, ArrowRight, Bluetooth, Bookmark, CalendarDays, CalendarPlus, Check, Inbox, MapPin, MessageCircle, PanelsTopLeft, Sun, Volume2, VolumeX, Wifi } from "lucide-react";
+import { Archive, ArrowRight, Bell, Bluetooth, Bookmark, CalendarDays, CalendarPlus, Camera, Check, ClipboardList, Inbox, MapPin, MessageCircle, Mic, PanelsTopLeft, Pin, QrCode, Sun, Volume2, VolumeX, Wifi } from "lucide-react";
 import { t, tCount, useTranslation } from "../i18n";
 import { ChatActivitySignal, type ChatActivity } from "./ChatActivity";
 import { RabiLevel } from "./RabiLevel";
 import "./RabiGuidePreview.css";
 
-export const guidePreviews = ["controls", "chat", "shelf", "moments", "actions", "mixer", "calendar", "appearance", "cleanup"] as const;
+export const guidePreviews = ["controls", "chat", "shelf", "moments", "actions", "mixer", "calendar", "appearance", "cleanup", "privacy", "notifications", "clipboard", "qr"] as const;
 export type GuidePreviewKind = (typeof guidePreviews)[number];
 const GUIDE_IMAGE_FORMAT = "application/x-rabi-guide-image";
 
@@ -26,12 +26,29 @@ export function RabiGuidePreview({ kind }: { kind: GuidePreviewKind }) {
 	const [sampleHue, setSampleHue] = useState(263);
 	const [cleanStep, setCleanStep] = useState<"idle" | "working" | "done">("idle");
 	const [chatSignal, setChatSignal] = useState<ChatActivity>("thinking");
+	const [samplePinned, setSamplePinned] = useState(false);
 
 	useEffect(() => {
 		if (cleanStep !== "working") return;
 		const timer = window.setTimeout(() => setCleanStep("done"), 900);
 		return () => clearTimeout(timer);
 	}, [cleanStep]);
+	if (kind === "privacy") return <div className="rabi-guide-demo rabi-guide-utility">
+		<span><i style={{ background: "#51e38a" }} /><Camera size={16} />{t("islandPrivacy.camera", { apps: "Rabi" })}</span>
+		<span><i style={{ background: "#ffad59" }} /><Mic size={16} />{t("islandPrivacy.microphone", { apps: "Rabi" })}</span>
+	</div>;
+	if (kind === "notifications") return <div className="rabi-guide-demo rabi-guide-utility">
+		<span><Bell size={18} />{t("islandNotifications.title")}</span>
+		<span className="rabi-guide-utility-actions"><b>{t("islandNotifications.openApp")}</b><b>{t("islandNotifications.dismiss")}</b></span>
+	</div>;
+	if (kind === "clipboard") return <div className="rabi-guide-demo rabi-guide-utility">
+		<span><ClipboardList size={18} />{t("clipboardHistory.search")}</span>
+		<span>{t("clipboardHistory.image")}<button type="button" aria-label={t(samplePinned ? "clipboardHistory.unpin" : "clipboardHistory.pin")}
+			aria-pressed={samplePinned} onClick={() => setSamplePinned(!samplePinned)}><Pin size={15} /></button></span>
+	</div>;
+	if (kind === "qr") return <div className="rabi-guide-demo rabi-guide-utility rabi-guide-qr">
+		<QrCode size={54} aria-hidden="true" /><span>{t("phoneShare.expiry")}</span>
+	</div>;
 
 	if (kind === "mixer") return (
 		<div className="rabi-guide-demo rabi-guide-controls rabi-guide-mixer">

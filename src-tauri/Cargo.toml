@@ -1,6 +1,6 @@
 [package]
 name = "rabi"
-version = "3.10.10"
+version = "3.10.13"
 description = ""
 authors = ["sehaz"]
 edition = "2021"
@@ -63,6 +63,9 @@ windows = { version = "0.62", features = [
 	"Win32_Security",
 	"Win32_Security_Cryptography",
 	"Win32_System_Registry",
+	"Win32_System_DataExchange",
+	"UI_Notifications_Management",
+	"ApplicationModel",
 	"Win32_Devices_FunctionDiscovery",
 	"Win32_Devices_Display",
 	"Devices_Radios",

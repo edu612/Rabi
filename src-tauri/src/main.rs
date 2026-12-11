@@ -9,6 +9,7 @@ mod buds;
 mod chat_pdf;
 mod chat_usage;
 mod chatgpt;
+mod clipboard_history;
 mod commands;
 mod diagnostics;
 mod downloads;
@@ -16,6 +17,7 @@ mod free_chat;
 mod google_calendar;
 mod google_calendar_account;
 mod i18n;
+mod island_privacy;
 mod jack;
 mod media;
 mod onboarding;
@@ -24,6 +26,7 @@ mod settings_window;
 mod shelf;
 mod shelf_image;
 mod shelf_preview;
+mod shelf_share;
 mod state;
 mod temp_cleanup;
 mod tray;
@@ -33,6 +36,7 @@ mod usb;
 mod utils;
 mod wifi;
 mod window_region;
+mod windows_alerts;
 mod workspace_bridge;
 
 use std::sync::atomic::Ordering;
@@ -176,6 +180,15 @@ fn main() {
             shelf_open,
             shelf_image::shelf_image_preview,
             shelf_image::shelf_export_image,
+            clipboard_history::clipboard_history_read,
+            clipboard_history::clipboard_history_use_image,
+            clipboard_history::clipboard_history_prune,
+            island_privacy::island_privacy_snapshot,
+            windows_alerts::island_notifications_request,
+            windows_alerts::island_notifications_list,
+            windows_alerts::island_notification_action,
+            shelf_share::shelf_share_start,
+            shelf_share::shelf_share_stop,
             downloads::recent_downloads,
             workspace_bridge::shelf_capture_image,
             workspace_bridge::workspace_windows,
