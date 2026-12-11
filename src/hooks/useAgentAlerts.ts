@@ -7,7 +7,8 @@ import {
 	EMPTY_ALERTS,
 	shouldHoldSoleUnread,
 	unreadSessions,
-	type AgentAlert
+	type AgentAlert,
+	type QueuedAlert
 } from "../agentAlerts";
 import { useSettingsSync } from "./useSettingsSync";
 
@@ -86,10 +87,20 @@ export function useAgentAlerts(mainWindow: boolean, blocked: boolean, hold = fal
 		);
 		return () => clearTimeout(timer);
 	}, [state.active, liveSessionCount, blocked, hold]);
+	const active = blocked ? null : state.active;
+	const [expiredReveal, setExpiredReveal] = useState<QueuedAlert | null>(null);
+	useEffect(() => {
+		if (!active || hold) return;
+		// A missing completion hook must not take over the island indefinitely.
+		const duration = active.kind === "working" ? 20_000 : active.kind === "attention" ? 8_000 : 4_000;
+		const timer = window.setTimeout(() => setExpiredReveal(active), duration);
+		return () => window.clearTimeout(timer);
+	}, [active, hold]);
 	const sessions = agentSessions(state.entries);
 	const unread = unreadSessions(state.entries);
 	return {
-		active: blocked ? null : state.active,
+		active,
+		revealsIsland: active !== null && (hold || active !== expiredReveal),
 		sessions,
 		unread,
 		dismiss: () => {

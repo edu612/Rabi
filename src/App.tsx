@@ -742,12 +742,6 @@ function App() {
 			!agentAlert || entry.agent !== agentAlert.agent || entry.session !== agentAlert.session
 	);
 	const [agentActivityFitWidth, setAgentActivityFitWidth] = useState(264);
-	const [agentAlertOnScreen, setAgentAlertOnScreen] = useState(false);
-	const agentAlertRef = useRef(agentAlert);
-	agentAlertRef.current = agentAlert;
-	useLayoutEffect(() => {
-		if (agentAlert) setAgentAlertOnScreen(true);
-	}, [agentAlert]);
 	useEffect(() => {
 		// The expanded activity belongs to the live pill; leaving it for a panel,
 		// or losing the active session, collapses it.
@@ -816,8 +810,7 @@ function App() {
 	const isHidden =
 		!onboardingReveal &&
 		!startupAnimating &&
-		!agentAlert &&
-		!agentAlertOnScreen &&
+		!agentAlerts.revealsIsland &&
 		!deviceAlertOnScreen &&
 		!reminders.due &&
 		!googleNotice &&
@@ -3009,7 +3002,7 @@ function App() {
 
 	// Calculate width dynamically based on enabled features
 	const getDynamicWidth = () => {
-		if (agentAlert || (agentAlertOnScreen && !isOpen && !deviceAlertOnScreen)) {
+		if (agentAlert) {
 			const width = agentActivityFitWidth + 24;
 			return agentSessionsExpanded && agentSessionCount > 0
 				? Math.max(width, AGENT_SESSIONS_MIN_WIDTH)
@@ -3047,7 +3040,7 @@ function App() {
 		if (!isExpanded || !isVisible || isHidden) {
 			return isImpacted ? 28.9 : 44.2;
 		}
-		if (agentAlert || (agentAlertOnScreen && !isOpen && !deviceAlertOnScreen)) {
+		if (agentAlert) {
 			return agentSessionsExpanded && agentSessionCount > 0 ? agentSessionsHeight : 36;
 		}
 		// Announcement card: body is line-clamped, so a fixed size fits both cases.
@@ -3335,7 +3328,7 @@ function App() {
 												className="main-row"
 												// Compact activities yield the entire normal row as soon as a panel opens.
 												style={
-													(!isOpen && (agentAlert || agentAlertOnScreen)) ||
+													(!isOpen && agentAlert) ||
 													bloomMode === "device" ||
 													deviceAlertOnScreen
 														? { visibility: "hidden" }
@@ -3343,7 +3336,7 @@ function App() {
 												}
 											>
 												<AnimatePresence mode="wait">
-													{!agentAlert && !agentAlertOnScreen && (showPowerPulse || showLowBatteryPulse || showUpdatePulse) &&
+													{!agentAlert && (showPowerPulse || showLowBatteryPulse || showUpdatePulse) &&
 													!isHovered ? (
 														showUpdatePulse ? (
 															<motion.div
@@ -3654,7 +3647,7 @@ function App() {
 									setBloomMode={setBloomMode} workspaceActionLabel={workspaceActionLabel} openWorkspace={openWorkspace}
 									updateDotVisible={updateDotVisible} boost={boost} openSettingsWindow={openSettingsWindow} />
 
-								<AnimatePresence onExitComplete={() => setAgentAlertOnScreen(agentAlertRef.current !== null)}>
+								<AnimatePresence>
 									{agentAlert && (
 										<AgentAlert
 											key="agent-live-activity"

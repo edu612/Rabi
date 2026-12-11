@@ -31,8 +31,9 @@ impl CodexTurns {
         if alert.agent != "codex" {
             return true;
         }
+        let terminal = matches!(alert.kind.as_str(), "ready" | "error" | "stopped");
         let Some(turn_id) = alert.turn.as_ref() else {
-            if alert.kind != "working" {
+            if terminal {
                 self.sessions.remove(&alert.session);
             }
             return true;
@@ -67,10 +68,10 @@ impl CodexTurns {
         if turn.finished {
             return alert.kind == "stopped" || alert.kind == "resolved";
         }
-        if alert.kind != "working" {
+        if terminal {
             turn.finished = true;
             turn.watch = None;
-        } else if turn.watch.is_none() {
+        } else if alert.kind == "working" && turn.watch.is_none() {
             if let Some(path) = sessions
                 .zip(alert.transcript.as_deref())
                 .and_then(|(root, path)| permitted_transcript(root, path, &alert.session))
@@ -220,6 +221,17 @@ mod tests {
         assert!(!turns.accept(&alert(&path, "active", "working"), Some(&root)));
         assert!(turns.accept(&alert(&path, "next", "working"), Some(&root)));
         assert!(turns.take_completions().is_empty());
+    }
+
+    #[test]
+    fn a_permission_notice_keeps_the_turn_open_for_completion() {
+        let path = Path::new("unused.jsonl");
+        let mut turns = CodexTurns::default();
+        assert!(turns.accept(&alert(path, "active", "working"), None));
+        assert!(turns.accept(&alert(path, "active", "attention"), None));
+        assert!(turns.accept(&alert(path, "active", "working"), None));
+        assert!(turns.accept(&alert(path, "active", "ready"), None));
+        assert!(!turns.accept(&alert(path, "active", "working"), None));
     }
 
     #[test]
