@@ -90,6 +90,8 @@ Edit `settings.json` with any text editor while Rabi is running. Changes are app
 
 `bloom-notch-floating` (`"true"` / `"false"`, default `"false"`) places the island below the top edge and rounds all four corners. A floating island stays above windows in Fixed mode without reserving desktop space. Smart and Peek keep their usual reveal behavior.
 
+`bloom-privacy-keep-visible` (`"true"` / `"false"`, default `"false"`) keeps the island visible in Smart and Peek while a running app uses the camera or microphone. Change it in **Notch**.
+
 | Key                      | Type                                             | Default     | Description                                                                                                                                                 |
 | ------------------------ | ------------------------------------------------ | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `bloom-theme-mode`       | `"dark"` / `"light"` / `"custom"` / `"adaptive"` | `"dark"`    | Theme mode. **dark** = dark translucent. **light** = light translucent. **custom** = user-picked color. **adaptive** = follows Windows system accent color. |

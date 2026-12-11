@@ -13,6 +13,8 @@ This page is generated from the [current English catalog](../src/i18n/locales/en
 
 | Reference key | English text |
 | --- | --- |
+| `islandPrivacy.keepVisible` | Keep the island visible during camera or microphone use |
+| `islandPrivacy.keepVisibleHint` | Keeps the island on screen in Smart and Peek while an app uses the camera or microphone. |
 | `islandPrivacy.title` | Camera and microphone |
 | `islandPrivacy.idle` | Windows reports no active camera or microphone. |
 | `islandPrivacy.camera` | Camera in use by {{apps}} |

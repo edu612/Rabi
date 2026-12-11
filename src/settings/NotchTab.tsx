@@ -1,6 +1,7 @@
 import { t, useTranslation } from "../i18n";
 import {
 	PanelTop,
+	Camera,
 	Calendar,
 	CalendarDays,
 	MessageCircle,
@@ -34,6 +35,8 @@ const PANEL_CHOICES: readonly { panel: NotchPanelChoice; labelKey: string }[] = 
 
 interface NotchTabProps {
 	notchMode: string;
+	keepVisibleDuringCapture: boolean;
+	toggleKeepVisibleDuringCapture: () => void;
 	setNotchModeValue: (mode: string) => void;
 	notchEdgeDelay: number;
 	handleNotchEdgeDelayChange: (val: number) => void;
@@ -90,6 +93,8 @@ interface NotchTabProps {
 
 export function NotchTab({
 	notchMode,
+	keepVisibleDuringCapture,
+	toggleKeepVisibleDuringCapture,
 	setNotchModeValue,
 	notchEdgeDelay,
 	handleNotchEdgeDelayChange,
@@ -168,6 +173,15 @@ export function NotchTab({
 							{ id: "smart", name: t("common.behavior.smart") },
 							{ id: "peek", name: t("common.behavior.peek") }
 						]} />
+				</SettingRow>
+
+				<SettingRow icon={Camera} label={t("islandPrivacy.keepVisible")} desc={t("islandPrivacy.keepVisibleHint")}
+					divider={notchMode !== "fixed"}>
+					<label className="toggle-switch">
+						<input type="checkbox" role="switch" checked={keepVisibleDuringCapture}
+							aria-label={t("islandPrivacy.keepVisible")} onChange={toggleKeepVisibleDuringCapture} />
+						<span className="slider" />
+					</label>
 				</SettingRow>
 
 				{notchMode !== "fixed" && (

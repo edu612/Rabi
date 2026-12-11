@@ -97,6 +97,7 @@ export function useSettings() {
 		() => localStorage.getItem("bloom-edge-shine-enabled") !== "false"
 	);
 	const [notchFloating, setNotchFloating] = useState(() => localStorage.getItem("bloom-notch-floating") === "true");
+	const [keepVisibleDuringCapture, setKeepVisibleDuringCapture] = useState(() => localStorage.getItem("bloom-privacy-keep-visible") === "true");
 	const [showUpdateIndicator, setShowUpdateIndicator] = useState(
 		() => localStorage.getItem("bloom-show-update-indicator") !== "false"
 	);
@@ -202,6 +203,7 @@ export function useSettings() {
 			apply(getVal("bloom-corners-enabled"), setCornersEnabled, readBool);
 			setEdgeShineEnabled(getVal("bloom-edge-shine-enabled") !== "false");
 			setNotchFloating(getVal("bloom-notch-floating") === "true");
+			setKeepVisibleDuringCapture(getVal("bloom-privacy-keep-visible") === "true");
 			apply(getVal("bloom-time-format-24h"), setTimeFormat24h, readBool);
 			apply(getVal("bloom-show-update-indicator"), setShowUpdateIndicator, readBool);
 			apply(getVal("bloom-auto-update"), setAutoUpdate, readBool);
@@ -358,6 +360,7 @@ export function useSettings() {
 		"bloom-corners-enabled": setCornersEnabled,
 		"bloom-edge-shine-enabled": setEdgeShineEnabled,
 		"bloom-notch-floating": { set: setNotchFloating, defaultValue: false },
+		"bloom-privacy-keep-visible": { set: setKeepVisibleDuringCapture, defaultValue: false },
 		"bloom-show-update-indicator": setShowUpdateIndicator,
 		"bloom-time-format-24h": setTimeFormat24h,
 		"bloom-low-battery-threshold": setLowBatteryThreshold,
@@ -635,6 +638,11 @@ export function useSettings() {
 		setNotchFloating(floating);
 		void saveSetting("bloom-notch-floating", String(floating));
 	};
+	const toggleKeepVisibleDuringCapture = () => {
+		const next = !keepVisibleDuringCapture;
+		setKeepVisibleDuringCapture(next);
+		void saveSetting("bloom-privacy-keep-visible", String(next));
+	};
 	const toggleCorners = () => {
 		const next = !cornersEnabled;
 		setCornersEnabled(next);
@@ -895,6 +903,8 @@ export function useSettings() {
 		toggleCorners,
 		edgeShineEnabled,
 		notchFloating,
+		keepVisibleDuringCapture,
+		toggleKeepVisibleDuringCapture,
 		changeNotchShape,
 		toggleEdgeShine,
 

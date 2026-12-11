@@ -1,9 +1,17 @@
 use serde::Serialize;
+use std::collections::{HashMap, HashSet};
 use windows::core::{PCWSTR, PWSTR};
-use windows::Win32::Foundation::{ERROR_NO_MORE_ITEMS, ERROR_SUCCESS};
+use windows::Win32::Foundation::{
+    CloseHandle, ERROR_NO_MORE_ITEMS, ERROR_SUCCESS, FILETIME, HANDLE,
+};
+use windows::Win32::Storage::Packaging::Appx::GetPackageFamilyName;
 use windows::Win32::System::Registry::{
     RegCloseKey, RegEnumKeyExW, RegGetValueW, RegOpenKeyExW, HKEY, HKEY_CURRENT_USER, KEY_READ,
     RRF_RT_REG_QWORD,
+};
+use windows::Win32::System::Threading::{
+    GetProcessTimes, OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32,
+    PROCESS_QUERY_LIMITED_INFORMATION,
 };
 
 struct Key(HKEY);
@@ -66,31 +74,147 @@ fn time(key: &Key, value: PCWSTR) -> Option<u64> {
     (status == ERROR_SUCCESS && size == 8).then_some(ticks)
 }
 
-fn device_users(root: &Key, device: &str) -> Vec<String> {
+struct DeviceUse {
+    id: String,
+    desktop: bool,
+    started: u64,
+}
+
+fn device_uses(root: &Key, device: &str) -> Vec<DeviceUse> {
     let Some(device) = open(root.0, device) else {
         return Vec::new();
     };
-    let mut apps = Vec::new();
-    for (key, desktop) in [(&device, false)].into_iter().chain(
-        open(device.0, "NonPackaged")
-            .as_ref()
-            .map(|key| (key, true)),
-    ) {
+    let desktop_key = open(device.0, "NonPackaged");
+    let mut uses = Vec::new();
+    for (key, desktop) in [(&device, false)]
+        .into_iter()
+        .chain(desktop_key.as_ref().map(|key| (key, true)))
+    {
         for id in children(key) {
             let Some(app) = open(key.0, &id) else {
                 continue;
             };
-            if time(&app, windows::core::w!("LastUsedTimeStop")) == Some(0)
-                && time(&app, windows::core::w!("LastUsedTimeStart"))
-                    .is_some_and(|start| start != 0)
+            if time(&app, windows::core::w!("LastUsedTimeStop")) != Some(0) {
+                continue;
+            }
+            if let Some(started) =
+                time(&app, windows::core::w!("LastUsedTimeStart")).filter(|&value| value != 0)
             {
-                apps.push(app_label(&id, desktop));
+                uses.push(DeviceUse {
+                    id,
+                    desktop,
+                    started,
+                });
             }
         }
     }
-    apps.sort_unstable();
-    apps.dedup();
+    uses
+}
+
+#[derive(Default)]
+struct RunningApps {
+    desktop: HashMap<String, u64>,
+    packaged: HashMap<String, u64>,
+}
+
+impl RunningApps {
+    fn users(&self, uses: Vec<DeviceUse>) -> Vec<String> {
+        let mut apps = Vec::new();
+        for usage in uses {
+            let running = if usage.desktop {
+                &self.desktop
+            } else {
+                &self.packaged
+            };
+            // ConsentStore can leave LastUsedTimeStop at zero after a process exits.
+            // A new instance of the same app cannot own an older access.
+            if running
+                .get(&usage.id.to_lowercase())
+                .is_some_and(|&created| created <= usage.started)
+            {
+                apps.push(app_label(&usage.id, usage.desktop));
+            }
+        }
+        apps.sort_unstable();
+        apps.dedup();
+        apps
+    }
+}
+
+fn keep_earliest(apps: &mut HashMap<String, u64>, id: String, created: u64) {
+    let entry = apps.entry(id).or_insert(created);
+    *entry = (*entry).min(created);
+}
+
+fn running_apps<'a>(uses: impl Iterator<Item = &'a DeviceUse> + Clone) -> RunningApps {
+    let desktop_names: HashSet<String> = uses
+        .clone()
+        .filter(|usage| usage.desktop)
+        .map(|usage| app_label(&usage.id, true).to_lowercase())
+        .collect();
+    let has_packaged = uses.filter(|usage| !usage.desktop).count() > 0;
+    if desktop_names.is_empty() && !has_packaged {
+        return RunningApps::default();
+    }
+    let mut apps = RunningApps::default();
+    for (pid, (_, name)) in crate::utils::process_table() {
+        let check_desktop = desktop_names.contains(&name.to_lowercase());
+        if !check_desktop && !has_packaged {
+            continue;
+        }
+        let Ok(process) = (unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) })
+        else {
+            continue;
+        };
+        record_process(process, check_desktop, has_packaged, &mut apps);
+        let _ = unsafe { CloseHandle(process) };
+    }
     apps
+}
+
+fn record_process(process: HANDLE, desktop: bool, packaged: bool, apps: &mut RunningApps) {
+    let mut created = FILETIME::default();
+    let mut exited = FILETIME::default();
+    let mut kernel = FILETIME::default();
+    let mut user = FILETIME::default();
+    if unsafe { GetProcessTimes(process, &mut created, &mut exited, &mut kernel, &mut user) }
+        .is_err()
+        || exited != FILETIME::default()
+    {
+        return;
+    }
+    let created = ((created.dwHighDateTime as u64) << 32) | created.dwLowDateTime as u64;
+    if desktop {
+        let mut name = [0u16; 1024];
+        let mut size = name.len() as u32;
+        if unsafe {
+            QueryFullProcessImageNameW(
+                process,
+                PROCESS_NAME_WIN32,
+                PWSTR(name.as_mut_ptr()),
+                &mut size,
+            )
+        }
+        .is_ok()
+        {
+            let path = String::from_utf16_lossy(&name[..size as usize]);
+            keep_earliest(
+                &mut apps.desktop,
+                path.replace('\\', "#").to_lowercase(),
+                created,
+            );
+        }
+    }
+    if packaged {
+        let mut name = [0u16; 128];
+        let mut size = name.len() as u32;
+        if unsafe { GetPackageFamilyName(process, &mut size, Some(PWSTR(name.as_mut_ptr()))) }
+            == ERROR_SUCCESS
+        {
+            let package = String::from_utf16_lossy(&name[..size.saturating_sub(1) as usize]);
+            keep_earliest(&mut apps.packaged, package.to_lowercase(), created);
+        }
+    }
 }
 
 fn app_label(id: &str, desktop: bool) -> String {
@@ -115,11 +239,63 @@ pub async fn island_privacy_snapshot() -> PrivacySnapshot {
         ) else {
             return PrivacySnapshot::default();
         };
+        let camera = device_uses(&root, "webcam");
+        let microphone = device_uses(&root, "microphone");
+        let running = running_apps(camera.iter().chain(&microphone));
         PrivacySnapshot {
-            camera: device_users(&root, "webcam"),
-            microphone: device_users(&root, "microphone"),
+            camera: running.users(camera),
+            microphone: running.users(microphone),
         }
     })
     .await
     .unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn stale_consent_does_not_match_a_closed_or_restarted_app() {
+        let running = RunningApps {
+            desktop: HashMap::from([
+                ("c:#apps#discord.exe".into(), 200),
+                ("c:#something#chrome.exe".into(), 20),
+            ]),
+            packaged: HashMap::from([("camera_pkg".into(), 100)]),
+        };
+        let uses = vec![
+            DeviceUse {
+                id: "C:#Apps#Discord.exe".into(),
+                desktop: true,
+                started: 20,
+            },
+            DeviceUse {
+                id: "C:#Other#chrome.exe".into(),
+                desktop: true,
+                started: 40,
+            },
+            DeviceUse {
+                id: "C:#Apps#Teams.exe".into(),
+                desktop: true,
+                started: 40,
+            },
+            DeviceUse {
+                id: "C:#Something#chrome.exe".into(),
+                desktop: true,
+                started: 40,
+            },
+            DeviceUse {
+                id: "Camera_pkg".into(),
+                desktop: false,
+                started: 120,
+            },
+            DeviceUse {
+                id: "OldCamera_pkg".into(),
+                desktop: false,
+                started: 120,
+            },
+        ];
+        assert_eq!(running.users(uses), vec!["Camera", "chrome.exe"]);
+    }
 }

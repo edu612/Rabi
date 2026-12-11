@@ -1,5 +1,7 @@
 {
 	"islandPrivacy": {
+		"keepVisible": "Mantener la isla visible con la cámara o el micrófono",
+		"keepVisibleHint": "En Inteligente o Asomar, la isla sigue visible mientras una app usa la cámara o el micrófono.",
 		"title": "Cámara y micrófono",
 		"idle": "Windows no detecta ninguna cámara ni micrófono en uso.",
 		"camera": "Cámara en uso por {{apps}}",

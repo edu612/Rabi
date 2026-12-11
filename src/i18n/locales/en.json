@@ -1,5 +1,7 @@
 {
 	"islandPrivacy": {
+		"keepVisible": "Keep the island visible during camera or microphone use",
+		"keepVisibleHint": "Keeps the island on screen in Smart and Peek while an app uses the camera or microphone.",
 		"title": "Camera and microphone",
 		"idle": "Windows reports no active camera or microphone.",
 		"camera": "Camera in use by {{apps}}",

@@ -309,6 +309,8 @@ function SettingsApp() {
 					{activeTab === "notch" && (
 						<NotchTab
 							notchMode={settings.notchMode}
+							keepVisibleDuringCapture={settings.keepVisibleDuringCapture}
+							toggleKeepVisibleDuringCapture={settings.toggleKeepVisibleDuringCapture}
 							setNotchModeValue={settings.setNotchModeValue}
 							notchEdgeDelay={settings.notchEdgeDelay}
 							handleNotchEdgeDelayChange={settings.handleNotchEdgeDelayChange}

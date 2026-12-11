@@ -491,6 +491,7 @@ function App() {
 		() => localStorage.getItem(chatPanelSetting) !== "false"
 	);
 	const [notchFloating, setNotchFloating] = useState(() => localStorage.getItem("bloom-notch-floating") === "true");
+	const [keepVisibleDuringCapture, setKeepVisibleDuringCapture] = useState(() => localStorage.getItem("bloom-privacy-keep-visible") === "true");
 	const islandInset = notchFloating ? FLOATING_NOTCH_INSET : 0;
 	const [settingsGoogleCalendarEnabled, setSettingsGoogleCalendarEnabled] = useState(
 		() => localStorage.getItem(googleCalendarPanelSetting) !== "false"
@@ -815,8 +816,7 @@ function App() {
 		!reminders.due &&
 		!googleNotice &&
 		!downloads.notice &&
-		!privacy.camera.length &&
-		!privacy.microphone.length &&
+		!(keepVisibleDuringCapture && (privacy.camera.length > 0 || privacy.microphone.length > 0)) &&
 		!(settingsChatPanelEnabled && chatActivity) &&
 		((notchMode === "smart" && isOverlapped && interactionState === "none") ||
 			(notchMode === "peek" && interactionState === "none" && !eventPeek));
@@ -1111,6 +1111,7 @@ function App() {
 				setSettingsCornersEnabled(getVal("bloom-corners-enabled", "false") === "true");
 				setEdgeShineEnabled(getVal("bloom-edge-shine-enabled", "true") !== "false");
 				setNotchFloating(getVal("bloom-notch-floating") === "true");
+				setKeepVisibleDuringCapture(getVal("bloom-privacy-keep-visible") === "true");
 				setTimeFormat24h(getVal("bloom-time-format-24h") === "true");
 
 				const thresholdStr = getVal("bloom-low-battery-threshold", "20");
@@ -1235,6 +1236,7 @@ function App() {
 			"bloom-corners-enabled": setSettingsCornersEnabled,
 			"bloom-edge-shine-enabled": setEdgeShineEnabled,
 			"bloom-notch-floating": { set: setNotchFloating, defaultValue: false },
+			"bloom-privacy-keep-visible": { set: setKeepVisibleDuringCapture, defaultValue: false },
 			"bloom-scale": setScale,
 			"bloom-low-battery-threshold": setLowBatteryThreshold,
 			"bloom-notch-mode": setNotchMode,
