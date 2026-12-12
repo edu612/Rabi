@@ -150,3 +150,7 @@
 .rabi-guide-utility button[aria-pressed="true"] { color: #b5a3ff; background: #b5a3ff22; }
 .rabi-guide-utility-actions b { font-weight: 500; padding: 3px 7px; border-radius: 6px; background: color-mix(in srgb, currentColor 8%, transparent); }
 .rabi-guide-qr { justify-items: center; }
+
+.rabi-guide-documents { display: grid; gap: 8px; }
+.rabi-guide-doc-save { display: flex; justify-self: end; align-items: center; gap: 6px; }
+.rabi-guide-qr progress { width: 70px; height: 5px; accent-color: #ae97ff; }

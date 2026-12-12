@@ -1,9 +1,10 @@
 import { useRef, useState, type MouseEvent, type PointerEvent, type ReactNode, type RefObject, type WheelEvent } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { invoke } from "@tauri-apps/api/core";
-import { QrCode, ScanText, Type, X } from "lucide-react";
+import { ChevronRight, Files, QrCode, ScanText, Type, X } from "lucide-react";
 import { t, useTranslation } from "../i18n";
 import type { useIslandDownloads } from "../hooks/useIslandDownloads";
+import { DocumentTools } from "./DocumentTools";
 import { IslandDownloads } from "./IslandDownloads";
 import { PrivacyPanel, WindowsNoticesPanel, type PrivacySnapshot, type useWindowsNotices } from "./IslandServices";
 import { isShelfImage, ShelfImageTools } from "./ShelfImageTools";
@@ -13,7 +14,7 @@ import { WorkspaceShelfTools } from "./WorkspaceShelfTools";
 
 export type ShelfView =
 	| { kind: "image" | "share"; path: string; name: string }
-	| { kind: "downloads" | "clipboard" | "notifications" | "privacy" }
+	| { kind: "downloads" | "clipboard" | "notifications" | "privacy" | "documents" }
 	| null;
 export type ShelfTool = "actions" | "moments" | "reminder" | null;
 export type ShelfPreview = { thumb: string | null; text: string | null; folder: boolean };
@@ -35,6 +36,7 @@ interface ShelfPanelProps {
 	onOpen: (item: ShelfItem) => void;
 	onRemove: (id: string) => void;
 	onAdd: (path: string) => void;
+	onSaved: (path: string, detail?: string) => void;
 	onReplace: (path: string) => void;
 	onAddText: (text: string) => void;
 	onDrag: (paths: string[], icon?: string) => void;
@@ -59,7 +61,7 @@ function containsPoint(element: HTMLElement | null, event: PointerEvent) {
 
 export function ShelfPanel({
 	view, setView, tools, setTools, items, previews, newIds, gripFallback,
-	gridRef, overflowing, measureOverflow, onWheel, onBack, onOpen, onRemove, onAdd, onReplace, onAddText, onDrag,
+	gridRef, overflowing, measureOverflow, onWheel, onBack, onOpen, onRemove, onAdd, onSaved, onReplace, onAddText, onDrag,
 	onPin, onChat, onReminder, room, notice, update, downloads, clipboard, notifications, privacy, onDownloads
 }: ShelfPanelProps & { gripFallback: string | null }) {
 	useTranslation();
@@ -135,11 +137,12 @@ export function ShelfPanel({
 		transition={{ type: "spring", stiffness: 400, damping: 30 }}>
 		{notice && <div className="shelf-notice">{notice}</div>}
 		{view?.kind === "image" ? <ShelfImageTools key={view.path} path={view.path} name={view.name} onBack={back}
-			onAdd={onAdd} onReplace={onReplace} onSend={onChat} onPinChange={onPin} />
+			onSaved={onSaved} onReplace={onReplace} onSend={onChat} onPinChange={onPin} />
 		: view?.kind === "share" ? <PhoneSharePanel key={view.path} path={view.path} name={view.name} onBack={back} onPin={onPin} />
 		: view?.kind === "clipboard" ? <ClipboardHistoryPanel state={clipboard} onBack={back} addFile={onAdd} addText={onAddText} onPin={onPin} />
 		: view?.kind === "notifications" ? <WindowsNoticesPanel state={notifications} onBack={back} />
 		: view?.kind === "privacy" ? <PrivacyPanel snapshot={privacy} onBack={back} />
+		: view?.kind === "documents" ? <DocumentTools items={items} onBack={back} onPin={onPin} onSaved={onSaved} />
 		: view?.kind === "downloads" ? <IslandDownloads state={downloads} onBack={back}
 			onAdd={(path) => { onAdd(path); back(); }} onPinChange={onPin} />
 		: <>
@@ -154,6 +157,9 @@ export function ShelfPanel({
 				onClipboard={() => setView({ kind: "clipboard" })} onNotifications={() => setView({ kind: "notifications" })}
 				notificationCount={notifications.items.length}
 				scheduleReminder={onReminder} expanded={tools} setExpanded={setTools} room={room} onPinChange={onPin} />
+			{!tools && <button type="button" className="rabi-document-entry" onClick={() => setView({ kind: "documents" })}>
+				<i><Files size={15} aria-hidden="true" /></i><strong>{t("documentTools.title")}</strong><ChevronRight size={14} aria-hidden="true" />
+			</button>}
 			{!items.length ? <div className="shelf-empty"><span>{t("ui.app.dropFilesOrSelectedTextHere")}</span></div>
 			: <div className={"shelf-items-grid" + (overflowing ? " overflowing" : "")} ref={gridRef}>
 				<AnimatePresence mode="popLayout" onExitComplete={measureOverflow}>

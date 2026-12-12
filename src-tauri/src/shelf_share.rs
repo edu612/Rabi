@@ -1,7 +1,7 @@
 use serde::Serialize;
 use std::{
     fs::File,
-    io::{self, Read, Seek, Write},
+    io::{self, Read, Seek, SeekFrom, Write},
     net::{Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream, UdpSocket},
     path::Path,
     sync::{
@@ -12,8 +12,9 @@ use std::{
 };
 use tauri::{AppHandle, Emitter, WebviewWindow};
 
-const LIFETIME: Duration = Duration::from_secs(120);
-const MAX_FILE: u64 = 512 * 1024 * 1024;
+const LIFETIME: Duration = Duration::from_secs(600);
+const RETRY_WINDOW: Duration = Duration::from_secs(900);
+const MAX_FILE: u64 = 2 * 1024 * 1024 * 1024;
 static SHARE: Mutex<Option<(String, Arc<AtomicBool>)>> = Mutex::new(None);
 
 #[derive(Serialize)]
@@ -21,12 +22,15 @@ pub struct Offer {
     id: String,
     url: String,
     expires_in: u64,
+    bytes: u64,
 }
 
 #[derive(Clone, Serialize)]
 struct Status {
     id: String,
     status: &'static str,
+    sent: u64,
+    total: u64,
 }
 
 fn local_address() -> Option<Ipv4Addr> {
@@ -41,7 +45,7 @@ fn local_address() -> Option<Ipv4Addr> {
 
 enum Request {
     Page { head: bool },
-    File { head: bool },
+    File { head: bool, range: Option<String> },
 }
 
 fn read_request(stream: &mut TcpStream, token: &str) -> Option<Request> {
@@ -71,9 +75,19 @@ fn read_request(stream: &mut TcpStream, token: &str) -> Option<Request> {
             if !matches!(parts.next()?, "HTTP/1.0" | "HTTP/1.1") || parts.next().is_some() {
                 return None;
             }
+            let headers = std::str::from_utf8(&request).ok()?;
+            let range = headers
+                .lines()
+                .skip(1)
+                .take_while(|line| !line.is_empty())
+                .find_map(|line| {
+                    let (key, value) = line.split_once(':')?;
+                    key.eq_ignore_ascii_case("range")
+                        .then(|| value.trim().to_owned())
+                });
             return match path {
                 "" => Some(Request::Page { head }),
-                "/download" => Some(Request::File { head }),
+                "/download" => Some(Request::File { head, range }),
                 _ => None,
             };
         }
@@ -112,17 +126,55 @@ html{{color-scheme:dark;background:#100e17;color:#fff;font:16px system-ui}}body{
 
 fn write_headers(
     stream: &mut TcpStream,
+    status: &str,
     content_type: &str,
     size: u64,
     extra: &str,
 ) -> io::Result<()> {
-    write!(stream, "HTTP/1.1 200 OK\r\nContent-Type: {content_type}\r\nContent-Length: {size}\r\n{extra}Connection: close\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n\r\n")
+    write!(stream, "HTTP/1.1 {status}\r\nContent-Type: {content_type}\r\nContent-Length: {size}\r\n{extra}Connection: close\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n\r\n")
 }
 
-fn send_file(stream: &mut TcpStream, file: &mut File, size: u64) -> io::Result<()> {
-    file.rewind()?;
-    if io::copy(&mut file.take(size), stream)? != size {
-        return Err(io::ErrorKind::UnexpectedEof.into());
+fn byte_range(header: &str, size: u64) -> Option<(u64, u64)> {
+    let (start, end) = header.strip_prefix("bytes=")?.split_once('-')?;
+    if size == 0 {
+        return None;
+    }
+    if start.is_empty() {
+        let count = end.parse::<u64>().ok()?;
+        return (count > 0).then_some((size.saturating_sub(count), size));
+    }
+    let start = start.parse::<u64>().ok()?;
+    let end = if end.is_empty() {
+        size
+    } else {
+        end.parse::<u64>().ok()?.saturating_add(1).min(size)
+    };
+    (start < end).then_some((start, end))
+}
+
+fn send_file(
+    stream: &mut TcpStream,
+    file: &mut File,
+    from: u64,
+    end: u64,
+    mut progress: impl FnMut(u64),
+) -> io::Result<()> {
+    file.seek(SeekFrom::Start(from))?;
+    let mut bytes = [0u8; 64 * 1024];
+    let mut position = from;
+    while position < end {
+        let count = (end - position).min(bytes.len() as u64) as usize;
+        file.read_exact(&mut bytes[..count])?;
+        let mut cursor = 0;
+        while cursor < count {
+            let written = stream.write(&bytes[cursor..count])?;
+            if written == 0 {
+                return Err(io::ErrorKind::WriteZero.into());
+            }
+            cursor += written;
+            position += written as u64;
+            progress(position);
+        }
     }
     stream.shutdown(Shutdown::Write)
 }
@@ -134,12 +186,13 @@ fn serve(
     labels: (&str, &str),
     token: &str,
     revoked: &AtomicBool,
-    notify: impl Fn(&'static str),
+    notify: impl Fn(&'static str, u64),
 ) -> &'static str {
     let (name, download_label) = labels;
-    let deadline = Instant::now() + LIFETIME;
+    let mut deadline = Instant::now() + LIFETIME;
+    let mut completed = 0;
     let disposition = format!(
-        "Content-Disposition: attachment; filename*=UTF-8\x27\x27{}\r\nAccept-Ranges: none\r\n",
+        "Content-Disposition: attachment; filename*=UTF-8\x27\x27{}\r\nAccept-Ranges: bytes\r\nETag: \"{token}\"\r\n",
         encode_filename(name)
     );
     while !revoked.load(Ordering::Acquire) && Instant::now() < deadline {
@@ -161,6 +214,7 @@ fn serve(
                         let page = landing_page(token, name, download_label);
                         if write_headers(
                             &mut stream,
+                            "200 OK",
                             "text/html; charset=utf-8",
                             page.len() as u64,
                             "",
@@ -171,30 +225,68 @@ fn serve(
                             let _ = stream.write_all(page.as_bytes());
                         }
                     }
-                    Some(Request::File { head }) => {
+                    Some(Request::File { head, range }) => {
+                        let (response, from, end, headers) = match range {
+                            Some(range) => match byte_range(&range, size) {
+                                Some((from, end)) => (
+                                    "206 Partial Content",
+                                    from,
+                                    end,
+                                    format!(
+                                        "{disposition}Content-Range: bytes {from}-{}/{size}\r\n",
+                                        end - 1
+                                    ),
+                                ),
+                                None => {
+                                    let _ = write_headers(
+                                        &mut stream,
+                                        "416 Range Not Satisfiable",
+                                        "application/octet-stream",
+                                        0,
+                                        &format!("Content-Range: bytes */{size}\r\n"),
+                                    );
+                                    continue;
+                                }
+                            },
+                            None => ("200 OK", 0, size, disposition.clone()),
+                        };
                         if head {
                             let _ = write_headers(
                                 &mut stream,
+                                response,
                                 "application/octet-stream",
-                                size,
-                                &disposition,
+                                end - from,
+                                &headers,
                             );
                             continue;
                         }
-                        notify("transferring");
-                        // Revoking an offer stops new requests but lets an accepted download finish.
-                        if write_headers(
+                        notify("transferring", from);
+                        let mut last_update = Instant::now();
+                        let result = write_headers(
                             &mut stream,
+                            response,
                             "application/octet-stream",
-                            size,
-                            &disposition,
+                            end - from,
+                            &headers,
                         )
-                        .and_then(|()| send_file(&mut stream, &mut file, size))
-                        .is_ok()
-                        {
+                        .and_then(|()| {
+                            send_file(&mut stream, &mut file, from, end, |offset| {
+                                if from <= completed {
+                                    completed = completed.max(offset);
+                                }
+                                if last_update.elapsed() >= Duration::from_millis(240)
+                                    || offset == end
+                                {
+                                    notify("progress", offset);
+                                    last_update = Instant::now();
+                                }
+                            })
+                        });
+                        if result.is_ok() && completed >= size {
                             return "done";
                         }
-                        notify("retry");
+                        deadline = Instant::now() + RETRY_WINDOW;
+                        notify(if result.is_ok() { "waiting" } else { "retry" }, completed);
                     }
                     None => {}
                 }
@@ -233,8 +325,11 @@ pub async fn shelf_share_start(
             return Err("file");
         }
         let metadata = std::fs::symlink_metadata(path).map_err(|_| "file")?;
-        if !metadata.is_file() || metadata.len() > MAX_FILE {
+        if !metadata.is_file() {
             return Err("file");
+        }
+        if metadata.len() > MAX_FILE {
+            return Err("size");
         }
         let file = File::open(path).map_err(|_| "file")?;
         let local = local_address().ok_or("network")?;
@@ -254,18 +349,21 @@ pub async fn shelf_share_start(
             id: id.clone(),
             url: format!("http://{local}:{port}/{token}"),
             expires_in: LIFETIME.as_secs(),
+            bytes: metadata.len(),
         };
         let name = name.to_owned();
         let download_label: String = download_label.chars().take(80).collect();
         let size = metadata.len();
         std::thread::spawn(move || {
-            let notify = |status| {
+            let notify = |status, sent| {
                 let _ = app.emit_to(
                     "main",
                     "rabi-share-status",
                     Status {
                         id: id.clone(),
                         status,
+                        sent,
+                        total: size,
                     },
                 );
             };
@@ -283,7 +381,16 @@ pub async fn shelf_share_start(
                     *sharing = None;
                 }
             }
-            let _ = app.emit_to("main", "rabi-share-status", Status { id, status });
+            let _ = app.emit_to(
+                "main",
+                "rabi-share-status",
+                Status {
+                    id,
+                    status,
+                    sent: if status == "done" { size } else { 0 },
+                    total: size,
+                },
+            );
         });
         Ok(offer)
     })
@@ -336,8 +443,10 @@ mod tests {
                 ("Rabi QR & <test>.png", "Descargar"),
                 "test-token",
                 &cancel,
-                |status| {
-                    send.send(status).unwrap();
+                |status, _| {
+                    if status != "progress" {
+                        let _ = send.send(status);
+                    }
                 },
             )
         });
@@ -359,6 +468,21 @@ mod tests {
             .position(|bytes| bytes == b"\r\n\r\n")
             .unwrap();
         &response[separator + 4..]
+    }
+
+    #[test]
+    fn ranges_use_64_bit_offsets_and_reject_invalid_requests() {
+        assert_eq!(
+            byte_range("bytes=2147483647-", MAX_FILE),
+            Some((MAX_FILE - 1, MAX_FILE))
+        );
+        assert_eq!(
+            byte_range("bytes=-7", MAX_FILE),
+            Some((MAX_FILE - 7, MAX_FILE))
+        );
+        assert_eq!(byte_range("bytes=10-29", 15), Some((10, 15)));
+        assert_eq!(byte_range("bytes=15-", 15), None);
+        assert_eq!(byte_range("bytes=0-3,5-9", 15), None);
     }
 
     #[test]
@@ -430,11 +554,17 @@ mod tests {
             events.recv_timeout(Duration::from_secs(4)).unwrap(),
             "retry"
         );
+        let from = 768;
+        let mut stream = TcpStream::connect_timeout(&address, Duration::from_secs(2)).unwrap();
+        write!(
+            stream,
+            "GET /test-token/download HTTP/1.1\r\nRange: bytes={from}-\r\n\r\n"
+        )
+        .unwrap();
         let mut response = Vec::new();
-        request(address, "GET", "/test-token/download")
-            .read_to_end(&mut response)
-            .unwrap();
-        assert_eq!(response_body(&response), sample);
+        stream.read_to_end(&mut response).unwrap();
+        assert!(response.starts_with(b"HTTP/1.1 206 Partial Content"));
+        assert_eq!(response_body(&response), &sample[from..]);
         assert_eq!(worker.join().unwrap(), "done");
     }
 }

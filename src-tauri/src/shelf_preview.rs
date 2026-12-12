@@ -141,7 +141,7 @@ fn pdf_thumbnail(path: &str) -> Option<String> {
     render().ok().map(|png| png_data_uri(&png))
 }
 
-fn render_pdf_page(
+pub(crate) fn render_pdf_page(
     document: &windows::Data::Pdf::PdfDocument,
     index: u32,
     max_side: u32,
@@ -368,7 +368,7 @@ fn snippet(text: &str) -> Option<String> {
     (!trimmed.is_empty()).then_some(trimmed)
 }
 
-fn com_init() {
+pub(crate) fn com_init() {
     unsafe {
         let _ = windows::Win32::System::Com::CoInitializeEx(
             None,

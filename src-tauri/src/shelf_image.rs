@@ -27,7 +27,7 @@ pub struct ShelfImage {
     preview: String,
 }
 
-fn read_image(path: &Path) -> Result<DynamicImage, &'static str> {
+pub(crate) fn read_image(path: &Path) -> Result<DynamicImage, &'static str> {
     let mut reader = ImageReader::open(path)
         .map_err(|_| "unreadable")?
         .with_guessed_format()

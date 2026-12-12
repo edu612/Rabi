@@ -251,6 +251,7 @@ pub async fn calendar_sign_in(app: AppHandle, return_message: String) -> Result<
     let _account = ACCOUNT.lock().await;
     account.grant = Some(grant);
     save(&app, &account)?;
+    crate::google_calendar::prefer_account(&app)?;
     let _ = app.emit("google-calendar-changed", ());
     Ok(())
 }

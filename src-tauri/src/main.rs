@@ -13,6 +13,7 @@ mod chatgpt;
 mod clipboard_history;
 mod commands;
 mod diagnostics;
+mod document_tools;
 mod downloads;
 mod free_chat;
 mod google_calendar;
@@ -22,6 +23,7 @@ mod island_privacy;
 mod jack;
 mod media;
 mod onboarding;
+mod pdf_word;
 mod services;
 mod settings_window;
 mod shelf;
@@ -182,12 +184,15 @@ fn main() {
             shelf_open,
             shelf_image::shelf_image_preview,
             shelf_image::shelf_export_image,
+            document_tools::document_run,
+            pdf_word::document_to_word,
             clipboard_history::clipboard_history_read,
             clipboard_history::clipboard_history_use_image,
             clipboard_history::clipboard_history_prune,
             island_privacy::island_privacy_snapshot,
             windows_alerts::island_notifications_request,
             windows_alerts::island_notifications_list,
+            windows_alerts::windows_notice_apps,
             windows_alerts::island_notification_action,
             windows_alerts::island_notifications_clear,
             shelf_share::shelf_share_start,
@@ -216,6 +221,7 @@ fn main() {
             google_calendar::calendar_connect,
             google_calendar::calendar_disconnect,
             google_calendar::calendar_feed,
+            google_calendar::calendar_source,
             google_calendar_account::calendar_account_status,
             google_calendar_account::calendar_import_client,
             google_calendar_account::calendar_sign_in,

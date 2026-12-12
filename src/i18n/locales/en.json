@@ -1,4 +1,43 @@
 {
+	"documentTools": {
+		"wordDetail": "Simple text pages stay editable. Pages with images, scans, or graphics keep their appearance as pictures.",
+		"wordLimit": "Word supports up to 250 pages per PDF and a file up to 150 MB.",
+		"wordProgress": "Page {{current}} of {{total}}",
+		"sizes": "{{before}} to {{after}}",
+		"convertWord": "Convert to Word",
+		"lightFilename": "smaller",
+		"reduced": "Saved · {{before}} to {{after}}",
+		"compressAndSave": "Shrink and save",
+		"alreadySmall": "The original is already {{size}}. Rabi did not create a larger copy.",
+		"title": "PDF and images",
+		"operation": "Document tool",
+		"imagesPdf": "Images to PDF",
+		"compressPdf": "Shrink PDF",
+		"word": "PDF to Word",
+		"jpg": "To JPG",
+		"png": "To PNG",
+		"small": "Smaller",
+		"balanced": "Balanced",
+		"detail": "More detail",
+		"quality": "Output quality",
+		"images": "Images",
+		"selection_one": "{{count}} file selected",
+		"selection_other": "{{count}} files selected",
+		"add": "Add files",
+		"noPdf": "Choose a PDF from your PC or add it to the shelf.",
+		"noImages": "Choose images from your PC or drop them onto the shelf.",
+		"up": "Move {{name}} up",
+		"down": "Move {{name}} down",
+		"processing": "Processing…",
+		"save": "Save result",
+		"compressDetail": "Makes a lighter copy from page images. Text and links in the copy will no longer be interactive.",
+		"pdfDetail": "Each image becomes a page. Use the arrows to set the order.",
+		"imagesDetail": "Resize and convert locally. Multiple results are saved in a ZIP.",
+		"limit": "Use up to 24 images or PDF pages and a PDF up to 150 MB.",
+		"exists": "This name is already taken. Choose a new name to save the copy.",
+		"input": "This file could not be read. Check that it opens and has no password.",
+		"output": "Rabi could not finish saving the result."
+	},
 	"islandPrivacy": {
 		"keepVisible": "Keep the island visible during camera or microphone use",
 		"keepVisibleHint": "Keeps the island on screen in Smart and Peek while an app uses the camera or microphone.",
@@ -9,6 +48,26 @@
 		"guide": "A green dot means the camera is in use. An orange dot means the microphone is in use. Click a dot to see which apps Windows reports."
 	},
 	"islandNotifications": {
+		"guide": "The island shows new Windows notifications. Turn them off or pause for 15, 30, 60 or 120 minutes under Settings → Notch.",
+		"disabledHint": "Alerts are turned off under Settings → Notch.",
+		"settingsToggle": "Show Windows notifications",
+		"settingsToggleHint": "Let the island appear when a new notification arrives.",
+		"settingsPermission": "Allow access in Windows to show notifications here.",
+		"settingsAccess": "Windows permission",
+		"settingsRefresh": "Check again",
+		"settingsUntil": "Paused until {{time}}",
+		"settingsPauseHint": "Choose how long to silence alerts in Rabi.",
+		"settingsScope": "Apps",
+		"settingsDuration": "Duration",
+		"settingsPauseAction": "Pause",
+		"settingsSaveError": "Rabi could not save the notification settings.",
+		"quiet": "Pause alerts",
+		"quietActive": "Alerts paused",
+		"quietApp": "{{app}} paused",
+		"resume": "Resume",
+		"allApps": "All apps",
+		"minutes": "{{minutes}} min",
+		"quietSummary": "While alerts were paused",
 		"arrived": "New notification · {{app}}",
 		"count_one": "{{count}} notification",
 		"count_other": "{{count}} notifications",
@@ -23,8 +82,7 @@
 		"denied": "Windows denied access. You can change this in Windows settings.",
 		"failed": "Could not read or act on this notification.",
 		"openApp": "Open app",
-		"dismiss": "Dismiss from Windows",
-		"guide": "Connect Windows notifications from the shelf to read alerts, open the app that sent them or dismiss them. Availability depends on Windows."
+		"dismiss": "Dismiss from Windows"
 	},
 	"clipboardHistory": {
 		"title": "Clipboard history",
@@ -46,12 +104,15 @@
 		"guide": "Open Clipboard history in the shelf, turn it on and copy a text or an image. Search for an item or pin it to keep it."
 	},
 	"phoneShare": {
+		"expiry": "Up to 2 GB. Scan within ten minutes.",
+		"resumeHint": "Resume in your phone's downloads while the QR stays open.",
+		"size": "This file exceeds the 2 GB sharing limit.",
+		"guide": "On the same Wi-Fi, scan the QR for a file up to 2 GB. Watch progress in the island. If the signal drops, keep the QR open and resume in your phone’s download manager.",
 		"title": "Share by QR",
 		"scanAndDownload": "Scan on the same Wi-Fi and tap Download.",
 		"download": "Download",
 		"transferring": "Sending the file to your phone…",
 		"retry": "The download was interrupted. Tap Download again on your phone.",
-		"expiry": "A single download. The link expires in two minutes.",
 		"code": "File download QR code",
 		"loading": "Preparing the local link…",
 		"expired": "This link has expired.",
@@ -60,8 +121,7 @@
 		"network": "Connect both devices to the same private network and try again.",
 		"file": "Choose a local file of up to 512 MB.",
 		"again": "New QR code",
-		"drop": "Drop here to share by QR",
-		"guide": "Drag a file onto Share by QR in the shelf, or open its QR button. Scan it on the same Wi-Fi and tap Download."
+		"drop": "Drop here to share by QR"
 	},
 	"common": {
 		"cancel": "Cancel",
@@ -156,6 +216,7 @@
 		"copyError": "Couldn’t copy the text."
 	},
 	"islandDownloads": {
+		"fileSaved": "File saved",
 		"title": "Downloads",
 		"on": "Alerts on",
 		"off": "Alerts off",
@@ -173,6 +234,14 @@
 		"actionError": "Couldn’t complete this action."
 	},
 	"googleCalendar": {
+		"connectingLink": "Checking…",
+		"connectedLink": "Connected via iCal",
+		"linkAddressError": "Paste the address from Integrate calendar in Google Calendar. It should end in basic.ics.",
+		"linkAccessError": "Google denied access to this link. Copy the current secret iCal address from Google Calendar.",
+		"linkFormatError": "The address did not return an iCal calendar. Check the link in Google Calendar.",
+		"linkSizeError": "This calendar exceeds the 4 MB limit.",
+		"linkNetworkError": "Rabi could not reach Google. Check the connection and try again.",
+		"linkStorageError": "Rabi could not save the iCal address.",
 		"accountTitle": "Connect your Google calendar",
 		"connectedAccount": "Google account connected",
 		"googleSignIn": "Continue with Google",
@@ -399,6 +468,13 @@
 			"net": "Net"
 		},
 		"about": {
+			"release31017Documents": "Convert images and PDFs. Word export now supports up to 250 pages and keeps visual pages as pictures.",
+			"release31017Notices": "Pause alerts from Settings. Saved files show their location without filling the shelf.",
+			"release31017QrCalendar": "Send up to 2 GB by QR with progress and resume. Google Calendar can use the iCal link as its active source.",
+			"installedReleaseTitle": "What's new in your version · {{version}}",
+			"release31016Notifications": "The island shows new Windows notifications and clears them with one click.",
+			"release31016Images": "Larger image editor with Ctrl + wheel zoom and text selection over the image.",
+			"release31016Startup": "The installer repairs the launch path when Start with Windows is enabled.",
 			"basedOn": "Based on Bloom by",
 			"rabiDevelopment": "Rabi development by",
 			"eduardoGithub": "Open Mordecai-Edu62's GitHub profile",
@@ -449,8 +525,12 @@
 		}
 	},
 	"guide": {
+		"calendarHint": "Open Google Calendar after ChatGPT. Connect a Google account or use the secret iCal address from Integrate calendar.",
+		"documentsHint": "Open PDF and images in the shelf. Combine or convert images, shrink a PDF or export it to Word.",
+		"editingHint": "In the image editor, use Ctrl + wheel to zoom and select text right on the image.",
+		"savedHint": "The save alert opens the destination folder. Add the result to the shelf yourself if you want to keep it there.",
+		"documentsFullHint": "Convert PDFs of up to 250 pages to Word or shrink PDFs and convert images. Pure text stays editable, and pages with pictures keep their appearance. Click the save alert to find the file.",
 		"mixerHint": "Open Volume in Control Center to adjust or mute each app on its own.",
-		"calendarHint": "Open Google Calendar after ChatGPT. Sign in with Google, then pick a day to see its events. The island folds away when your pointer leaves, even during sign-in.",
 		"appearanceHint": "Pick a theme in Appearance and adjust the custom color live. The language menu is in General.",
 		"cleanupHint": "Tap the Rabi icon in Control Center to clean older temporary files. It spins while working and shows the result when done.",
 		"exampleApp": "Browser",

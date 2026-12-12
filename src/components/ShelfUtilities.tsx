@@ -137,8 +137,8 @@ export function ClipboardHistoryPanel({ state, onBack, addFile, addText, onPin }
 	</section>;
 }
 
-type ShareOffer = { id: string; url: string };
-type ShareStatus = "transferring" | "retry" | "done" | "expired" | "failed" | "cancelled";
+type ShareOffer = { id: string; url: string; bytes: number };
+type ShareStatus = "transferring" | "retry" | "waiting" | "done" | "expired" | "failed" | "cancelled";
 
 export function PhoneSharePanel({ path, name, onBack, onPin }: {
 	path: string;
@@ -148,8 +148,9 @@ export function PhoneSharePanel({ path, name, onBack, onPin }: {
 }) {
 	useTranslation();
 	const [offer, setOffer] = useState<ShareOffer>();
-	const [status, setStatus] = useState<ShareStatus | "network" | "file" | "loading">("loading");
+	const [status, setStatus] = useState<ShareStatus | "network" | "file" | "size" | "loading">("loading");
 	const [attempt, setAttempt] = useState(0);
+	const [sent, setSent] = useState(0);
 	const downloadLabel = t("phoneShare.download");
 
 	useLayoutEffect(() => {
@@ -161,11 +162,14 @@ export function PhoneSharePanel({ path, name, onBack, onPin }: {
 		let alive = true;
 		let id: string | undefined;
 		setOffer(undefined);
+		setSent(0);
 		setStatus("loading");
-		const listener = listen<{ id: string; status: ShareStatus }>("rabi-share-status", ({ payload }) => {
+		const listener = listen<{ id: string; status: ShareStatus | "progress"; sent: number; total: number }>("rabi-share-status", ({ payload }) => {
 			if (alive && payload.id === id) {
+				setSent(payload.sent);
+				if (payload.status === "progress") return;
 				setStatus(payload.status);
-				if (payload.status !== "transferring" && payload.status !== "retry") setOffer(undefined);
+				if (payload.status !== "transferring" && payload.status !== "retry" && payload.status !== "waiting") setOffer(undefined);
 			}
 		});
 		void listener.then(async () => {
@@ -177,7 +181,7 @@ export function PhoneSharePanel({ path, name, onBack, onPin }: {
 			}
 			setOffer(result);
 		}).catch((reason) => {
-			if (alive) setStatus(reason === "network" || reason === "file" ? reason : "failed");
+			if (alive) setStatus(reason === "network" || reason === "file" || reason === "size" ? reason : "failed");
 		});
 		return () => {
 			alive = false;
@@ -187,6 +191,8 @@ export function PhoneSharePanel({ path, name, onBack, onPin }: {
 	}, [path, attempt, downloadLabel]);
 
 	const transferring = status === "transferring";
+	const showProgress = transferring || status === "retry" || status === "waiting";
+	const percent = offer?.bytes ? Math.min(100, Math.floor(sent / offer.bytes * 100)) : 0;
 	const qr = useMemo(() => {
 		if (!offer) return null;
 		const code = qrcode(0, "M");
@@ -205,14 +211,16 @@ export function PhoneSharePanel({ path, name, onBack, onPin }: {
 			<div className="rabi-share-details">
 				<strong className="rabi-share-file" title={name}>{name}</strong>
 				{qr ? <>
-					<p role="status">{t(transferring ? "phoneShare.transferring" : status === "retry" ? "phoneShare.retry" : "phoneShare.scanAndDownload")}</p>
-					{transferring ? <progress className="rabi-share-progress" aria-label={t("phoneShare.transferring")} />
-						: <small><Smartphone size={13} />{t("phoneShare.expiry")}</small>}
+					<p role="status">{t(transferring ? "phoneShare.transferring" : showProgress ? "phoneShare.resumeHint" : "phoneShare.scanAndDownload")}</p>
+					{showProgress ? <div className="rabi-share-meter">
+						<progress className="rabi-share-progress" value={percent} max={100} aria-label={t("phoneShare.transferring")} />
+						<span>{percent}%</span>
+					</div> : <small><Smartphone size={13} />{t("phoneShare.expiry")}</small>}
 				</> : <>
 					<p role="status">{t({
-						transferring: "phoneShare.transferring", retry: "phoneShare.retry", loading: "phoneShare.loading",
+						transferring: "phoneShare.transferring", retry: "phoneShare.retry", waiting: "phoneShare.resumeHint", loading: "phoneShare.loading",
 						failed: "phoneShare.failed", expired: "phoneShare.expired", cancelled: "phoneShare.expired",
-						done: "phoneShare.done", network: "phoneShare.network", file: "phoneShare.file"
+						done: "phoneShare.done", network: "phoneShare.network", file: "phoneShare.file", size: "phoneShare.size"
 					}[status])}</p>
 					{status !== "loading" && <button type="button" className="island-tool-primary" onClick={() => setAttempt((value) => value + 1)}>
 						<RotateCcw size={14} />{t("phoneShare.again")}

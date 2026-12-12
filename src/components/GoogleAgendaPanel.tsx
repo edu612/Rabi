@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
@@ -43,19 +43,26 @@ function googleMeetUrl(value: string | undefined): string | undefined {
 	}
 }
 
-export function GoogleAgendaPanel({ initialEvent, alertMinutes, onChangeAlertMinutes, timeFormat24h }: {
+export function GoogleAgendaPanel({ initialEvent, alertMinutes, onChangeAlertMinutes, timeFormat24h, onPinChange }: {
 	initialEvent: CalendarAppointment | null;
 	alertMinutes: number;
 	onChangeAlertMinutes: (minutes: number) => Promise<void>;
 	timeFormat24h: boolean;
+	onPinChange: (pinned: boolean) => void;
 }) {
 	useTranslation();
 	const [connected, setConnected] = useState<boolean | null>(null);
 	const [manage, setManage] = useState(false);
 	const [showLink, setShowLink] = useState(false);
+	const [source, setSource] = useState<"account" | "ical" | null>(null);
 	const [account, setAccount] = useState({ configured: false, connected: false });
 	const [address, setAddress] = useState("");
 	const [busy, setBusy] = useState(false);
+	useLayoutEffect(() => {
+		if (!busy) return;
+		onPinChange(true);
+		return () => onPinChange(false);
+	}, [busy, onPinChange]);
 	const signin = useSyncExternalStore(subscribeSignIn, readSignIn);
 	const working = busy || signin === "working";
 	const [failed, setFailed] = useState("");
@@ -87,9 +94,10 @@ export function GoogleAgendaPanel({ initialEvent, alertMinutes, onChangeAlertMin
 		let disposed = false;
 		const update = () => Promise.all([
 			invoke<boolean>("calendar_connected"),
-			invoke<typeof account>("calendar_account_status")
-		]).then(([value, status]) => {
-			if (!disposed) { setConnected(value === true); setAccount(status); }
+			invoke<typeof account>("calendar_account_status").catch(() => ({ configured: false, connected: false })),
+			invoke<typeof source>("calendar_source")
+		]).then(([value, status, method]) => {
+			if (!disposed) { setConnected(value === true); setAccount(status); setSource(method); }
 		}).catch(() => {
 			if (!disposed) { setConnected(false); setFailed("connection"); }
 		});
@@ -143,7 +151,9 @@ export function GoogleAgendaPanel({ initialEvent, alertMinutes, onChangeAlertMin
 			setSelected(null);
 			setManage(false);
 			setAddress("");
-		} catch { setFailed("connection"); }
+		} catch (error) {
+			setFailed(error === "address" || error === "access" || error === "size" || error === "format" || error === "network" || error === "storage" ? error : "connection");
+		}
 		finally { setBusy(false); }
 	}
 
@@ -199,9 +209,9 @@ export function GoogleAgendaPanel({ initialEvent, alertMinutes, onChangeAlertMin
 				: !connected || manage || agenda.needsSignIn ? (
 					<div className="rabi-google-connect" onWheel={(event) => event.stopPropagation()}>
 						<div className="rabi-google-connect-mark"><CalendarDays size={24} /></div>
-						<strong>{t(account.connected ? "googleCalendar.connectedAccount" : "googleCalendar.accountTitle")}</strong>
+						<strong>{t(source === "ical" ? "googleCalendar.connectedLink" : account.connected ? "googleCalendar.connectedAccount" : "googleCalendar.accountTitle")}</strong>
 						<p>{t(agenda.needsSignIn ? "googleCalendar.reconnect" : "googleCalendar.readOnly")}</p>
-						{!showLink && (!account.connected || agenda.needsSignIn) && <button className="island-tool-primary rabi-google-signin" type="button"
+						{!showLink && (!account.connected || source === "ical" || agenda.needsSignIn) && <button className="island-tool-primary rabi-google-signin" type="button"
 							disabled={working} onClick={() => void signIn()}>
 							{signin === "working" ? <RefreshCw size={14} className="rabi-agenda-spinning" /> : <ArrowRight size={14} />}
 							{t(signin === "working" ? "googleCalendar.confirmBrowser" : account.configured ? "googleCalendar.googleSignIn" : "googleCalendar.importClient")}
@@ -217,11 +227,11 @@ export function GoogleAgendaPanel({ initialEvent, alertMinutes, onChangeAlertMin
 							</label>
 							<div className="island-tool-actions">
 								<button type="button" className="island-tool-quiet" onClick={() => void openUrl("https://support.google.com/calendar/answer/37648").catch(() => setFailed("connection"))}>{t("googleCalendar.findAddress")}</button>
-								<button className="island-tool-primary" type="submit" disabled={busy || !address.trim()}><Link2 size={13} />{t("googleCalendar.connect")}</button>
+								<button className="island-tool-primary" type="submit" disabled={busy || !address.trim()}>{busy ? <RefreshCw size={13} className="rabi-agenda-spinning" /> : <Link2 size={13} />}{t(busy ? "googleCalendar.connectingLink" : "googleCalendar.connect")}</button>
 							</div>
 						</form>}
 						<div className="island-tool-actions">
-							{!account.connected && <button type="button" className="island-tool-quiet" disabled={working} onClick={() => setShowLink(!showLink)}>
+							{(!account.connected || manage || agenda.needsSignIn) && <button type="button" className="island-tool-quiet" disabled={working} onClick={() => setShowLink(!showLink)}>
 								{t(showLink ? "workspace.back" : "googleCalendar.useLink")}
 							</button>}
 							{connected && <button type="button" className="island-tool-quiet" disabled={working} onClick={() => void changeConnection(true)}>
@@ -239,7 +249,10 @@ export function GoogleAgendaPanel({ initialEvent, alertMinutes, onChangeAlertMin
 							{alertFailed && <small role="alert">{t("googleCalendar.alertSaveFailed")}</small>}
 						</fieldset>}
 						{(failed || signin === "client" || signin === "account") &&
-							<small role="alert">{t(failed ? "googleCalendar.connectionFailed" : signin === "client" ? "googleCalendar.clientInvalid" : "googleCalendar.signInFailed")}</small>}
+							<small role="alert">{t(failed === "address" ? "googleCalendar.linkAddressError" : failed === "access" ? "googleCalendar.linkAccessError" :
+									failed === "format" ? "googleCalendar.linkFormatError" : failed === "size" ? "googleCalendar.linkSizeError" :
+									failed === "network" ? "googleCalendar.linkNetworkError" : failed === "storage" ? "googleCalendar.linkStorageError" :
+									failed ? "googleCalendar.connectionFailed" : signin === "client" ? "googleCalendar.clientInvalid" : "googleCalendar.signInFailed")}</small>}
 					</div>
 				) : selected ? (
 					<>

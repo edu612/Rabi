@@ -31,7 +31,7 @@ fn allowed() -> Result<UserNotificationListener, &'static str> {
 
 #[tauri::command]
 pub async fn island_notifications_request(window: WebviewWindow) -> &'static str {
-    if window.label() != "main" {
+    if !matches!(window.label(), "main" | "settings") {
         return "unsupported";
     }
     let (send, receive) = tokio::sync::oneshot::channel();
@@ -122,6 +122,39 @@ pub async fn island_notifications_list(window: WebviewWindow) -> Result<Vec<Noti
         visible.sort_by_key(|notice| std::cmp::Reverse(notice.time));
         visible.truncate(24);
         Ok(visible)
+    })
+    .await
+    .map_err(|_| "failed")?
+}
+
+#[tauri::command]
+pub async fn windows_notice_apps(window: WebviewWindow) -> Result<Vec<String>, &'static str> {
+    if window.label() != "settings" {
+        return Err("unsupported");
+    }
+    tauri::async_runtime::spawn_blocking(|| {
+        let listener = allowed()?;
+        let items = listener
+            .GetNotificationsAsync(NotificationKinds::Toast)
+            .map_err(|_| "failed")?
+            .join()
+            .map_err(|_| "failed")?;
+        let mut apps: Vec<_> = items
+            .into_iter()
+            .filter_map(|notice| {
+                notice
+                    .AppInfo()
+                    .ok()?
+                    .DisplayInfo()
+                    .ok()?
+                    .DisplayName()
+                    .ok()
+            })
+            .map(|name| name.to_string())
+            .collect();
+        apps.sort_unstable();
+        apps.dedup();
+        Ok(apps)
     })
     .await
     .map_err(|_| "failed")?

@@ -67,6 +67,8 @@ Edit `settings.json` with any text editor while Rabi is running. Changes are app
 | `bloom-notch-last-panel`    | `"calendar"` / `"command-center"` / `"chat"` / `"google-calendar"` / `"devices"` | (unset)  | Last panel the notch was left on, saved by Rabi while panel memory is on. |
 | `bloom-notch-click-to-open` | `"true"` / `"false"` | (legacy) | Old setting read only when `bloom-notch-remember-panel` is absent; `"false"` now selects fixed-panel behavior. |
 | `bloom-device-looks` | JSON object, device name → `"headphones"` / `"round-buds"` / `"stem-buds"` / `"neckband"` / `"speaker"` for Bluetooth audio; `"headphones-wired"` / `"earbuds-usbc"` / `"earbuds-jack"` / `"speaker"` / `"microphone"` for wired and USB audio | (unset) | The drawing an audio device's connection popup uses, picked under "Looks like" in the island's Connected devices panel (or, for Bluetooth, its Bluetooth view). Devices without a pick are guessed from their name and class. |
+| `bloom-windows-notifications` | `"true"` / `"false"` | `"true"` | Controls whether Windows notifications appear in the island. |
+| `bloom-windows-notice-pause` | JSON string with `until` (Unix milliseconds) and `app` (name or `null`), or `"null"` | `"null"` | Temporary pause for one app or all apps. |
 
 ### Shelf
 

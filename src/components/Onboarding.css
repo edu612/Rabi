@@ -43,21 +43,37 @@
 	text-align: left;
 	user-select: none;
 }
-.onboarding-window::before {
-	content: "";
+.onboarding-liquid {
 	position: absolute;
 	inset: 0;
+	overflow: hidden;
 	border-radius: inherit;
 	pointer-events: none;
-	background: radial-gradient(ellipse closest-side, color-mix(in srgb, var(--guide-accent) 14%, transparent), transparent);
-	background-size: 160% 150%;
-	background-repeat: no-repeat;
-	background-position: 1% 100%;
+}
+.onboarding-liquid::before, .onboarding-liquid::after {
+	content: "";
+	position: absolute;
+	inset: -30%;
+	background: radial-gradient(ellipse at 32% 38%, color-mix(in srgb, var(--guide-accent) 32%, transparent) 0%, transparent 46%),
+		radial-gradient(ellipse at 68% 64%, color-mix(in srgb, var(--guide-accent) 23%, var(--guide-panel)) 2%, transparent 48%);
+	transform: translate(-9%, -5%) rotate(-15deg) scale(1.05);
+}
+.onboarding-liquid::after {
+	opacity: .7;
+	transform: translate(11%, 12%) rotate(28deg) scale(.92);
 }
 @media (prefers-reduced-motion: no-preference) {
-	.onboarding-window::before { animation: onboarding-glow 17s ease-in-out infinite alternate; }
+	.onboarding-liquid::before { animation: onboarding-liquid-drift 23s ease-in-out infinite alternate; }
+	.onboarding-liquid::after { animation: onboarding-liquid-tide 29s ease-in-out infinite alternate; }
 }
-@keyframes onboarding-glow { to { background-position: 100% 65%; } }
+@keyframes onboarding-liquid-drift {
+	50% { transform: translate(10%, 1%) rotate(18deg) scale(1.12); }
+	100% { transform: translate(3%, 13%) rotate(43deg) scale(1.03); }
+}
+@keyframes onboarding-liquid-tide {
+	55% { transform: translate(-10%, 3%) rotate(-14deg) scale(1.11); }
+	100% { transform: translate(-3%, -12%) rotate(-32deg) scale(1); }
+}
 .onboarding-arrow {
 	position: absolute;
 	width: 112px;
@@ -538,7 +554,7 @@
 		background: Canvas;
 		color: CanvasText;
 	}
-	.onboarding-window::before { display: none; }
+	.onboarding-liquid { display: none; }
 	.onboarding-primary,
 	.onboarding-segments label.selected {
 		border: 1px solid Highlight;

@@ -1,3 +1,4 @@
+import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { motion, AnimatePresence, useAnimation, useReducedMotion } from "framer-motion";
 import { useEffect, useLayoutEffect, useState, useCallback, useMemo, useRef, memo } from "react";
 import { emitTo, listen } from "@tauri-apps/api/event";
@@ -96,7 +97,7 @@ const asNotchPanel = (value: unknown): NotchPanel | null =>
 
 const COMMAND_CENTER_WIDTH = 404;
 const COMMAND_CENTER_HEIGHT = 196;
-const WORKSPACE_HEIGHT = 234;
+const WORKSPACE_HEIGHT = 290;
 const CHAT_PANEL_WIDTH = 552;
 const CHAT_PANEL_HEIGHT = 332;
 const NETWORK_PANEL_WIDTH = 340;
@@ -803,7 +804,8 @@ function App() {
 	const systemSyncQueue = useRef<Promise<void>>(Promise.resolve());
 	const appliedNotchLayout = useRef<string | null>(null);
 
-	const isAnyInteraction = isHovered || isNotchHovered || isEdgeHovered;
+	const documentViewActive = bloomMode === "shelf" && shelfView?.kind === "documents";
+	const isAnyInteraction = isHovered || isNotchHovered || isEdgeHovered || documentViewActive;
 	const onboardingReveal = useOnboardingReveal();
 	const googleCalendarAlert = useGoogleCalendarAlert(
 		windowLabel === "main" && isReady && settingsGoogleCalendarEnabled, googleAlertMinutes, isVisible
@@ -811,6 +813,7 @@ function App() {
 	const googleNotice = googleCalendarAlert.notice;
 
 	const isHidden =
+		!documentViewActive &&
 		!onboardingReveal &&
 		!startupAnimating &&
 		!agentAlerts.revealsIsland &&
@@ -818,6 +821,7 @@ function App() {
 		!reminders.due &&
 		!googleNotice &&
 		!downloads.notice &&
+		!downloads.saved &&
 		!windowsNotices.toast &&
 		!privacyCue &&
 		!(keepVisibleDuringCapture && (privacy.camera.length > 0 || privacy.microphone.length > 0)) &&
@@ -1549,6 +1553,8 @@ function App() {
 	const bloomModeRef = useRef<BloomMode>("status");
 	const rememberPanelRef = useRef<(panel: NotchPanel) => void>(() => {});
 	const notchPinnedRef = useRef(false);
+	const documentViewOpen = useRef(false);
+	documentViewOpen.current = documentViewActive;
 	const releaseDeferredRef = useRef(false);
 
 	// Shared hover-release, called on DOM hover end and when the backend
@@ -1557,7 +1563,7 @@ function App() {
 	const releaseNotchHover = () => {
 		// A view being typed into (a Wi-Fi password) keeps the notch open; the
 		// release happens once it lets go, if the pointer is still away.
-		if (notchPinnedRef.current) {
+		if (notchPinnedRef.current || documentViewOpen.current) {
 			releaseDeferredRef.current = true;
 			return;
 		}
@@ -1592,7 +1598,7 @@ function App() {
 		clearShelfCollapse();
 		shelfCollapseTimer.current = window.setTimeout(() => {
 			shelfCollapseTimer.current = null;
-			if (bloomModeRef.current !== "shelf") return;
+			if (bloomModeRef.current !== "shelf" || documentViewOpen.current) return;
 			setIsOpen(false);
 			setBloomMode(restingModeRef.current);
 		}, delay);
@@ -3019,7 +3025,7 @@ function App() {
 		if (isChatOpen) return Math.min(CHAT_PANEL_WIDTH, window.innerWidth / scale - 24);
 		if (isGoogleAgendaOpen) return Math.min(460, window.innerWidth / scale - 24);
 		if (isCalendarMode) return 480;
-		if (bloomMode === "shelf" && shelfView?.kind === "image") return Math.min(642, window.innerWidth / scale - 24);
+		if (bloomMode === "shelf" && (shelfView?.kind === "image" || shelfView?.kind === "documents")) return Math.min(642, window.innerWidth / scale - 24);
 		if (bloomMode === "shelf" || isCommandCenterOpen) return Math.min(COMMAND_CENTER_WIDTH, window.innerWidth / scale - 24);
 		if (isNetworkPanel) return NETWORK_PANEL_WIDTH;
 		if (bloomMode === "devices") return 350;
@@ -3067,7 +3073,7 @@ function App() {
 		if (bloomMode === "shelf") {
 			const height = shelfView?.kind === "notifications" ?
 				Math.min(318, 150 + windowsNotices.items.length * 54) :
-				shelfView?.kind === "image" ? 642 : shelfView?.kind === "share" ? 286 : shelfView ? 340 :
+				shelfView?.kind === "documents" ? 445 : shelfView?.kind === "image" ? 642 : shelfView?.kind === "share" ? 286 : shelfView ? 340 :
 				shelfTools === "reminder" ? 345 : shelfTools === "moments" ? 374 : shelfTools ? 357 : WORKSPACE_HEIGHT + (shelfItems.some((item) => item.path) ? 36 : 0);
 			return Math.min(height + (notchFloating ? 10 : 0) + (updateAvailable && !shelfTools && !shelfView ? 40 : 0), availablePanelHeight);
 		}
@@ -3772,7 +3778,7 @@ function App() {
 											exit={{ opacity: 0, pointerEvents: "none", transition: { duration: reduceMotion ? 0 : 0.1 } }}
 											transition={CONTROL_VIEW_TRANSITION} onClick={(event) => event.stopPropagation()}>
 											<GoogleAgendaPanel key={googleAgendaSelection ? `${googleAgendaSelection.id}/${+googleAgendaSelection.start}` : "agenda"}
-												initialEvent={googleAgendaSelection} alertMinutes={googleAlertMinutes} timeFormat24h={timeFormat24h}
+												initialEvent={googleAgendaSelection} alertMinutes={googleAlertMinutes} timeFormat24h={timeFormat24h} onPinChange={setNotchPinned}
 												onChangeAlertMinutes={async (minutes) => {
 													const value = String(minutes);
 													await invoke("save_setting", { key: googleCalendarAlertSetting, value });
@@ -3802,7 +3808,7 @@ function App() {
 										gripFallback={shelfDragIcon} gridRef={shelfGridRef} overflowing={shelfOverflowing}
 										measureOverflow={measureShelfOverflow} onWheel={handleShelfWheel}
 										onBack={() => openNotch(settingsControlsPanelEnabled ? "command-center" : openingPanel())}
-										onOpen={openShelfItem} onRemove={removeShelfItem} onAdd={(path) => addShelfItems([path])}
+										onOpen={openShelfItem} onRemove={removeShelfItem} onAdd={(path) => addShelfItems([path])} onSaved={downloads.notifySaved}
 										onAddText={addShelfText} onDrag={dragShelfPaths} onPin={setNotchPinned}
 										onChat={sendShelfText} onReminder={reminders.schedule}
 										room={shelfItems.length < SHELF_MAX_ITEMS} notice={shelfNotice}
@@ -3943,25 +3949,31 @@ function App() {
 							}}>
 							<i className="rabi-windows-toast-icon"><BellRing size={17} aria-hidden="true" /></i>
 							<span role="status">
-								<small>{t("islandNotifications.arrived", { app: windowsNotices.toast.app })}</small>
-								<strong>{windowsNotices.toast.title}</strong>
+								<small>{windowsNotices.toast.summary ? t("islandNotifications.quietSummary") : t("islandNotifications.arrived", { app: windowsNotices.toast.app })}</small>
+								<strong>{windowsNotices.toast.summary ? tCount("islandNotifications.count", windowsNotices.toast.summary) : windowsNotices.toast.title}</strong>
 							</span>
 							<ChevronRight size={14} aria-hidden="true" />
 						</motion.button>
 					)}
 				</AnimatePresence>
 				<AnimatePresence onExitComplete={() => reportNotchRect.current()}>
-					{downloads.notice && isReady && isVisible && !isHidden && bloomMode !== "announcement" && (
-						<motion.button ref={downloadBubbleRef} type="button" className="activity-bubble rabi-google-notice rabi-download-notice"
+					{(downloads.saved || downloads.notice) && isReady && isVisible && !isHidden && bloomMode !== "announcement" && (
+						<motion.button key={downloads.saved?.path ?? "download"} ref={downloadBubbleRef} type="button" className="activity-bubble rabi-google-notice rabi-download-notice"
 							initial={reduceMotion ? false : { opacity: 0, y: -5 }}
-							animate={{ opacity: 1, y: 0, top: Math.max(42, Math.min(pillTargetHeight + (googleNotice ? 56 : 6), window.innerHeight / scale - islandInset - 50)) }}
+							animate={{ opacity: 1, y: 0, top: Math.max(42, Math.min(pillTargetHeight + (googleNotice ? 56 : 6), window.innerHeight / scale - islandInset - (downloads.saved ? 92 : 50))) }}
 							exit={{ opacity: 0 }} transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 380, damping: 32 }}
 							onAnimationComplete={() => reportNotchRect.current()}
-							onClick={(event) => { event.stopPropagation(); openDownloads(); }}>
+							onClick={(event) => {
+								event.stopPropagation();
+								if (!downloads.saved) { openDownloads(); return; }
+								void revealItemInDir(downloads.saved.path).then(downloads.clearSaved).catch(console.error);
+							}}>
 							<Download size={16} aria-hidden="true" />
 							<span role="status">
-								<small>{downloads.unread > 1 ? tCount("islandDownloads.readyCount", downloads.unread) : t("islandDownloads.ready")}</small>
-								<strong title={downloads.notice.name}>{downloads.notice.name}</strong>
+								<small>{downloads.saved ? t("islandDownloads.fileSaved") : downloads.unread > 1 ? tCount("islandDownloads.readyCount", downloads.unread) : t("islandDownloads.ready")}</small>
+								<strong title={downloads.saved?.path ?? downloads.notice?.name}>{downloads.saved?.name ?? downloads.notice?.name}</strong>
+								{downloads.saved && <small className="rabi-saved-location" title={downloads.saved.folder} dir="ltr">{downloads.saved.folder}</small>}
+								{downloads.saved?.detail && <small>{downloads.saved.detail}</small>}
 							</span>
 							<ChevronRight size={14} aria-hidden="true" />
 						</motion.button>

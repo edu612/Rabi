@@ -18,6 +18,7 @@ import {
 	SlidersHorizontal,
 	X
 } from "lucide-react";
+import { NotificationSettings } from "./NotificationSettings";
 import { SettingRow } from "./SettingRow";
 import { StatusWidgetConfig } from "../components/StatusWidgetConfig";
 import type { WidgetConfig } from "./types";
@@ -209,6 +210,8 @@ export function NotchTab({
 					</SettingRow>
 				)}
 			</div>
+
+			<NotificationSettings />
 
 			<div className="setting-group-label">{t("ui.notchTab.panels")}</div>
 			<div className="setting-group">

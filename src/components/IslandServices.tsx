@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+import { useWindowsNoticePreferences, type NoticePause } from "../hooks/useWindowsNoticePreferences";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft, Bell, Camera, ExternalLink, Mic, Trash2, X } from "lucide-react";
 import { t, tCount, useTranslation } from "../i18n";
@@ -84,7 +86,19 @@ export function PrivacyPanel({ snapshot, onBack }: { snapshot: PrivacySnapshot; 
 
 type Notice = { id: number; app: string; title: string; body: string; time: number };
 type Access = "prompt" | "allowed" | "denied" | "unsupported" | "failed";
-const notificationsSetting = "rabi-windows-notifications-v2";
+type CountedPause = NoticePause & { count: number };
+const countKey = "rabi-windows-notice-count";
+
+function readCount(pause: NoticePause) {
+	try {
+		const value = localStorage.getItem(countKey) ?? localStorage.getItem("rabi-windows-notice-pause");
+		const previous = JSON.parse(value ?? "null") as CountedPause | null;
+		return previous && previous.until === pause.until && previous.app === pause.app &&
+			Number.isSafeInteger(previous.count) && previous.count > 0 ? previous.count : 0;
+	} catch {
+		return 0;
+	}
+}
 const dismissedSetting = "rabi-cleared-notifications";
 const noticeKey = ({ id, time }: Notice) => `${id}/${time}`;
 
@@ -98,10 +112,11 @@ function dismissedNotices(): string[] {
 }
 
 export function useWindowsNotices(main: boolean) {
-	const [enabled, setEnabled] = useState(() => localStorage.getItem(notificationsSetting) !== "false");
+	const { enabled, pause, savePause } = useWindowsNoticePreferences();
 	const [access, setAccess] = useState<Access>("prompt");
 	const [items, setItems] = useState<Notice[]>([]);
-	const [toast, setToast] = useState<Notice | null>(null);
+	const [toast, setToast] = useState<(Notice & { summary?: number }) | null>(null);
+	const pauseRef = useRef<CountedPause | null>(null);
 	const [revision, reload] = useState(0);
 	const changes = useRef(0);
 	const ignored = useRef(new Set(dismissedNotices()));
@@ -118,9 +133,18 @@ export function useWindowsNotices(main: boolean) {
 				const next = await invoke<Notice[]>("island_notifications_list");
 				if (active && before === changes.current) {
 					const visible = next.filter((entry) => !ignored.current.has(noticeKey(entry)));
-					const newNotice = visible.find((entry) => entry.time > lastRead.current);
+					const fresh = visible.filter((entry) => entry.time > lastRead.current);
 					lastRead.current = Math.max(started, ...visible.map((entry) => entry.time));
-					if (newNotice) setToast(newNotice);
+					const paused = pauseRef.current;
+					const matches = (entry: Notice) => paused && entry.time <= paused.until &&
+						(!paused.app || paused.app.toLowerCase() === entry.app.toLowerCase());
+					const muted = fresh.filter(matches).length;
+					if (paused && muted) {
+						paused.count += muted;
+						localStorage.setItem(countKey, JSON.stringify(paused));
+					}
+					const arriving = fresh.find((entry) => !matches(entry));
+					if (arriving) setToast(arriving);
 					setAccess("allowed");
 					setItems((old) => JSON.stringify(old) === JSON.stringify(visible) ? old : visible);
 				}
@@ -144,26 +168,47 @@ export function useWindowsNotices(main: boolean) {
 		return () => window.clearTimeout(timer);
 	}, [toast]);
 
+	useEffect(() => {
+		if (!main) return;
+		const unlisten = listen("windows-notice-access-changed", () => reload((value) => value + 1));
+		return () => { void unlisten.then((remove) => remove()).catch(console.error); };
+	}, [main]);
+
+	useEffect(() => {
+		if (!main) return;
+		const previous = pauseRef.current;
+		if (!enabled) {
+			pauseRef.current = null;
+			setItems([]);
+			setToast(null);
+			return;
+		}
+		const summarize = (current: CountedPause | null) => {
+			if (current?.count) setToast({ id: -current.until, time: Date.now(), title: "", body: "", app: current.app ?? "", summary: current.count });
+		};
+		if (!pause) {
+			pauseRef.current = null;
+			localStorage.removeItem(countKey);
+			summarize(previous);
+			return;
+		}
+		const current = previous?.until === pause.until && previous.app === pause.app
+			? previous : { ...pause, count: readCount(pause) };
+		pauseRef.current = current;
+		setToast((old) => old && (!pause.app || old.app.toLowerCase() === pause.app.toLowerCase()) ? null : old);
+		const expiry = window.setTimeout(() => {
+			if (pauseRef.current !== current) return;
+			pauseRef.current = null;
+			localStorage.removeItem(countKey);
+			summarize(current);
+			void savePause(null).catch(console.error);
+		}, Math.max(0, pause.until - Date.now()));
+		return () => window.clearTimeout(expiry);
+	}, [enabled, main, pause, savePause]);
+
 	return {
 		enabled, access, items, toast,
 		dismissToast: () => setToast(null),
-		async connect() {
-			const result = await invoke<Access>("island_notifications_request").catch(() => "unsupported" as const);
-			changes.current++;
-			setAccess(result);
-			if (result === "allowed") {
-				localStorage.setItem(notificationsSetting, "true");
-				setEnabled(true);
-				reload((value) => value + 1);
-			}
-		},
-		pause() {
-			changes.current++;
-			localStorage.setItem(notificationsSetting, "false");
-			setEnabled(false);
-			setItems([]);
-			setToast(null);
-		},
 		async clear() {
 			changes.current++;
 			for (const item of items) ignored.current.add(noticeKey(item));
@@ -199,14 +244,6 @@ export function WindowsNoticesPanel({ state, onBack }: { state: ReturnType<typeo
 	const [clearedLocally, setClearedLocally] = useState(false);
 	const reduceMotion = useReducedMotion();
 	const connected = state.enabled && state.access === "allowed";
-	const requested = useRef(false);
-	const connect = state.connect;
-	useEffect(() => {
-		if (!state.enabled || state.access !== "prompt" || requested.current) return;
-		requested.current = true;
-		setBusy(true);
-		void connect().finally(() => setBusy(false));
-	}, [state.enabled, state.access, connect]);
 	const explanation = {
 		unsupported: t("islandNotifications.unsupported"),
 		denied: t("islandNotifications.denied"),
@@ -216,15 +253,10 @@ export function WindowsNoticesPanel({ state, onBack }: { state: ReturnType<typeo
 	}[state.access];
 
 	return <section className="rabi-shelf-tool rabi-utility-panel rabi-notice-panel" onWheel={(event) => event.stopPropagation()}>
-		<UtilityHeader title={t("islandNotifications.title")} onBack={onBack}>
-			<button type="button" className="island-tool-quiet rabi-utility-spacer" disabled={busy}
-				onClick={() => {
-					if (connected) { state.pause(); return; }
-					setBusy(true);
-					void state.connect().finally(() => setBusy(false));
-				}}>{connected ? t("islandNotifications.pause") : t("islandNotifications.connect")}</button>
-		</UtilityHeader>
-		{(!state.enabled || !state.items.length) && <p className="rabi-utility-empty"><Bell size={16} />{state.enabled ? explanation : state.access === "allowed" ? t("islandNotifications.intro") : explanation}</p>}
+		<UtilityHeader title={t("islandNotifications.title")} onBack={onBack} />
+		{(!state.enabled || !state.items.length) && <p className="rabi-utility-empty"><Bell size={16} />
+			{state.enabled ? explanation : t("islandNotifications.disabledHint")}
+		</p>}
 		{(state.access === "unsupported" || state.access === "denied") &&
 			<button type="button" className="island-tool-quiet" onClick={() => void invoke("open_notification_center").catch(() => setError(true))}>
 				{t("notch.commandCenter.notificationCenter")}

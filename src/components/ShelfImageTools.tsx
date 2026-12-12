@@ -13,11 +13,11 @@ export const isShelfImage = (path: string) => /\.(png|jpe?g|webp|bmp|gif|tiff?|i
 
 type Format = "png" | "jpg";
 
-export function ShelfImageTools({ path, name, onBack, onAdd, onReplace, onSend, onPinChange }: {
+export function ShelfImageTools({ path, name, onBack, onSaved, onReplace, onSend, onPinChange }: {
 	path: string;
 	name: string;
 	onBack: () => void;
-	onAdd: (path: string) => void;
+	onSaved: (path: string) => void;
 	onReplace: (path: string) => void;
 	onSend: (text: string) => void;
 	onPinChange: (pinned: boolean) => void;
@@ -132,6 +132,7 @@ export function ShelfImageTools({ path, name, onBack, onAdd, onReplace, onSend, 
 			if (!destination || signal?.aborted) return;
 			await invoke("shelf_export_image", { path, destination, crop, scale, replace });
 			if (!signal?.aborted) {
+				onSaved(destination);
 				if (replace) {
 					onReplace(path);
 					setConfirmReplace(false);
@@ -142,10 +143,6 @@ export function ShelfImageTools({ path, name, onBack, onAdd, onReplace, onSend, 
 					setCropping(false);
 					setScale(100);
 					setResult(null);
-					setNotice(t("imageTools.replaced"));
-				} else {
-					onAdd(destination);
-					setNotice(t("imageTools.saved"));
 				}
 			}
 		} catch (error) {

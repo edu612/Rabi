@@ -49,8 +49,21 @@ export function useGoogleCalendar(active: boolean, date: Date, through?: Date) {
 		setFailed(false);
 		setNeedsSignIn(false);
 		try {
-			const account = await invoke<GoogleEvent[] | null>("calendar_account_events", { start, end });
-			if (account) {
+			const source = await invoke<"account" | "ical" | null>("calendar_source");
+			let account: GoogleEvent[] | null = null;
+			let feed: string | null = null;
+			if (source === "ical") {
+				feed = await invoke<string | null>("calendar_feed", { refresh });
+			} else {
+				try {
+					account = await invoke<GoogleEvent[] | null>("calendar_account_events", { start, end });
+				} catch (accountError) {
+					feed = await invoke<string | null>("calendar_feed", { refresh }).catch(() => null);
+					if (!feed) throw accountError;
+				}
+				if (account === null && !feed) feed = await invoke<string | null>("calendar_feed", { refresh });
+			}
+			if (account !== null) {
 				const events = account.flatMap((item) => {
 					const start = eventDate(item.start);
 					const end = eventDate(item.end);
@@ -63,7 +76,6 @@ export function useGoogleCalendar(active: boolean, date: Date, through?: Date) {
 				});
 				if (id === request.current) { setConnected(true); setAppointments(events); }
 			} else {
-				const feed = await invoke<string | null>("calendar_feed", { refresh });
 				const events = feed ? (await import("../googleCalendar")).readCalendarRange(feed, new Date(start), new Date(end)) : [];
 				if (id === request.current) { setConnected(!!feed); setAppointments(events); }
 			}

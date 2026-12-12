@@ -1,0 +1,18 @@
+.rabi-notice-settings .setting-group { overflow: visible; }
+.rabi-notice-settings-body .setting-item { border-top: 1px solid color-mix(in srgb, currentColor 7%, transparent); }
+.rabi-notice-settings .setting-info { min-width: 110px; }
+.rabi-notice-settings-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 5px; min-width: 0; }
+.rabi-notice-settings .settings-inline-action {
+	padding: 6px 10px;
+	border: 0;
+	border-radius: 8px;
+	background: color-mix(in srgb, #a989f7 25%, transparent);
+	color: inherit;
+	font: inherit;
+	font-size: 12px;
+	white-space: nowrap;
+	cursor: pointer;
+}
+.rabi-notice-settings .settings-inline-action:hover { background: color-mix(in srgb, #a989f7 40%, transparent); }
+.rabi-notice-settings .settings-inline-action:disabled { opacity: .5; cursor: default; }
+.rabi-notice-settings-error { display: block; padding: 7px 15px; }

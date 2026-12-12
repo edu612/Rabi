@@ -77,7 +77,7 @@ function ModeChoice({
 }
 
 type TourAnchor = "center" | "island";
-type PageKind = "welcome" | "intro" | "island-mode" | "controls" | "mixer" | "calendar" | "chat" | "shelf" | "moments" | "actions" | "island-shape" | "appearance" | "cleanup" | "privacy" | "notifications" | "clipboard" | "qr" | "preferences" | "finish";
+type PageKind = "welcome" | "intro" | "island-mode" | "controls" | "mixer" | "calendar" | "chat" | "shelf" | "moments" | "actions" | "island-shape" | "appearance" | "cleanup" | "privacy" | "notifications" | "clipboard" | "documents" | "qr" | "preferences" | "finish";
 
 function getSTEPS(): {
 	title: string;
@@ -161,6 +161,8 @@ function getSTEPS(): {
 		{ title: t("islandPrivacy.title"), description: t("islandPrivacy.guide"), anchor: "center", kind: "privacy" },
 		{ title: t("islandNotifications.title"), description: t("islandNotifications.guide"), anchor: "center", kind: "notifications" },
 		{ title: t("clipboardHistory.title"), description: t("clipboardHistory.guide"), anchor: "center", kind: "clipboard" },
+		{ title: t("documentTools.title"), description: t("guide.documentsHint"), anchor: "center", kind: "documents",
+			hints: [t("guide.editingHint"), t("guide.savedHint")] },
 		{ title: t("phoneShare.title"), description: t("phoneShare.guide"), anchor: "center", kind: "qr" },
 		{
 			title: t("settings.tabs.appearance"), description: t("guide.appearanceHint"), anchor: "center", kind: "appearance"
@@ -198,7 +200,7 @@ function TourPreview({ kind }: { kind: PageKind }) {
 	}
 	if (kind === "controls" || kind === "chat" || kind === "shelf" || kind === "moments" || kind === "actions" ||
 		kind === "mixer" || kind === "calendar" || kind === "appearance" || kind === "cleanup" ||
-		kind === "privacy" || kind === "notifications" || kind === "clipboard" || kind === "qr")
+		kind === "privacy" || kind === "notifications" || kind === "clipboard" || kind === "documents" || kind === "qr")
 		return <RabiGuidePreview key={kind} kind={kind} />;
 	return kind === "finish" ? (
 		<div className="onboarding-demo onboarding-demo-finish" aria-hidden="true">
@@ -462,6 +464,7 @@ export function Onboarding({
 					}
 				}}
 			>
+				<div className="onboarding-liquid" aria-hidden="true" />
 				<div className="onboarding-card" style={{ zoom: fitScale, width: CARD_WIDTH, height: CARD_HEIGHT }}>
 					<header className="onboarding-header">
 						<span>Rabi</span>

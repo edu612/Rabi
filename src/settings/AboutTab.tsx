@@ -7,6 +7,13 @@ import { GithubIcon } from "../icons";
 import { SettingRow } from "./SettingRow";
 import { t, useTranslation } from "../i18n";
 
+const installedNotes = {
+	"3.10.9": ["settings.about.release3109Downloads", "settings.about.release3109Capture", "settings.about.release3109Widgets", "settings.about.release3109Notes"],
+	"3.10.13": ["settings.about.release31013Shape", "settings.about.release31013Workspace", "settings.about.release31013Share"],
+	"3.10.16": ["settings.about.release31016Notifications", "settings.about.release31016Images", "settings.about.release31016Startup"],
+	"3.10.17": ["settings.about.release31017Documents", "settings.about.release31017Notices", "settings.about.release31017QrCalendar"]
+} as const;
+
 interface AboutTabProps {
 	appVersion: string;
 	autoUpdate: boolean;
@@ -37,6 +44,7 @@ export function AboutTab({
 	handleImportSettings
 }: AboutTabProps) {
 	useTranslation();
+	const notes = installedNotes[appVersion as keyof typeof installedNotes];
 	const [hasFeed, setHasFeed] = useState(false);
 	const updateBusy = updateStatus === "checking" || updateStatus === "downloading" || updateStatus === "installing";
 	useEffect(() => {
@@ -160,29 +168,18 @@ export function AboutTab({
 				)}
 			</div>
 
-			{((updateVersion && updateNotes) || appVersion === "3.10.9" || appVersion === "3.10.13") && (
+			{updateVersion && updateVersion !== appVersion && updateNotes && (
 				<section className="about-release-notes" aria-labelledby="about-release-heading">
-					<h2 id="about-release-heading">{t("settings.about.releaseNotesTitle", {
-						version: updateVersion && updateNotes ? updateVersion : appVersion
-					})}</h2>
-					{updateVersion && updateNotes ? (
-						<Markdown skipHtml allowedElements={["h2", "h3", "h4", "p", "ul", "ol", "li", "strong", "em", "code"]} unwrapDisallowed>
-							{updateNotes}
-						</Markdown>
-					) : appVersion === "3.10.13" ? (
-					<ul>
-						<li>{t("settings.about.release31013Shape")}</li>
-						<li>{t("settings.about.release31013Workspace")}</li>
-						<li>{t("settings.about.release31013Share")}</li>
-					</ul>
-				) : (
-					<ul>
-						<li>{t("settings.about.release3109Downloads")}</li>
-							<li>{t("settings.about.release3109Capture")}</li>
-							<li>{t("settings.about.release3109Widgets")}</li>
-							<li>{t("settings.about.release3109Notes")}</li>
-						</ul>
-					)}
+					<h2 id="about-release-heading">{t("settings.about.releaseNotesTitle", { version: updateVersion })}</h2>
+					<Markdown skipHtml allowedElements={["h2", "h3", "h4", "p", "ul", "ol", "li", "strong", "em", "code"]} unwrapDisallowed>
+						{updateNotes}
+					</Markdown>
+				</section>
+			)}
+			{notes && (
+				<section className="about-release-notes" aria-labelledby="about-installed-heading">
+					<h2 id="about-installed-heading">{t("settings.about.installedReleaseTitle", { version: appVersion })}</h2>
+					<ul>{notes.map((key) => <li key={key}>{t(key)}</li>)}</ul>
 				</section>
 			)}
 

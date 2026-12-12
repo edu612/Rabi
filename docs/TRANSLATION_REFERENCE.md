@@ -9,6 +9,48 @@ Headings follow the catalog's organization. Shared messages can appear on multip
 
 This page is generated from the [current English catalog](../src/i18n/locales/en.json), including text added since the latest release. Update the catalog rather than editing this reference. CI checks that the reference stays up to date.
 
+## Document Tools
+
+| Reference key | English text |
+| --- | --- |
+| `documentTools.wordDetail` | Simple text pages stay editable. Pages with images, scans, or graphics keep their appearance as pictures. |
+| `documentTools.wordLimit` | Word supports up to 250 pages per PDF and a file up to 150 MB. |
+| `documentTools.wordProgress` | Page {{current}} of {{total}} |
+| `documentTools.sizes` | {{before}} to {{after}} |
+| `documentTools.convertWord` | Convert to Word |
+| `documentTools.lightFilename` | smaller |
+| `documentTools.reduced` | Saved · {{before}} to {{after}} |
+| `documentTools.compressAndSave` | Shrink and save |
+| `documentTools.alreadySmall` | The original is already {{size}}. Rabi did not create a larger copy. |
+| `documentTools.title` | PDF and images |
+| `documentTools.operation` | Document tool |
+| `documentTools.imagesPdf` | Images to PDF |
+| `documentTools.compressPdf` | Shrink PDF |
+| `documentTools.word` | PDF to Word |
+| `documentTools.jpg` | To JPG |
+| `documentTools.png` | To PNG |
+| `documentTools.small` | Smaller |
+| `documentTools.balanced` | Balanced |
+| `documentTools.detail` | More detail |
+| `documentTools.quality` | Output quality |
+| `documentTools.images` | Images |
+| `documentTools.selection_one` | {{count}} file selected |
+| `documentTools.selection_other` | {{count}} files selected |
+| `documentTools.add` | Add files |
+| `documentTools.noPdf` | Choose a PDF from your PC or add it to the shelf. |
+| `documentTools.noImages` | Choose images from your PC or drop them onto the shelf. |
+| `documentTools.up` | Move {{name}} up |
+| `documentTools.down` | Move {{name}} down |
+| `documentTools.processing` | Processing… |
+| `documentTools.save` | Save result |
+| `documentTools.compressDetail` | Makes a lighter copy from page images. Text and links in the copy will no longer be interactive. |
+| `documentTools.pdfDetail` | Each image becomes a page. Use the arrows to set the order. |
+| `documentTools.imagesDetail` | Resize and convert locally. Multiple results are saved in a ZIP. |
+| `documentTools.limit` | Use up to 24 images or PDF pages and a PDF up to 150 MB. |
+| `documentTools.exists` | This name is already taken. Choose a new name to save the copy. |
+| `documentTools.input` | This file could not be read. Check that it opens and has no password. |
+| `documentTools.output` | Rabi could not finish saving the result. |
+
 ## Island Privacy
 
 | Reference key | English text |
@@ -25,6 +67,26 @@ This page is generated from the [current English catalog](../src/i18n/locales/en
 
 | Reference key | English text |
 | --- | --- |
+| `islandNotifications.guide` | The island shows new Windows notifications. Turn them off or pause for 15, 30, 60 or 120 minutes under Settings → Notch. |
+| `islandNotifications.disabledHint` | Alerts are turned off under Settings → Notch. |
+| `islandNotifications.settingsToggle` | Show Windows notifications |
+| `islandNotifications.settingsToggleHint` | Let the island appear when a new notification arrives. |
+| `islandNotifications.settingsPermission` | Allow access in Windows to show notifications here. |
+| `islandNotifications.settingsAccess` | Windows permission |
+| `islandNotifications.settingsRefresh` | Check again |
+| `islandNotifications.settingsUntil` | Paused until {{time}} |
+| `islandNotifications.settingsPauseHint` | Choose how long to silence alerts in Rabi. |
+| `islandNotifications.settingsScope` | Apps |
+| `islandNotifications.settingsDuration` | Duration |
+| `islandNotifications.settingsPauseAction` | Pause |
+| `islandNotifications.settingsSaveError` | Rabi could not save the notification settings. |
+| `islandNotifications.quiet` | Pause alerts |
+| `islandNotifications.quietActive` | Alerts paused |
+| `islandNotifications.quietApp` | {{app}} paused |
+| `islandNotifications.resume` | Resume |
+| `islandNotifications.allApps` | All apps |
+| `islandNotifications.minutes` | {{minutes}} min |
+| `islandNotifications.quietSummary` | While alerts were paused |
 | `islandNotifications.arrived` | New notification · {{app}} |
 | `islandNotifications.count_one` | {{count}} notification |
 | `islandNotifications.count_other` | {{count}} notifications |
@@ -40,7 +102,6 @@ This page is generated from the [current English catalog](../src/i18n/locales/en
 | `islandNotifications.failed` | Could not read or act on this notification. |
 | `islandNotifications.openApp` | Open app |
 | `islandNotifications.dismiss` | Dismiss from Windows |
-| `islandNotifications.guide` | Connect Windows notifications from the shelf to read alerts, open the app that sent them or dismiss them. Availability depends on Windows. |
 
 ## Clipboard History
 
@@ -68,12 +129,15 @@ This page is generated from the [current English catalog](../src/i18n/locales/en
 
 | Reference key | English text |
 | --- | --- |
+| `phoneShare.expiry` | Up to 2 GB. Scan within ten minutes. |
+| `phoneShare.resumeHint` | Resume in your phone's downloads while the QR stays open. |
+| `phoneShare.size` | This file exceeds the 2 GB sharing limit. |
+| `phoneShare.guide` | On the same Wi-Fi, scan the QR for a file up to 2 GB. Watch progress in the island. If the signal drops, keep the QR open and resume in your phone’s download manager. |
 | `phoneShare.title` | Share by QR |
 | `phoneShare.scanAndDownload` | Scan on the same Wi-Fi and tap Download. |
 | `phoneShare.download` | Download |
 | `phoneShare.transferring` | Sending the file to your phone… |
 | `phoneShare.retry` | The download was interrupted. Tap Download again on your phone. |
-| `phoneShare.expiry` | A single download. The link expires in two minutes. |
 | `phoneShare.code` | File download QR code |
 | `phoneShare.loading` | Preparing the local link… |
 | `phoneShare.expired` | This link has expired. |
@@ -83,7 +147,6 @@ This page is generated from the [current English catalog](../src/i18n/locales/en
 | `phoneShare.file` | Choose a local file of up to 512 MB. |
 | `phoneShare.again` | New QR code |
 | `phoneShare.drop` | Drop here to share by QR |
-| `phoneShare.guide` | Drag a file onto Share by QR in the shelf, or open its QR button. Scan it on the same Wi-Fi and tap Download. |
 
 ## Shared controls
 
@@ -196,6 +259,7 @@ This page is generated from the [current English catalog](../src/i18n/locales/en
 
 | Reference key | English text |
 | --- | --- |
+| `islandDownloads.fileSaved` | File saved |
 | `islandDownloads.title` | Downloads |
 | `islandDownloads.on` | Alerts on |
 | `islandDownloads.off` | Alerts off |
@@ -216,6 +280,14 @@ This page is generated from the [current English catalog](../src/i18n/locales/en
 
 | Reference key | English text |
 | --- | --- |
+| `googleCalendar.connectingLink` | Checking… |
+| `googleCalendar.connectedLink` | Connected via iCal |
+| `googleCalendar.linkAddressError` | Paste the address from Integrate calendar in Google Calendar. It should end in basic.ics. |
+| `googleCalendar.linkAccessError` | Google denied access to this link. Copy the current secret iCal address from Google Calendar. |
+| `googleCalendar.linkFormatError` | The address did not return an iCal calendar. Check the link in Google Calendar. |
+| `googleCalendar.linkSizeError` | This calendar exceeds the 4 MB limit. |
+| `googleCalendar.linkNetworkError` | Rabi could not reach Google. Check the connection and try again. |
+| `googleCalendar.linkStorageError` | Rabi could not save the iCal address. |
 | `googleCalendar.accountTitle` | Connect your Google calendar |
 | `googleCalendar.connectedAccount` | Google account connected |
 | `googleCalendar.googleSignIn` | Continue with Google |
@@ -473,6 +545,13 @@ This page is generated from the [current English catalog](../src/i18n/locales/en
 
 | Reference key | English text |
 | --- | --- |
+| `settings.about.release31017Documents` | Convert images and PDFs. Word export now supports up to 250 pages and keeps visual pages as pictures. |
+| `settings.about.release31017Notices` | Pause alerts from Settings. Saved files show their location without filling the shelf. |
+| `settings.about.release31017QrCalendar` | Send up to 2 GB by QR with progress and resume. Google Calendar can use the iCal link as its active source. |
+| `settings.about.installedReleaseTitle` | What's new in your version · {{version}} |
+| `settings.about.release31016Notifications` | The island shows new Windows notifications and clears them with one click. |
+| `settings.about.release31016Images` | Larger image editor with Ctrl + wheel zoom and text selection over the image. |
+| `settings.about.release31016Startup` | The installer repairs the launch path when Start with Windows is enabled. |
 | `settings.about.basedOn` | Based on Bloom by |
 | `settings.about.rabiDevelopment` | Rabi development by |
 | `settings.about.eduardoGithub` | Open Mordecai-Edu62's GitHub profile |
@@ -528,8 +607,12 @@ This page is generated from the [current English catalog](../src/i18n/locales/en
 
 | Reference key | English text |
 | --- | --- |
+| `guide.calendarHint` | Open Google Calendar after ChatGPT. Connect a Google account or use the secret iCal address from Integrate calendar. |
+| `guide.documentsHint` | Open PDF and images in the shelf. Combine or convert images, shrink a PDF or export it to Word. |
+| `guide.editingHint` | In the image editor, use Ctrl + wheel to zoom and select text right on the image. |
+| `guide.savedHint` | The save alert opens the destination folder. Add the result to the shelf yourself if you want to keep it there. |
+| `guide.documentsFullHint` | Convert PDFs of up to 250 pages to Word or shrink PDFs and convert images. Pure text stays editable, and pages with pictures keep their appearance. Click the save alert to find the file. |
 | `guide.mixerHint` | Open Volume in Control Center to adjust or mute each app on its own. |
-| `guide.calendarHint` | Open Google Calendar after ChatGPT. Sign in with Google, then pick a day to see its events. The island folds away when your pointer leaves, even during sign-in. |
 | `guide.appearanceHint` | Pick a theme in Appearance and adjust the custom color live. The language menu is in General. |
 | `guide.cleanupHint` | Tap the Rabi icon in Control Center to clean older temporary files. It spins while working and shows the result when done. |
 | `guide.exampleApp` | Browser |

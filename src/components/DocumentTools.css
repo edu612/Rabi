@@ -1,0 +1,68 @@
+.rabi-document-tools { gap: 9px; }
+.rabi-document-operations { display: flex; gap: 5px; flex-wrap: wrap; }
+.rabi-document-operations button {
+	flex: 1 1 auto;
+	display: grid;
+	place-items: center;
+	gap: 5px;
+	padding: 9px 7px;
+	border: 0;
+	border-radius: 12px;
+	background: color-mix(in srgb, currentColor 6%, transparent);
+	color: inherit;
+	font: inherit;
+	font-size: 11px;
+	cursor: pointer;
+	transition: background .18s, transform .18s;
+}
+.rabi-document-operations button:hover { background: #a68af133; transform: translateY(-1px); }
+.rabi-document-operations button[aria-pressed="true"] { background: #a68af142; }
+.rabi-document-operations svg { color: #c8b4ff; }
+.rabi-document-detail { margin: 0; font-size: 12px; color: var(--bloom-text-muted); line-height: 1.4; }
+.rabi-document-files { display: grid; gap: 5px; padding: 8px; border-radius: 13px; background: var(--workspace-surface); }
+.rabi-document-file-heading, .rabi-document-file, .rabi-document-quality, .rabi-document-footer { display: flex; align-items: center; gap: 6px; }
+.rabi-document-file-heading { justify-content: space-between; }
+.rabi-document-file-heading strong { font-size: 12px; }
+.rabi-document-list { display: grid; gap: 3px; max-height: 130px; overflow: auto; scrollbar-width: none; }
+.rabi-document-file { min-width: 0; border-radius: 8px; background: color-mix(in srgb, currentColor 4%, transparent); }
+.rabi-document-file[data-selected="true"] { background: #b094fa21; }
+.rabi-document-file button {
+	border: 0; background: transparent; color: inherit; cursor: pointer;
+	display: flex; align-items: center; gap: 6px; padding: 5px; min-width: 0;
+}
+.rabi-document-file button[aria-pressed] { flex: 1; }
+.rabi-document-file button > span { width: 18px; height: 18px; display: grid; place-items: center; border-radius: 5px; background: #a68af130; font-size: 10px; flex: none; }
+.rabi-document-file strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
+.rabi-document-order { display: flex; flex: none; }
+.rabi-document-file button:disabled { cursor: default; opacity: .45; }
+.rabi-document-quality { justify-content: space-between; }
+.rabi-document-status { padding: 5px 7px; border-radius: 6px; background: var(--workspace-surface); }
+.rabi-document-footer { justify-content: flex-end; flex-wrap: wrap; padding-bottom: 2px; }
+.rabi-document-footer progress { max-width: 34%; accent-color: #b49afa; }
+@media (prefers-reduced-motion: reduce) {
+	.rabi-document-operations button, .rabi-document-operations button:hover { transition: none; transform: none; }
+}
+.rabi-document-entry {
+	display: flex; align-items: center; gap: 8px;
+	width: 100%; padding: 4px 8px 4px 5px;
+	border: 0; border-radius: 10px; background: color-mix(in srgb, currentColor 5%, transparent);
+	color: inherit; font: inherit; cursor: pointer; flex: none;
+	transition: background .18s ease-out;
+}
+.rabi-document-entry:hover { background: #aa8efa35; }
+.rabi-document-entry i { display: grid; place-items: center; flex: 0 0 24px; height: 24px; border-radius: 7px; color: #cdb8ff; background: #aa8efa25; }
+.rabi-document-entry > strong { text-align: start; flex: 1; font-size: 12px; }
+.rabi-document-entry > svg { opacity: .66; }
+
+.rabi-shelf-tool.rabi-document-tools { overflow: hidden; }
+.rabi-document-body { display: grid; align-content: start; gap: 9px; flex: 1 1 auto; min-height: 0; overflow: auto; scrollbar-width: none; }
+.rabi-workspace-tools:has(+ .rabi-document-entry) { flex-shrink: 0; margin-bottom: 0; }
+.rabi-document-entry { width: min(100%, 206px); margin-block: 9px 6px; align-self: flex-start; }
+
+.rabi-document-operations button { border: 1px solid transparent; min-height: 51px; padding: 6px; line-height: 1.17; }
+.rabi-document-operations button[aria-pressed="true"] { border-color: #a68af151; background: linear-gradient(155deg, #a68af145, #a68af122); }
+.rabi-document-detail { padding: 7px 9px; border-radius: 9px; background: color-mix(in srgb, currentColor 4%, transparent); }
+.rabi-document-files { padding: 8px 10px; }
+.rabi-document-footer { border-top: 1px solid color-mix(in srgb, currentColor 8%, transparent); padding-top: 7px; }
+.rabi-document-footer small { margin-inline-end: auto; }
+.rabi-download-notice .rabi-saved-location { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

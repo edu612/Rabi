@@ -253,3 +253,5 @@
 .rabi-notice-list .rabi-window-notice { border-radius: 12px; padding-block: 7px; }
 .rabi-notice-feedback { padding: 7px 9px; border-radius: 8px; background: var(--workspace-surface); }
 @media (prefers-reduced-motion: reduce) { .rabi-windows-toast-icon svg { animation: none; } }
+
+.rabi-share-meter { display: flex; gap: 8px; align-items: center; font-size: 11px; font-variant-numeric: tabular-nums; }

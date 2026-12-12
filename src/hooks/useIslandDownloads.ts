@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { useSettingsSync } from "./useSettingsSync";
 
 const setting = "bloom-download-notices";
 export type IslandDownload = { path: string; name: string; bytes: number; modifiedAt: number };
+type SavedFile = { path: string; name: string; folder: string; detail?: string };
 type Status = { available: boolean; items: IslandDownload[] };
 
 export function useIslandDownloads(main: boolean, visible: boolean) {
@@ -12,6 +13,8 @@ export function useIslandDownloads(main: boolean, visible: boolean) {
 	const [available, setAvailable] = useState<boolean | null>(null);
 	const [items, setItems] = useState<IslandDownload[]>([]);
 	const [pending, setPending] = useState<IslandDownload | null>(null);
+	const [saved, setSaved] = useState<SavedFile | null>(null);
+	const recentSave = useRef<{ path: string; time: number } | null>(null);
 	const [unread, setUnread] = useState(0);
 	useSettingsSync({ [setting]: { set: setEnabled, defaultValue: true } });
 
@@ -30,6 +33,9 @@ export function useIslandDownloads(main: boolean, visible: boolean) {
 				if (disposed || !enabled) return;
 				observed = true;
 				setItems((previous) => [payload, ...previous.filter((item) => item.path !== payload.path)].slice(0, 12));
+				const previous = recentSave.current;
+				if (previous && Date.now() - previous.time < 20_000 &&
+					previous.path.toLowerCase().replace(/\//g, "\\") === payload.path.toLowerCase().replace(/\//g, "\\")) return;
 				setPending(payload);
 				setUnread((count) => Math.min(count + 1, 12));
 			}),
@@ -57,9 +63,23 @@ export function useIslandDownloads(main: boolean, visible: boolean) {
 		return () => window.clearTimeout(timer);
 	}, [pending, visible]);
 
+	useEffect(() => {
+		if (!saved || !visible) return;
+		const timer = window.setTimeout(() => setSaved(null), 8_000);
+		return () => window.clearTimeout(timer);
+	}, [saved, visible]);
+
 	return {
 		enabled, available, items, unread,
-		notice: enabled && visible ? pending : null,
+		notice: enabled && visible && !saved ? pending : null,
+		saved: visible ? saved : null,
+		notifySaved(path: string, detail?: string) {
+			const split = Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\"));
+			recentSave.current = { path, time: Date.now() };
+			setPending((old) => old?.path.toLowerCase() === path.toLowerCase() ? null : old);
+			setSaved({ path, name: path.slice(split + 1), folder: split === 2 ? path.slice(0, 3) : path.slice(0, split), detail });
+		},
+		clearSaved: () => setSaved(null),
 		markRead: () => { setPending(null); setUnread(0); },
 		async toggle() {
 			const value = String(!enabled);

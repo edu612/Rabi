@@ -1,11 +1,11 @@
 import { useEffect, useState, type CSSProperties } from "react";
-import { Archive, ArrowRight, Bell, Bluetooth, Bookmark, CalendarDays, CalendarPlus, Camera, Check, ClipboardList, Inbox, MapPin, MessageCircle, Mic, PanelsTopLeft, Pin, QrCode, Sun, Volume2, VolumeX, Wifi } from "lucide-react";
+import { Archive, ArrowRight, Bell, Bluetooth, Bookmark, CalendarDays, CalendarPlus, Camera, Check, ClipboardList, FileText, Inbox, MapPin, MessageCircle, Mic, PanelsTopLeft, Pin, QrCode, Sun, Volume2, VolumeX, Wifi } from "lucide-react";
 import { t, tCount, useTranslation } from "../i18n";
 import { ChatActivitySignal, type ChatActivity } from "./ChatActivity";
 import { RabiLevel } from "./RabiLevel";
 import "./RabiGuidePreview.css";
 
-export const guidePreviews = ["controls", "chat", "shelf", "moments", "actions", "mixer", "calendar", "appearance", "cleanup", "privacy", "notifications", "clipboard", "qr"] as const;
+export const guidePreviews = ["controls", "chat", "shelf", "moments", "actions", "mixer", "calendar", "appearance", "cleanup", "privacy", "notifications", "clipboard", "documents", "qr"] as const;
 export type GuidePreviewKind = (typeof guidePreviews)[number];
 const GUIDE_IMAGE_FORMAT = "application/x-rabi-guide-image";
 
@@ -27,6 +27,9 @@ export function RabiGuidePreview({ kind }: { kind: GuidePreviewKind }) {
 	const [cleanStep, setCleanStep] = useState<"idle" | "working" | "done">("idle");
 	const [chatSignal, setChatSignal] = useState<ChatActivity>("thinking");
 	const [samplePinned, setSamplePinned] = useState(false);
+	const [pdfTool, setPdfTool] = useState<"images" | "reduce" | "word">("images");
+	const [sampleSaved, setSampleSaved] = useState(false);
+	const [sharePercent, setSharePercent] = useState(0);
 
 	useEffect(() => {
 		if (cleanStep !== "working") return;
@@ -39,7 +42,9 @@ export function RabiGuidePreview({ kind }: { kind: GuidePreviewKind }) {
 	</div>;
 	if (kind === "notifications") return <div className="rabi-guide-demo rabi-guide-utility">
 		<span><Bell size={18} />{t("islandNotifications.title")}</span>
-		<span className="rabi-guide-utility-actions"><b>{t("islandNotifications.openApp")}</b><b>{t("islandNotifications.dismiss")}</b></span>
+		<span className="rabi-guide-utility-actions"><button type="button" aria-pressed={muted} onClick={() => setMuted(!muted)}>
+			{t(muted ? "islandNotifications.resume" : "islandNotifications.quiet")}
+		</button><b>{t("islandNotifications.minutes", { minutes: 30 })}</b></span>
 	</div>;
 	if (kind === "clipboard") return <div className="rabi-guide-demo rabi-guide-utility">
 		<span><ClipboardList size={18} />{t("clipboardHistory.search")}</span>
@@ -47,7 +52,19 @@ export function RabiGuidePreview({ kind }: { kind: GuidePreviewKind }) {
 			aria-pressed={samplePinned} onClick={() => setSamplePinned(!samplePinned)}><Pin size={15} /></button></span>
 	</div>;
 	if (kind === "qr") return <div className="rabi-guide-demo rabi-guide-utility rabi-guide-qr">
-		<QrCode size={54} aria-hidden="true" /><span>{t("phoneShare.expiry")}</span>
+		<QrCode size={44} aria-hidden="true" /><span><progress value={sharePercent} max={100} aria-label={t("phoneShare.transferring")} />{sharePercent}%</span>
+		<button type="button" onClick={() => setSharePercent((value) => value >= 100 ? 0 : value + 25)}>{t("phoneShare.download")}</button>
+	</div>;
+
+	if (kind === "documents") return <div className="rabi-guide-demo rabi-guide-documents">
+		<div className="rabi-guide-buttons">
+			{(["images", "reduce", "word"] as const).map((tool) => <button key={tool} type="button" aria-pressed={pdfTool === tool}
+				onClick={() => { setPdfTool(tool); setSampleSaved(false); }}>
+				{t(tool === "images" ? "documentTools.imagesPdf" : tool === "reduce" ? "documentTools.compressPdf" : "documentTools.word")}
+			</button>)}
+		</div>
+		<button type="button" className="rabi-guide-doc-save" onClick={() => setSampleSaved(true)}><FileText size={14} />
+			{t(sampleSaved ? "islandDownloads.fileSaved" : "documentTools.save")}</button>
 	</div>;
 
 	if (kind === "mixer") return (
