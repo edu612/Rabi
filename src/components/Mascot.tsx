@@ -24,16 +24,32 @@ function findParts(svg: SVGSVGElement): Parts {
 	return { named, floats: [...svg.querySelectorAll("[data-float]")], closed: null };
 }
 
+const STILL_CUES: Partial<Record<MascotCue, Partial<Pose>>> = {
+	"agent-thinking": { headRot: 6, armR: 94 },
+	"agent-ready": { armR: 65 },
+	download: { armR: 78 },
+	reminder: { armR: 78 }
+};
+
 const n = (value: number) => value.toFixed(2);
 
 function draw(parts: Parts, pose: Pose, time: number): void {
 	const set = (part: string, transform: string) => parts.named[part]?.setAttribute("transform", transform);
-	set("body", `translate(${n(pose.x)} ${n(pose.y)}) rotate(${n(pose.rot)} 16 33) translate(16 33) scale(${n((1 + pose.squash * 0.75) * pose.facing)} ${n(1 - pose.squash)}) translate(-16 -33)`);
+	const body = `translate(${n(pose.x)} ${n(pose.y)}) rotate(${n(pose.rot)} 16 33) translate(16 33) scale(${n((1 + pose.squash * 0.75) * pose.facing)} ${n(1 - pose.squash)}) translate(-16 -33)`;
+	set("body", body);
+	set("prop-body", body);
 	set("head", `translate(${n(pose.headX)} ${n(pose.headY)}) rotate(${n(pose.headRot)} 16 25)`);
 	set("ear-left", `rotate(${n(-pose.earL)} 12 14)`);
 	set("ear-right", `rotate(${n(pose.earR)} 20 14)`);
 	set("arm-left", `rotate(${n(pose.armL)} 10.8 27)`);
 	set("arm-right", `rotate(${n(-pose.armR)} 21.2 27)`);
+	set("thought", `translate(${n(pose.headX)} ${n(pose.headY)}) rotate(${n(pose.headRot * 0.55)} 16 25)`);
+	if (parts.named.grip) {
+		const angle = pose.armR * Math.PI / 180;
+		const handX = 21.2 + Math.sin(angle) * 3.6;
+		const handY = 27 + Math.cos(angle) * 3.6;
+		set("grip", `translate(${n(handX)} ${n(handY)}) rotate(${n((65 - pose.armR) * 0.46)})`);
+	}
 	parts.named.leds?.setAttribute("opacity", n(Math.max(0, Math.min(1, pose.lights))));
 	set("tail", "rotate(" + n(pose.tail + pose.rot * 1.3 + pose.armR * 0.13) + " 21 30)");
 	set("foot-left", `translate(0 ${n(-pose.footL)})`);
@@ -101,9 +117,9 @@ export const Mascot = memo(function Mascot({
 		motion.current!.character = character;
 		motion.current!.setMood(mood);
 		if (still && ref.current) {
-			draw(findParts(ref.current), { ...new MascotMotion().pose, ...STILL[mood] }, 0.6);
+			draw(findParts(ref.current), { ...new MascotMotion().pose, ...STILL[mood], ...(cue ? STILL_CUES[cue] : {}) }, 0.6);
 		}
-	}, [mood, still, character, headphones]);
+	}, [mood, still, character, headphones, cue, cueRevision]);
 
 	useEffect(() => {
 		if (petted > 0) motion.current!.play("pet");
@@ -111,11 +127,12 @@ export const Mascot = memo(function Mascot({
 
 	useEffect(() => {
 		motion.current!.setRinging(cue === "timer" && active && !still);
+		motion.current!.setProp(active && !still ? cue : undefined);
 		if (!active || still) return;
 		if (cue === "feed") motion.current!.play("feed");
-		else if (cue === "catch" || cue === "download" || cue === "reminder") motion.current!.play("catch");
+		else if (cue === "catch") motion.current!.play("catch");
 		else if (cue === "agent-attention") motion.current!.play("wave");
-		else if (cue === "sent" || cue === "agent-ready") motion.current!.play("hop");
+		else if (cue === "sent") motion.current!.play("hop");
 	}, [active, cue, cueRevision, still]);
 
 	useEffect(() => {
@@ -136,8 +153,8 @@ export const Mascot = memo(function Mascot({
 		};
 		frame = requestAnimationFrame(tick);
 		return () => cancelAnimationFrame(frame);
-		// Moods and headphones draw different parts.
-	}, [active, still, mood, headphones, restFps, sound, character]);
+		// A different mood, accessory, or character can replace part of the SVG.
+	}, [active, still, mood, headphones, restFps, sound, character, cue, cueRevision]);
 
 	useEffect(() => {
 		if (!active || still || sound || mood !== "dancing") return;

@@ -1,4 +1,4 @@
-import type { MascotCharacter, MascotMood } from "./mascot";
+import type { MascotCharacter, MascotCue, MascotMood } from "./mascot";
 
 /*
  * The mascots' body language. A choreography gives the pose it aims for, and
@@ -446,6 +446,7 @@ export class MascotMotion {
 	character: MascotCharacter = "rabbit";
 	time = 0;
 	private ringingSince: number | undefined;
+	private prop: { cue: MascotCue; at: number } | undefined;
 	private velocity = Object.fromEntries(CHANNELS.map((key) => [key, 0])) as Record<keyof Pose, number>;
 	private action: { name: Action; at: number; side: number } | null = null;
 	private nextAction = 1.2;
@@ -468,6 +469,7 @@ export class MascotMotion {
 	/** True while the pose changes fast enough to need every frame. */
 	get lively(): boolean {
 		return this.ringingSince !== undefined || this.mood === "dancing" || this.mood === "hot" || this.action !== null ||
+			(this.prop !== undefined && this.time - this.prop.at < 1.4) ||
 			CHANNELS.some((key) => Math.abs(this.velocity[key]) > SETTLED_SPEED);
 	}
 
@@ -483,6 +485,14 @@ export class MascotMotion {
 
 	setRinging(ringing: boolean): void {
 		this.ringingSince = ringing ? (this.ringingSince ?? this.time) : undefined;
+	}
+
+	setProp(cue?: MascotCue): void {
+		if (cue === "agent-thinking" || cue === "agent-ready" || cue === "download" || cue === "reminder") {
+			this.prop = { cue, at: this.time };
+			return;
+		}
+		this.prop = undefined;
 	}
 
 	play(action: Action): void {
@@ -558,8 +568,40 @@ export class MascotMotion {
 				this.action = null;
 				this.nextAction = t + 0.5 + this.random() * 1.6;
 			}
-		} else if (this.mood === "calm" && t >= this.nextAction) {
+		} else if (!this.prop && this.mood === "calm" && t >= this.nextAction) {
 			this.play(CALM_MIX[Math.min(CALM_MIX.length - 1, Math.floor(this.random() * CALM_MIX.length))]);
+		}
+		if (this.prop) {
+			const elapsed = t - this.prop.at;
+			const settle = Math.max(0, 1 - elapsed / 1.2);
+			switch (this.prop.cue) {
+				case "agent-thinking": {
+					const glance = (1 - Math.cos(elapsed * TAU / 2.7)) * 0.5;
+					pose.headRot += glance * 8;
+					pose.headY -= glance * 0.7;
+					pose.look += glance * 0.85;
+					if (this.mood === "calm" && !this.action) pose.armR += glance * 117;
+					break;
+				}
+				case "agent-ready": {
+					const wave = Math.sin(elapsed * TAU * 3) * (6 + 31 * settle);
+					pose.armR = 65 + wave;
+					pose.headRot += 5 - wave * 0.2;
+					pose.look += 0.75;
+					pose.y -= Math.abs(wave) * settle * 0.055;
+					break;
+				}
+				case "download":
+				case "reminder": {
+					const present = (1 - Math.cos(Math.min(elapsed / 0.48, 1) * Math.PI)) * 0.5;
+					const nod = Math.sin(elapsed * TAU * 2.2) * settle;
+					pose.armR = 38 + present * 40 + nod * 16;
+					pose.headRot += 7 + nod * 8;
+					pose.headY += nod * 1.1;
+					pose.look += 0.9;
+					break;
+				}
+			}
 		}
 		return pose;
 	}

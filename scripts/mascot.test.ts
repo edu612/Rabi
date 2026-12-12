@@ -179,6 +179,36 @@ describe("mascot motion", () => {
 		}
 	});
 
+	test("raises the flag and holds up each card until its cue ends", () => {
+		for (const cue of ["agent-ready", "reminder", "download"] as const) {
+			const motion = new MascotMotion(() => 0.5);
+			motion.setProp(cue);
+			run(motion, 1.5);
+			expect(motion.pose.armR).toBeGreaterThan(50);
+			expect(motion.pose.look).toBeGreaterThan(0.5);
+			motion.setProp();
+			run(motion, 0.3);
+			expect(motion.pose.armR).toBeLessThan(30);
+		}
+	});
+
+	test("looks at the thought bubble while preserving the dance steps", () => {
+		const dancing = new MascotMotion(() => 0.5);
+		const thinking = new MascotMotion(() => 0.5);
+		for (const motion of [dancing, thinking]) motion.setMood("dancing");
+		thinking.setProp("agent-thinking");
+		for (let frame = 0; frame < 90; frame++) {
+			for (const motion of [dancing, thinking]) {
+				if (frame % 30 === 0) motion.hear([1, 1, 1]);
+				else motion.hear([0.1, 0.1, 0.1]);
+				motion.advance(1 / 60);
+			}
+			expect(thinking.pose.footL).toBe(dancing.pose.footL);
+			expect(thinking.pose.footR).toBe(dancing.pose.footR);
+		}
+		expect(thinking.pose.headRot - dancing.pose.headRot).toBeGreaterThan(3);
+	});
+
 	test("rings for as long as the alert is active and then stops", () => {
 		const motion = new MascotMotion(() => 0.5);
 		motion.setRinging(true);

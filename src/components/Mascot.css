@@ -96,8 +96,18 @@
 }
 .activity-bubble.shelf-bubble .mascot { width: 15px; height: 16px; }
 
-.mascot-thought { animation: mascot-thought 2s ease-in-out infinite; }
-.mascot-flag { animation: mascot-notice 550ms ease-out both; }
-.mascot-notice-card { animation: mascot-notice 450ms ease-out both; }
+.mascot-thought { animation: mascot-thought 2.7s ease-in-out infinite; }
+.mascot-thought-dot { animation: mascot-thought-dot 1.55s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.mascot-flag-cloth { animation: mascot-flag-cloth 620ms ease-in-out infinite; transform-box: fill-box; transform-origin: left center; }
+.mascot-notice-card { animation: mascot-card-open 420ms ease-out both; transform-box: fill-box; transform-origin: left bottom; }
+
 @keyframes mascot-thought { 50% { translate: 0 -1.6px; } }
-@keyframes mascot-notice { from { translate: 0 5px; opacity: 0; } }
+@keyframes mascot-thought-dot {
+	0%, 60%, 100% { opacity: .62; }
+	30% { opacity: 1; scale: 1.22; }
+}
+@keyframes mascot-flag-cloth { 50% { transform: skewY(14deg) scaleX(.82); } }
+@keyframes mascot-card-open {
+	from { opacity: 0; rotate: -52deg; scale: .65; }
+	70% { rotate: 7deg; }
+}

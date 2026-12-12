@@ -3056,6 +3056,7 @@ function App() {
 		mediaInfo.has_media &&
 		(!musicActivityVisible || !settingsMusicCompactNotch);
 	const showCompactMusicIcons = isMusicMode || showMusicOnStatusHover;
+	const showCompactVisualizer = showCompactMusicIcons && settingsVisualizerEnabled && !mascotOnIsland;
 
 	// The 24-hour clock is ~16px narrower than the 12-hour one.
 	const clock24hTrim = timeFormat24h ? 16 : 0;
@@ -3097,8 +3098,15 @@ function App() {
 		if (bloomMode === "shelf" || isCommandCenterOpen) return Math.min(COMMAND_CENTER_WIDTH, window.innerWidth / scale - 24);
 		if (isNetworkPanel) return NETWORK_PANEL_WIDTH;
 		if (bloomMode === "devices") return 350;
-		if (showMusicOnStatusHover) {
-			return 170 + (settingsVisualizerEnabled ? 30 : 0);
+		if (showCompactMusicIcons) {
+			if (isMusicOpen) return Math.min(mediaLayout === "compact" ? 300 : 340, window.innerWidth / scale - 24);
+			const refugeWidth = mascotEnabled ? 26 : 0;
+			const visualizerWidth = showCompactVisualizer ? 30 : 0;
+			const leftWidth = refugeWidth + visualizerWidth + (refugeWidth && visualizerWidth ? 8 : 0);
+			const rightWidth = settingsAlbumArtEnabled || showMusicOnStatusHover ? 24 : 0;
+			const clockWidth = timeFormat24h ? 66 : 94;
+			// Reserve equal columns so the visualizer and refuge never run into the clock.
+			return Math.min(Math.max(140, clockWidth + 2 * (Math.max(leftWidth, rightWidth) + 16)), window.innerWidth / scale - 24);
 		}
 		if (bloomMode === "status" && isHovered) {
 			const totalWidgets = statusWidgets.left.length + statusWidgets.right.length;
@@ -3107,15 +3115,7 @@ function App() {
 		if (isMusicOpen) return Math.min(mediaLayout === "compact" ? 300 : 340, window.innerWidth / scale - 24);
 		if ((showPowerPulse || showLowBatteryPulse || showUpdatePulse) && !isHovered) return 200;
 
-		let w = 140 - clock24hTrim;
-		if (isMusicMode) {
-			if (settingsVisualizerEnabled && isPlaying) w += 30;
-			if (settingsAlbumArtEnabled) w += 30;
-		}
-		// Both sides are equal, so this leaves the rabbit clear of the clock.
-		if (mascotEnabled) w = Math.max(w, 172 - clock24hTrim);
-
-		return w;
+		return (mascotEnabled ? 172 : 140) - clock24hTrim;
 	};
 
 	const availablePanelHeight = window.innerHeight / scale - islandInset - 12;
@@ -3477,7 +3477,7 @@ function App() {
 													) : (
 														<motion.div
 															key="standard-view"
-															className="main-row-inner"
+															className={showCompactMusicIcons ? "main-row-inner has-compact-music" : "main-row-inner"}
 															initial={{ opacity: 0 }}
 															animate={{ opacity: 1 }}
 															exit={{ opacity: 0 }}
@@ -3500,20 +3500,11 @@ function App() {
 																		)}
 																	</button>
 																)}
-																{/* The dancing mascot takes the bars' place, so the pill keeps its width. */}
-																{showCompactMusicIcons && settingsVisualizerEnabled && !mascotOnIsland ? (
-																	<AnimatePresence>
-																		{settingsVisualizerEnabled && (
-																			<motion.div
-																				key="visualizer"
-																				initial={{ scale: 0.8, opacity: 0 }}
-																				animate={{ scale: 1, opacity: 1 }}
-																				exit={{ scale: 0.8, opacity: 0 }}
-																			>
-																				<Visualizer isPlaying={isPlaying} />
-																			</motion.div>
-																		)}
-																	</AnimatePresence>
+																{showCompactVisualizer ? (
+																	<motion.div key="visualizer" className="compact-visualizer"
+																		initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
+																		<Visualizer isPlaying={isPlaying} />
+																	</motion.div>
 																) : !showCompactMusicIcons &&
 																	  isHovered &&
 																  statusWidgets.left.length > 0 ? (

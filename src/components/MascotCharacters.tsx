@@ -65,11 +65,20 @@ export function Robot({ mood, headphones }: CharacterProps) {
 }
 
 export function MascotAccessory({ cue, character, progress }: { cue: MascotCue; character: MascotCharacter; progress: number }) {
-	if (cue === "agent-thinking") return <g className="mascot-prop mascot-thought" transform="translate(20 3)">
-		<circle cx=".5" cy="10.2" r="1" fill="#c1b2f4" />
-		<circle cx="2.7" cy="8" r="1.4" fill="#c1b2f4" />
-		<rect x="1" y="0" width="13" height="6.2" rx="3.1" fill="#e6dcff" />
-		{[4, 7.5, 11].map((x) => <circle key={x} cx={x} cy="3.1" r=".8" fill="#5d4979" />)}
+	if (cue === "agent-thinking") return <g data-part="prop-body">
+		<g data-part="thought">
+			<g transform="translate(21 3)">
+				<g className="mascot-prop mascot-thought">
+					<circle className="mascot-prop mascot-thought-dot" cx=".5" cy="10.2" r="1" fill="#c1b2f4" />
+					<circle className="mascot-prop mascot-thought-dot" style={{ animationDelay: "140ms" }} cx="2.7" cy="8" r="1.4" fill="#c1b2f4" />
+					<rect x="1" y="0" width="11" height="6.2" rx="3.1" fill="#e6dcff" />
+					{[4, 6.5, 9].map((x, index) => (
+						<circle className="mascot-prop mascot-thought-dot" style={{ animationDelay: (index + 2) * 140 + "ms" }}
+							key={x} cx={x} cy="3.1" r=".8" fill="#5d4979" />
+					))}
+				</g>
+			</g>
+		</g>
 	</g>;
 
 	if (cue === "agent-attention" || cue === "agent-warning") return <g className="mascot-prop mascot-status-mark" transform="translate(24 3)">
@@ -77,16 +86,27 @@ export function MascotAccessory({ cue, character, progress }: { cue: MascotCue; 
 		<path d="M3 2.4v2.7m0 1.5v.1" fill="none" stroke="#67352f" strokeWidth="1.25" strokeLinecap="round" />
 	</g>;
 
-	if (cue === "agent-ready") return <g className="mascot-prop mascot-flag" transform="translate(23 10)">
-		<path d="M1 0v13" fill="none" stroke="#d2e6ec" strokeWidth="1.1" strokeLinecap="round" />
-		<path d="M1 .4Q5-1 11 .6L8 4.1l3 2.6Q5 5.1 1 6.5Z" fill="#85e5c5" stroke="#3c8c7a" strokeWidth=".65" />
+	const paw = character === "cat" ? "#ffcb89" : character === "robot" ? "#7888bd" : "var(--fur)";
+
+	if (cue === "agent-ready") return <g data-part="prop-body">
+		<g data-part="grip" transform="translate(24.5 28.5)">
+			<path d="M0-15v15" fill="none" stroke="#d2e6ec" strokeWidth="1.1" strokeLinecap="round" />
+			<path className="mascot-prop mascot-flag-cloth" d="M0-15q3-1.6 7 0L5-12l2 2.3Q3-11 0-9.6Z"
+				fill="#85e5c5" stroke="#3c8c7a" strokeWidth=".65" />
+			<ellipse cx="-.4" cy=".1" rx="1.45" ry="1.3" fill={paw} />
+		</g>
 	</g>;
 
-	if (cue === "reminder" || cue === "download") return <g className="mascot-prop mascot-notice-card" transform="translate(20 19)">
-		<rect width="11.5" height="11.5" rx="2" fill={cue === "reminder" ? "#ffda9c" : "#a9eadc"} stroke="#4c6179" strokeWidth=".65" />
-		{cue === "reminder"
-			? <><path d="M0 3.5h11.5" stroke="#aa6651" strokeWidth=".7" /><path d="m3 7.1 1.5 1.5 3.5-3.2" fill="none" stroke="#77482f" strokeWidth="1" /></>
-			: <path d="M5.7 2v5m-2-2 2 2 2-2M3 9h5.5" fill="none" stroke="#245954" strokeWidth="1.15" strokeLinecap="round" />}
+	if (cue === "reminder" || cue === "download") return <g data-part="prop-body">
+		<g data-part="grip" transform="translate(24.7 27.7)">
+			<g className="mascot-prop mascot-notice-card">
+				<rect x="-1.3" y="-10" width="9" height="10" rx="1.7" fill={cue === "reminder" ? "#ffda9c" : "#a9eadc"} stroke="#4c6179" strokeWidth=".65" />
+				{cue === "reminder"
+					? <><path d="M-1.3-7h9" stroke="#aa6651" strokeWidth=".7" /><path d="m1.4-4 1.1 1.2 2.9-2.6" fill="none" stroke="#77482f" strokeWidth="1" /></>
+					: <path d="M3.2-8v4.3M1.7-5.2l1.5 1.5 1.5-1.5M1.1-2.2h4.2" fill="none" stroke="#245954" strokeWidth="1.05" strokeLinecap="round" />}
+			</g>
+			<ellipse cx="-.4" cy=".1" rx="1.45" ry="1.3" fill={paw} />
+		</g>
 	</g>;
 
 	if (cue === "timer") return <g className="mascot-prop mascot-bell" transform="translate(21 17)">

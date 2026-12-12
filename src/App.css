@@ -103,6 +103,30 @@ img {
 	position: relative;
 }
 
+/* Reserve actual clock width and clip the side during the pill's transition. */
+.main-row-inner.has-compact-music {
+	box-sizing: border-box;
+	padding-inline: 8px;
+	column-gap: 8px;
+}
+
+.has-compact-music .side-content.left {
+	clip-path: inset(-5px 0 -5px -5px);
+}
+
+.has-compact-music .time-flip-container {
+	display: grid;
+	place-items: center;
+}
+
+.has-compact-music .time {
+	position: relative;
+	grid-area: 1 / 1;
+	white-space: nowrap;
+}
+
+.has-compact-music .time-center { flex: none; }
+
 .power-pulse-content {
 	display: flex;
 	align-items: center;
