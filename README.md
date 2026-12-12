@@ -1,65 +1,66 @@
 <div align="center">
 
-<img src="public/bloom.png" width="72" height="72" alt="Logo de Rabi">
+<img src="public/bloom.png" width="76" height="76" alt="Logo de Rabi">
 
 # Rabi
 
-Una isla dinámica para Windows. Controla lo que suena, sigue tu agenda y ten tus archivos a mano.
+Una isla dinámica para Windows con tus controles, tu agenda y tus archivos siempre a mano.
 
-**[Descargar Rabi.exe](https://github.com/edu612/Rabi/releases/latest/download/Rabi.exe)** · [Ver novedades](https://github.com/edu612/Rabi/releases/latest) · [Reportar un problema](https://github.com/edu612/Rabi/issues/new)
+**[Descargar para Windows x64](https://github.com/edu612/Rabi/releases/latest/download/Rabi.exe)** · [Novedades](https://github.com/edu612/Rabi/releases/latest) · [Reportar un problema](https://github.com/edu612/Rabi/issues/new)
 
 </div>
 
-## La isla en tu escritorio
+## El conejo llega a Rabi
 
-| Al borde | Flotante |
+<div align="center">
+
+<img src="docs/images/mascota-guia.png" width="760" alt="La demostración de la mascota conejo en la Guía de Rabi">
+
+</div>
+
+La mascota vive junto a la hora, baila con tu música y duerme cuando te alejas del equipo. También puedes dejarla flotar sobre el escritorio, arrastrarla y hacer clic para acariciarla.
+
+En **Configuración → Notch → Mascota conejo** puedes cambiar dónde vive, ajustar su tamaño, fijarla o apagarla. En **Configuración → Guía → Mascota conejo** puedes probar cómo se mueve con una melodía original.
+
+<details>
+<summary>Ver los ajustes del modo flotante</summary>
+
+<img src="docs/images/mascota-flotante.png" width="760" alt="Conejo dormido con el modo flotante y el control de tamaño en la Guía">
+
+</details>
+
+## Tu escritorio, en una isla
+
+| Controles rápidos | Archivos al móvil |
 | :---: | :---: |
-| <img src="docs/images/centro-al-borde.png" width="440" alt="Centro de control de Rabi unido al borde superior"> | <img src="docs/images/centro-flotante.png" width="440" alt="Centro de control de Rabi flotando debajo del borde superior"> |
+| <img src="docs/images/centro-flotante.png" width="360" alt="Centro de control de Rabi flotando debajo del borde superior"> | <img src="docs/images/qr-progreso.png" width="360" alt="Código QR de Rabi para enviar un archivo al móvil y su progreso"> |
+| Ajusta el brillo, el volumen por app, Wi-Fi y Bluetooth. | Envía hasta 2 GB por archivo a un celular en tu red Wi-Fi. |
 
-Pasa el cursor por la parte superior, abre la isla y usa las flechas para cambiar de panel. Elige **Al borde** o **Flotante** en **Configuración → Apariencia**. En modo **Inteligente**, la isla se recoge si una ventana se superpone.
-
-## Archivos, documentos y móvil
-
-| PDF e imágenes | Compartir por QR |
-| :---: | :---: |
-| <img src="docs/images/pdf-word.png" width="460" alt="Conversor de PDF a Word y aviso con la ubicación del archivo guardado"> | <img src="docs/images/qr-progreso.png" width="420" alt="Código QR para enviar un archivo al móvil con una barra de progreso"> |
-
-- **Estante de trabajo.** Arrastra archivos y texto para tenerlos a mano. Recupera capturas desde el historial del portapapeles, recórtalas o copia texto directamente de ellas.
-- **PDF e imágenes.** Une imágenes en un PDF, reduce su tamaño, convierte imágenes en lote o exporta PDF a Word. El Word conserva como imágenes las páginas con fotos o gráficos y deja editable el texto de las páginas simples. Al guardar, un aviso abre la carpeta de destino.
-- **Envío por QR.** Comparte hasta **2 GB por archivo** con un celular conectado a la misma red Wi-Fi. Puedes seguir el progreso en la isla y reanudar desde el gestor de descargas del celular mientras el QR siga abierto.
-
-## Controles, agenda y avisos
-
-- **Centro de control.** Ajusta Wi-Fi, Bluetooth, volumen y brillo. El mezclador permite cambiar el volumen por aplicación y el reproductor controla lo que ya suena en Windows.
-- **Agenda.** Consulta Google Calendar con tu cuenta o con su [dirección secreta iCal](https://support.google.com/calendar/answer/37648). También tienes calendario local, temporizador y recordatorios.
-- **Notificaciones y privacidad.** La isla asoma al llegar un aviso. Puedes desactivarlos o pausarlos desde **Configuración → Notch**. Los indicadores de privacidad muestran cuando una app usa la cámara o el micrófono.
-- **Chat.** Adjunta imágenes o documentos y consulta tu historial en Rabi. **ChatGPT con plan** y **Codex Gratis** tienen historiales separados y usan los límites de tu cuenta. El modo gratis requiere una instalación local compatible.
+- **Estante de trabajo.** Arrastra archivos y texto para tenerlos a mano. Recupera capturas del portapapeles, recórtalas o copia su texto.
+- **PDF e imágenes.** Comprime PDF, convierte imágenes en lote o exporta un PDF a Word.
+- **Agenda y reproducción.** Consulta tu calendario local o Google Calendar, configura recordatorios y controla lo que suena en Windows.
+- **Avisos y privacidad.** Consulta notificaciones y ve cuándo una app usa la cámara o el micrófono.
+- **Chat opcional.** Consulta ChatGPT con plan o Codex Gratis. Cada modo usa su propio historial.
 
 ## Instalar y actualizar
 
-1. Descarga [Rabi.exe para Windows de 64 bits](https://github.com/edu612/Rabi/releases/latest/download/Rabi.exe).
-2. Ejecuta el instalador. La ubicación predeterminada es Archivos de programa y se puede cambiar durante la primera instalación.
-3. Abre Rabi y sigue el tutorial. Puedes volver a verlo en **Configuración → Guía**.
+1. Descarga [Rabi.exe](https://github.com/edu612/Rabi/releases/latest/download/Rabi.exe) y ejecuta el instalador.
+2. Abre Rabi y sigue el tutorial. Mueve el puntero al borde superior de la pantalla para abrir la isla. Puedes elegir **Al borde** o **Flotante** en **Configuración → Apariencia**.
+3. Si instalaste Rabi desde GitHub, consulta las actualizaciones en **Configuración → Acerca de**. Rabi también las busca cada diez minutos mientras está abierto.
 
-| Tutorial interactivo | Configuración de notificaciones |
-| :---: | :---: |
-| <img src="docs/images/tutorial.png" width="445" alt="Tutorial de bienvenida de Rabi con fondo violeta"> | <img src="docs/images/notificaciones.png" width="445" alt="Configuración de Rabi para pausar notificaciones y elegir la duración"> |
-
-Rabi busca actualizaciones cada diez minutos mientras está abierto. El punto verde junto a **Estante de trabajo** te lleva a la actualización. En **Configuración → Acerca de** puedes consultar las novedades de tu versión incluso después de instalarla.
-
-[Política de privacidad](PRIVACY.md) · [Code signing policy](CODE_SIGNING.md)
+[Política de privacidad](PRIVACY.md) · [Política de firma](CODE_SIGNING.md)
 
 ## Desarrollar en Windows
 
-Necesitas Bun, Rust, las herramientas de C++ de Visual Studio y WebView2.
+Instala Bun, Rust, las herramientas de C++ de Visual Studio y WebView2. Rabi usa React y TypeScript para la interfaz y Tauri con Rust para integrarse con Windows.
 
 ```powershell
 bun install --frozen-lockfile
 bun run tauri dev
 ```
 
-Rabi usa React y TypeScript para la interfaz y Tauri con Rust para integrarse con Windows. Consulta [Configuración](SETTINGS.md), [Traducciones](TRANSLATING.md) y [Publicar versiones](docs/PUBLICAR.md).
+[Configuración](SETTINGS.md) · [Traducciones](TRANSLATING.md) · [Publicar versiones](docs/PUBLICAR.md)
 
 ## Créditos
 
-Rabi es un proyecto de [Mordecai-Edu62](https://github.com/edu612) basado en [Bloom](https://github.com/little-systems/bloom), de Sehajveer Singh. El proyecto se distribuye bajo la [GPL-3.0](LICENSE).
+Rabi es un proyecto de [Mordecai-Edu62](https://github.com/edu612) basado en [Bloom](https://github.com/little-systems/bloom), de Sehajveer Singh. [JaleXHolguin](https://github.com/JaleXHolguin) creó la mascota conejo y su demostración. Rabi se distribuye bajo la [GNU GPL v3](LICENSE).
