@@ -47,6 +47,8 @@ Pasa el cursor por la parte superior, abre la isla y usa las flechas para cambia
 
 Rabi busca actualizaciones cada diez minutos mientras está abierto. El punto verde junto a **Estante de trabajo** te lleva a la actualización. En **Configuración → Acerca de** puedes consultar las novedades de tu versión incluso después de instalarla.
 
+[Política de privacidad](PRIVACY.md) · [Code signing policy](CODE_SIGNING.md)
+
 ## Desarrollar en Windows
 
 Necesitas Bun, Rust, las herramientas de C++ de Visual Studio y WebView2.
