@@ -60,6 +60,11 @@ Edit `settings.json` with any text editor while Rabi is running. Changes are app
 | `bloom-download-notices` | `"true"` / `"false"` | `"true"` | Show completed files arriving in the Windows Downloads folder. |
 | `bloom-google-calendar-alert-minutes` | `"0"`, `"5"`, `"10"`, `"15"`, `"30"` | `"0"` | Minutes before a timed event to show an island alert. Zero disables alerts. |
 | `bloom-chat-avatar` | Base64 PNG or WebP data URL | (unset) | Photo chosen in Chat settings. When unset, the chat uses the account photo if available, initials or a profile icon. |
+| `bloom-mascot-enabled` | `"true"` / `"false"` | `"true"` | Show the rabbit mascot. |
+| `bloom-mascot-placement` | `"island"` / `"floating"` | `"island"` | Beside the clock, replacing the compact music bars, or in its own window anywhere on screen. |
+| `bloom-mascot-size` | `"70"`–`"240"` | `"120"` | Width of the floating mascot in logical pixels. |
+| `bloom-mascot-locked` | `"true"` / `"false"` | `"false"` | Clicks pass through the floating mascot, which can't be dragged. |
+| `bloom-mascot-position` | `"x,y"` | `""` | Bottom centre of the floating mascot in physical pixels, saved after a drag. Empty: bottom-right corner. |
 | `bloom-music-mode-enabled`  | `"true"` / `"false"`              | `"true"` | Enable interactive music media widget.                                                                   |
 | `bloom-music-compact-notch` | `"true"` / `"false"`              | `"true"` | Show compact music display (visualizer + artwork) in collapsed notch.                                    |
 | `bloom-notch-remember-panel` | `"true"` / `"false"` | `"true"` | Click opens the last-used panel when on; when off, click opens `bloom-notch-default-panel`. |

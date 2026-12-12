@@ -511,6 +511,19 @@ This page is generated from the [current English catalog](../src/i18n/locales/en
 | `settings.notch.timerSoundDesc` | Play a chime when the timer finishes |
 | `settings.notch.music` | Music Mode |
 | `settings.notch.musicDesc` | Interactive live music widget |
+| `settings.notch.mascot` | Rabbit mascot |
+| `settings.notch.mascotDesc` | Dances to your music, sleeps while you are away, and sweats when the CPU is busy. |
+| `settings.notch.mascotPlace` | Where it lives |
+| `settings.notch.mascotIsland` | On the island |
+| `settings.notch.mascotFloating` | Floating |
+| `settings.notch.mascotIslandDesc` | Beside the clock, in place of the music bars |
+| `settings.notch.mascotFloatingDesc` | Drag it anywhere on your screens; click to pet it |
+| `settings.notch.mascotSize` | Mascot size |
+| `settings.notch.mascotLock` | Lock in place |
+| `settings.notch.mascotLockDesc` | Clicks go through it to whatever is behind |
+| `settings.notch.mascotReset` | Position |
+| `settings.notch.mascotResetDesc` | Bring it back if you lose sight of it |
+| `settings.notch.mascotResetAction` | Move to corner |
 | `settings.notch.compact` | Compact Mode |
 | `settings.notch.compactDesc` | Show visualizer &amp; artwork when collapsed |
 | `settings.notch.mediaLayout` | Media Layout |
@@ -602,6 +615,24 @@ This page is generated from the [current English catalog](../src/i18n/locales/en
 | `settings.dialogs.resetConfirm` | Reset and Restart |
 | `settings.dialogs.exportTitle` | Export Rabi Settings |
 | `settings.dialogs.importTitle` | Import Rabi Settings |
+
+## Mascot
+
+| Reference key | English text |
+| --- | --- |
+| `mascot.title` | Rabbit mascot |
+| `mascot.guide` | It dances to your music, sleeps while you are away and wears headphones when you do. Keep it on the island or let it float. |
+| `mascot.moods` | Try its moods |
+| `mascot.dance` | Dance |
+| `mascot.calm` | At rest |
+| `mascot.sleep` | Asleep |
+| `mascot.hot` | CPU at full |
+| `mascot.headphones` | Headphones |
+| `mascot.mute` | Mute |
+| `mascot.unmute` | Unmute |
+| `mascot.show` | Show mascot |
+| `mascot.shown` | Mascot on |
+| `mascot.size` | Size |
 
 ## Guide
 

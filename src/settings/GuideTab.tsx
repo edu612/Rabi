@@ -1,4 +1,4 @@
-import { Archive, ArrowRight, Bell, BookOpen, CalendarDays, Camera, ClipboardList, FileText, HardDrive, MessageCircle, Palette, QrCode, RotateCcw, SlidersHorizontal, Type, Volume2, Bookmark } from "lucide-react";
+import { Archive, ArrowRight, Bell, BookOpen, CalendarDays, Camera, ClipboardList, FileText, HardDrive, MessageCircle, Palette, QrCode, Rabbit, RotateCcw, SlidersHorizontal, Type, Volume2, Bookmark } from "lucide-react";
 import { useState } from "react";
 import { RabiGuidePreview, type GuidePreviewKind } from "../components/RabiGuidePreview";
 import { t, useTranslation } from "../i18n";
@@ -22,7 +22,8 @@ export function GuideTab({ openOnboarding }: { openOnboarding: () => Promise<voi
 		notifications: { title: t("islandNotifications.title"), hint: t("islandNotifications.guide"), icon: Bell },
 		clipboard: { title: t("clipboardHistory.title"), hint: t("clipboardHistory.guide"), icon: ClipboardList },
 		documents: { title: t("documentTools.title"), hint: t("guide.documentsFullHint"), icon: FileText },
-		qr: { title: t("phoneShare.title"), hint: t("phoneShare.guide"), icon: QrCode }
+		qr: { title: t("phoneShare.title"), hint: t("phoneShare.guide"), icon: QrCode },
+		mascot: { title: t("mascot.title"), hint: t("mascot.guide"), icon: Rabbit }
 	};
 	async function replay() {
 		setOpening(true);

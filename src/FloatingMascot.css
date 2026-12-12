@@ -1,0 +1,53 @@
+html,
+body,
+#root {
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	overflow: hidden;
+	background: transparent;
+}
+
+/* The space above the ears is room for jumps. */
+.floating-mascot {
+	display: flex;
+	align-items: flex-end;
+	justify-content: center;
+	width: 100%;
+	height: 100%;
+	cursor: grab;
+	user-select: none;
+	touch-action: none;
+}
+
+.floating-mascot .mascot {
+	width: 74%;
+	height: auto;
+	margin-bottom: 4%;
+	/* A filter is computed again on every frame; at this size an outline is enough. */
+	filter: none;
+}
+
+.floating-mascot .m-fur[fill="var(--fur)"]:not([rx="4.4"]) {
+	stroke: var(--fur-line);
+	stroke-width: 0.4;
+}
+
+.floating-mascot .mascot-heart {
+	position: absolute;
+	left: 50%;
+	top: 30%;
+	width: 16%;
+	pointer-events: none;
+	animation: mascot-heart 1.2s ease-out both;
+}
+
+@keyframes mascot-heart {
+	0% { opacity: 0; transform: translate(-50%, 60%) scale(0.4); }
+	25% { opacity: 1; transform: translate(-30%, 0) scale(1.1); }
+	100% { opacity: 0; transform: translate(10%, -150%) scale(0.9); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.floating-mascot .mascot-heart { animation: none; display: none; }
+}

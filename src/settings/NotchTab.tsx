@@ -20,6 +20,8 @@ import {
 } from "lucide-react";
 import { NotificationSettings } from "./NotificationSettings";
 import { SettingRow } from "./SettingRow";
+import { Lock, MapPin, Rabbit, RotateCcw, Scaling } from "lucide-react";
+import { MASCOT_SIZE, type MascotPlace } from "../mascot";
 import { StatusWidgetConfig } from "../components/StatusWidgetConfig";
 import type { WidgetConfig } from "./types";
 import type { NotchPanelChoice } from "./useSettings";
@@ -64,6 +66,17 @@ interface NotchTabProps {
 	toggleMusicMode: () => void;
 	musicCompactNotch: boolean;
 	toggleMusicCompactNotch: () => void;
+	mascotEnabled: boolean;
+	toggleMascot: () => void;
+	mascotPlacement: {
+		place: MascotPlace;
+		size: number;
+		locked: boolean;
+		changePlace: (place: string) => void;
+		changeSize: (size: number) => void;
+		toggleLocked: () => void;
+		resetPosition: () => void;
+	};
 	shelfPersist: boolean;
 	toggleShelfPersist: () => void;
 	mediaLayout: "classic" | "compact";
@@ -122,6 +135,9 @@ export function NotchTab({
 	toggleMusicMode,
 	musicCompactNotch,
 	toggleMusicCompactNotch,
+	mascotEnabled,
+	toggleMascot,
+	mascotPlacement,
 	shelfPersist,
 	toggleShelfPersist,
 	mediaLayout,
@@ -530,6 +546,60 @@ export function NotchTab({
 
 			<div className="setting-group-label">{t("settings.groups.widgets")}</div>
 			<div className="setting-group">
+				<SettingRow
+					icon={Rabbit}
+					label={t("settings.notch.mascot")}
+					desc={t("settings.notch.mascotDesc")}
+				>
+					<label className="toggle-switch">
+						<input type="checkbox" checked={mascotEnabled} onChange={toggleMascot} />
+						<span className="slider"></span>
+					</label>
+				</SettingRow>
+				{mascotEnabled && (
+					<SettingRow
+						icon={MapPin}
+						label={t("settings.notch.mascotPlace")}
+						desc={t(mascotPlacement.place === "floating" ? "settings.notch.mascotFloatingDesc" : "settings.notch.mascotIslandDesc")}
+					>
+						<SettingsChoice
+							label={t("settings.notch.mascotPlace")}
+							value={mascotPlacement.place}
+							onSelect={mascotPlacement.changePlace}
+							choices={[
+								{ id: "island", name: t("settings.notch.mascotIsland") },
+								{ id: "floating", name: t("settings.notch.mascotFloating") }
+							]}
+						/>
+					</SettingRow>
+				)}
+				{mascotEnabled && mascotPlacement.place === "floating" && (
+					<>
+						<SettingRow icon={Scaling} label={t("settings.notch.mascotSize")} desc={`${mascotPlacement.size} px`}>
+							<input
+								type="range"
+								aria-label={t("settings.notch.mascotSize")}
+								min={MASCOT_SIZE.min}
+								max={MASCOT_SIZE.max}
+								step="10"
+								value={mascotPlacement.size}
+								onChange={(e) => mascotPlacement.changeSize(parseInt(e.target.value))}
+								className="settings-slider"
+							/>
+						</SettingRow>
+						<SettingRow icon={Lock} label={t("settings.notch.mascotLock")} desc={t("settings.notch.mascotLockDesc")}>
+							<label className="toggle-switch">
+								<input type="checkbox" checked={mascotPlacement.locked} onChange={mascotPlacement.toggleLocked} />
+								<span className="slider"></span>
+							</label>
+						</SettingRow>
+						<SettingRow icon={RotateCcw} label={t("settings.notch.mascotReset")} desc={t("settings.notch.mascotResetDesc")}>
+							<button type="button" className="settings-inline-action" onClick={mascotPlacement.resetPosition}>
+								{t("settings.notch.mascotResetAction")}
+							</button>
+						</SettingRow>
+					</>
+				)}
 				<details className="settings-disclosure settings-disclosure-standalone status-widgets-disclosure">
 					<summary>
 						{t("ui.notchTab.chooseStatusWidgets")}

@@ -21,6 +21,7 @@ mod google_calendar_account;
 mod i18n;
 mod island_privacy;
 mod jack;
+mod mascot;
 mod media;
 mod onboarding;
 mod pdf_word;
@@ -247,6 +248,10 @@ fn main() {
             battery::get_battery_details,
             get_system_accent_color,
             get_cpu_usage,
+            get_idle_seconds,
+            mascot::mascot_player_audible,
+            mascot::mascot_window_sync,
+            mascot::mascot_avoid_fullscreen,
             get_ram_usage,
             get_disk_space,
             get_network_speed,
@@ -386,6 +391,7 @@ fn main() {
             let _ = COMMAND_SENDER.set(tx.clone());
 
             setup_audio_visualization(app.handle().clone());
+            mascot::watch_players(app.handle().clone());
             setup_settings_watcher(app.handle().clone());
             diagnostics::record("services_ready", "hooks and settings watcher initialized");
             wifi::setup_wifi_notifications(app.handle().clone());

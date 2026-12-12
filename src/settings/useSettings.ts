@@ -1,4 +1,8 @@
 import {
+	asMascotPlace, asMascotSize, MASCOT_SIZE, mascotLockedSetting, mascotPlaceSetting, mascotPositionSetting,
+	mascotSetting, mascotSizeSetting, type MascotPlace
+} from "../mascot";
+import {
 	getLocale,
 	normalizeLanguageSetting,
 	resolveLanguage,
@@ -82,6 +86,10 @@ export function useSettings() {
 		asPanelChoice(localStorage.getItem("bloom-notch-default-panel"))
 	);
 	const [musicCompactNotch, setMusicCompactNotch] = useState(true);
+	const [mascotEnabled, setMascotEnabled] = useState(() => localStorage.getItem(mascotSetting) !== "false");
+	const [mascotPlace, setMascotPlace] = useState<MascotPlace>(() => asMascotPlace(localStorage.getItem(mascotPlaceSetting)));
+	const [mascotSize, setMascotSize] = useState(() => asMascotSize(localStorage.getItem(mascotSizeSetting)));
+	const [mascotLocked, setMascotLocked] = useState(() => localStorage.getItem(mascotLockedSetting) === "true");
 	const [shelfPersist, setShelfPersist] = useState(
 		() => localStorage.getItem("bloom-shelf-persist") === "true"
 	);
@@ -197,6 +205,10 @@ export function useSettings() {
 			);
 			apply(getVal("bloom-notch-default-panel"), setNotchDefaultPanel, asPanelChoice);
 			apply(getVal("bloom-music-compact-notch"), setMusicCompactNotch, readBool);
+			setMascotEnabled(getVal(mascotSetting) !== "false");
+			setMascotPlace(asMascotPlace(getVal(mascotPlaceSetting)));
+			setMascotSize(asMascotSize(getVal(mascotSizeSetting)));
+			setMascotLocked(getVal(mascotLockedSetting) === "true");
 			apply(getVal("bloom-shelf-persist"), setShelfPersist, readBool);
 			apply(getVal("bloom-media-ambience-enabled"), setMediaAmbienceEnabled, readBool);
 			apply(getVal("bloom-media-compact-glow-enabled"), setMediaCompactGlowEnabled, readBool);
@@ -354,6 +366,10 @@ export function useSettings() {
 		"bloom-notch-remember-panel": setNotchRememberPanel,
 		"bloom-notch-default-panel": (v: unknown) => setNotchDefaultPanel(asPanelChoice(v)),
 		"bloom-music-compact-notch": setMusicCompactNotch,
+		[mascotSetting]: { set: setMascotEnabled, defaultValue: true },
+		[mascotPlaceSetting]: { set: (value: unknown) => setMascotPlace(asMascotPlace(value)), defaultValue: "island" },
+		[mascotSizeSetting]: { set: (value: unknown) => setMascotSize(asMascotSize(value)), defaultValue: MASCOT_SIZE.initial },
+		[mascotLockedSetting]: { set: setMascotLocked, defaultValue: false },
 		"bloom-media-ambience-enabled": setMediaAmbienceEnabled,
 		"bloom-media-compact-glow-enabled": setMediaCompactGlowEnabled,
 		"bloom-media-layout": setMediaLayout,
@@ -604,6 +620,31 @@ export function useSettings() {
 		const next = !musicCompactNotch;
 		setMusicCompactNotch(next);
 		saveSetting("bloom-music-compact-notch", String(next));
+	};
+
+	const toggleMascot = () => {
+		const next = !mascotEnabled;
+		setMascotEnabled(next);
+		saveSetting(mascotSetting, String(next));
+	};
+
+	const mascotPlacement = {
+		place: mascotPlace,
+		size: mascotSize,
+		locked: mascotLocked,
+		changePlace: (place: string) => {
+			setMascotPlace(asMascotPlace(place));
+			saveSetting(mascotPlaceSetting, asMascotPlace(place));
+		},
+		changeSize: (size: number) => {
+			setMascotSize(asMascotSize(size));
+			saveSetting(mascotSizeSetting, String(asMascotSize(size)));
+		},
+		toggleLocked: () => {
+			setMascotLocked(!mascotLocked);
+			saveSetting(mascotLockedSetting, String(!mascotLocked));
+		},
+		resetPosition: () => saveSetting(mascotPositionSetting, "")
 	};
 
 	const toggleShelfPersist = () => {
@@ -951,6 +992,9 @@ export function useSettings() {
 		changeNotchDefaultPanel,
 		musicCompactNotch,
 		toggleMusicCompactNotch,
+		mascotEnabled,
+		toggleMascot,
+		mascotPlacement,
 		shelfPersist,
 		toggleShelfPersist,
 		mediaLayout,

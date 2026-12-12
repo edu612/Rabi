@@ -54,6 +54,25 @@
         "center": true
       },
       {
+        "label": "mascot",
+        "create": false,
+        "title": "Rabi Mascot",
+        "url": "mascot.html",
+        "width": 120,
+        "height": 156,
+        "decorations": false,
+        "transparent": true,
+        "resizable": false,
+        "maximizable": false,
+        "minimizable": false,
+        "alwaysOnTop": true,
+        "visibleOnAllWorkspaces": true,
+        "focus": false,
+        "skipTaskbar": true,
+        "shadow": false,
+        "visible": false
+      },
+      {
         "label": "overlay",
         "title": "Rabi Overlay",
         "url": "overlay.html",

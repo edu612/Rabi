@@ -77,7 +77,7 @@ function ModeChoice({
 }
 
 type TourAnchor = "center" | "island";
-type PageKind = "welcome" | "intro" | "island-mode" | "controls" | "mixer" | "calendar" | "chat" | "shelf" | "moments" | "actions" | "island-shape" | "appearance" | "cleanup" | "privacy" | "notifications" | "clipboard" | "documents" | "qr" | "preferences" | "finish";
+type PageKind = "welcome" | "intro" | "island-mode" | "controls" | "mixer" | "calendar" | "chat" | "shelf" | "moments" | "actions" | "island-shape" | "appearance" | "cleanup" | "privacy" | "notifications" | "clipboard" | "documents" | "qr" | "mascot" | "preferences" | "finish";
 
 function getSTEPS(): {
 	title: string;
@@ -164,6 +164,7 @@ function getSTEPS(): {
 		{ title: t("documentTools.title"), description: t("guide.documentsHint"), anchor: "center", kind: "documents",
 			hints: [t("guide.editingHint"), t("guide.savedHint")] },
 		{ title: t("phoneShare.title"), description: t("phoneShare.guide"), anchor: "center", kind: "qr" },
+		{ title: t("mascot.title"), description: t("mascot.guide"), anchor: "center", kind: "mascot" },
 		{
 			title: t("settings.tabs.appearance"), description: t("guide.appearanceHint"), anchor: "center", kind: "appearance"
 		},
@@ -200,8 +201,8 @@ function TourPreview({ kind }: { kind: PageKind }) {
 	}
 	if (kind === "controls" || kind === "chat" || kind === "shelf" || kind === "moments" || kind === "actions" ||
 		kind === "mixer" || kind === "calendar" || kind === "appearance" || kind === "cleanup" ||
-		kind === "privacy" || kind === "notifications" || kind === "clipboard" || kind === "documents" || kind === "qr")
-		return <RabiGuidePreview key={kind} kind={kind} />;
+		kind === "privacy" || kind === "notifications" || kind === "clipboard" || kind === "documents" || kind === "qr" || kind === "mascot")
+		return <RabiGuidePreview key={kind} kind={kind} autoPlay />;
 	return kind === "finish" ? (
 		<div className="onboarding-demo onboarding-demo-finish" aria-hidden="true">
 			<Check size={23} />

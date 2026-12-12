@@ -72,7 +72,8 @@ export default defineConfig(async () => ({
 			input: {
 				main: "index.html",
 				overlay: "overlay.html",
-				settings: "settings.html"
+				settings: "settings.html",
+				mascot: "mascot.html"
 			}
 		}
 	}

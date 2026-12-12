@@ -2090,6 +2090,25 @@ pub fn open_battery_saver_settings() {
     }
 }
 
+/// Seconds since the last keyboard or mouse input in this Windows session.
+#[tauri::command]
+pub fn get_idle_seconds() -> Result<u32, String> {
+    use windows::Win32::System::SystemInformation::GetTickCount;
+    use windows::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
+
+    let mut info = LASTINPUTINFO {
+        cbSize: std::mem::size_of::<LASTINPUTINFO>() as u32,
+        dwTime: 0,
+    };
+    unsafe {
+        GetLastInputInfo(&mut info)
+            .ok()
+            .map_err(|e| format!("GetLastInputInfo failed: {e}"))?;
+        // Both tick counts wrap after about 49 days.
+        Ok(GetTickCount().wrapping_sub(info.dwTime) / 1000)
+    }
+}
+
 // --- System metrics for status widgets ---
 
 #[tauri::command]

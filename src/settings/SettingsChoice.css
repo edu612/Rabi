@@ -1,3 +1,4 @@
+.settings-inline-action,
 .settings-picker-trigger {
 	display: inline-flex;
 	align-items: center;
@@ -14,6 +15,7 @@
 	white-space: nowrap;
 	cursor: pointer;
 }
+.settings-inline-action:hover:enabled,
 .settings-picker-trigger:hover:enabled { background: var(--settings-hover, #a68cef38); }
 .settings-picker-trigger span { max-width: 11em; overflow: hidden; text-overflow: ellipsis; }
 .settings-picker-popover {

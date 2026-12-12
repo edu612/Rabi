@@ -14,6 +14,11 @@ import { initTheme } from "./theme";
 import { MusicNoteIcon } from "./icons";
 import { MusicPlayerPanel } from "./components/MusicPlayerPanel";
 import { Visualizer } from "./components/Visualizer";
+import { Mascot } from "./components/Mascot";
+import { mascotMood, mascotSetting, nextHeat, wearsHeadphones } from "./mascot";
+import { mascotLockedSetting, mascotPlaceSetting, mascotPositionSetting, mascotSizeSetting, asMascotPlace, asMascotSize } from "./mascot";
+import { useIdleSeconds } from "./hooks/useIdleSeconds";
+import { useFloatingMascot, useMascotPlacement, usePlayerAudible } from "./hooks/useMascot";
 import { artworkTransition, type MediaInfo } from "./media";
 import { useWeather } from "./hooks/useWeather";
 import { useSettingsSync } from "./hooks/useSettingsSync";
@@ -620,6 +625,7 @@ function App() {
 
 	// System metrics for status widgets
 	const [cpuUsage, setCpuUsage] = useState(0);
+	const [cpuHeat, setCpuHeat] = useState({ hot: false, samples: 0 });
 	const [ramUsage, setRamUsage] = useState(0);
 	const [diskSpace, setDiskSpace] = useState(0);
 	const [netUpSpeed, setNetUpSpeed] = useState(0);
@@ -1007,9 +1013,26 @@ function App() {
 		() => localStorage.getItem("bloom-notch-devices-enabled") === "true"
 	);
 	const [chatAvatar, setChatAvatar] = useState(() => normalizeChatAvatar(localStorage.getItem(chatAvatarSetting)));
+	const [mascotEnabled, setMascotEnabled] = useState(() => localStorage.getItem(mascotSetting) !== "false");
 	const connectedDevices = useConnectedDevices(
-		windowLabel === "main" && settingsDevicesPanelEnabled
+		windowLabel === "main" && (settingsDevicesPanelEnabled || mascotEnabled)
 	);
+	const mascotHeadphones = wearsHeadphones(connectedDevices.devices, connectedDevices.wired, deviceLookFor);
+	const idleSeconds = useIdleSeconds(windowLabel === "main" && mascotEnabled);
+	const playerAudible = usePlayerAudible(windowLabel === "main" && mascotEnabled);
+	const mascotPlacement = useMascotPlacement();
+	const mood = mascotMood({
+		hot: cpuHeat.hot,
+		playing: (mediaInfo.has_media && isPlaying) || playerAudible,
+		idleSeconds
+	});
+	useFloatingMascot(
+		windowLabel === "main" && systemSettingsReady,
+		mascotEnabled && mascotPlacement.place === "floating",
+		mascotPlacement,
+		{ mood, headphones: mascotHeadphones }
+	);
+	const mascotOnIsland = mascotEnabled && mascotPlacement.place === "island";
 	const [settingsTimerSoundEnabled, setSettingsTimerSoundEnabled] = useState(
 		() => localStorage.getItem("bloom-timer-sound-enabled") !== "false"
 	);
@@ -1098,6 +1121,8 @@ function App() {
 				setShowUpdateIndicator(getVal("bloom-show-update-indicator") !== "false");
 				setGoogleAlertMinutes(calendarAlertMinutes(getVal(googleCalendarAlertSetting)));
 				setChatAvatar(normalizeChatAvatar(getVal(chatAvatarSetting)));
+				setMascotEnabled(getVal(mascotSetting) !== "false");
+				mascotPlacement.load(getVal);
 				setSettingsTimerSoundEnabled(getVal("bloom-timer-sound-enabled", "true") !== "false");
 				setSettingsMusicModeEnabled(getVal("bloom-music-mode-enabled", "true") !== "false");
 				setRememberPanelEnabled(
@@ -1228,6 +1253,11 @@ function App() {
 			[googleCalendarPanelSetting]: setSettingsGoogleCalendarEnabled,
 			[googleCalendarAlertSetting]: { set: (value) => setGoogleAlertMinutes(calendarAlertMinutes(value)), defaultValue: 0 },
 			[chatAvatarSetting]: (value: unknown) => setChatAvatar(normalizeChatAvatar(value)),
+			[mascotSetting]: { set: setMascotEnabled, defaultValue: true },
+			[mascotPlaceSetting]: { set: (value) => mascotPlacement.setPlace(asMascotPlace(value)), defaultValue: "island" },
+			[mascotSizeSetting]: { set: (value) => mascotPlacement.setSize(asMascotSize(value)), defaultValue: "" },
+			[mascotLockedSetting]: { set: mascotPlacement.setLocked, defaultValue: false },
+			[mascotPositionSetting]: { set: mascotPlacement.setPosition, defaultValue: "" },
 			"bloom-timer-sound-enabled": setSettingsTimerSoundEnabled,
 			"bloom-music-mode-enabled": setSettingsMusicModeEnabled,
 			"bloom-notch-remember-panel": setRememberPanelEnabled,
@@ -2557,7 +2587,10 @@ function App() {
 	useEffect(() => {
 		const fetchMetrics = () => {
 			invoke<number>("get_cpu_usage")
-				.then(setCpuUsage)
+				.then((usage) => {
+					setCpuUsage(usage);
+					setCpuHeat((heat) => nextHeat(heat, usage));
+				})
 				.catch((e) => console.warn("CPU:", e));
 			invoke<number>("get_ram_usage")
 				.then(setRamUsage)
@@ -2760,7 +2793,8 @@ function App() {
 		// offsetWidth, not scrollWidth: an open tooltip card overflows its
 		// widget and must not widen the notch.
 		const side = Math.max(
-			leftWidgetsRef.current?.offsetWidth ?? 0,
+			// The mascot and its gap sit before the left widgets.
+			(leftWidgetsRef.current?.offsetWidth ?? 0) + (mascotOnIsland ? 34 : 0),
 			rightWidgetsRef.current?.offsetWidth ?? 0
 		);
 		const clock = timeCenterRef.current?.offsetWidth ?? 0;
@@ -3044,6 +3078,8 @@ function App() {
 			if (settingsVisualizerEnabled && isPlaying) w += 30;
 			if (settingsAlbumArtEnabled) w += 30;
 		}
+		// Both sides are equal, so this leaves the rabbit clear of the clock.
+		if (mascotOnIsland) w = Math.max(w, 172 - clock24hTrim);
 
 		return w;
 	};
@@ -3401,7 +3437,11 @@ function App() {
 														>
 															{/* Left: music on hover while a paused session remains, otherwise status widgets */}
 															<div className="side-content left">
-																{showCompactMusicIcons && settingsVisualizerEnabled ? (
+																{mascotOnIsland && (
+																	<Mascot mood={mood} headphones={mascotHeadphones} active={isVisible && !isHidden} restFps={30} />
+																)}
+																{/* The dancing mascot takes the bars' place, so the pill keeps its width. */}
+																{showCompactMusicIcons && settingsVisualizerEnabled && !mascotOnIsland ? (
 																	<AnimatePresence>
 																		{settingsVisualizerEnabled && (
 																			<motion.div

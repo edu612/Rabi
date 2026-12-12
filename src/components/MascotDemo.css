@@ -1,0 +1,18 @@
+.rabi-guide-mascot { grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: 12px; }
+.rabi-guide-mascot-stage {
+	display: grid;
+	place-items: end center;
+	height: 112px;
+	padding-bottom: 8px;
+	box-sizing: border-box;
+	border-radius: 10px;
+	background: radial-gradient(circle at 50% 100%, color-mix(in srgb, var(--settings-accent, #b4a2f6) 30%, transparent), transparent 72%), var(--demo-surface);
+}
+.rabi-guide-mascot-stage .mascot { width: 76px; height: 81px; }
+.rabi-guide-mascot-controls { display: grid; gap: 7px; min-width: 0; }
+.rabi-guide-mascot-controls .rabi-guide-buttons { flex-wrap: wrap; }
+
+.mascot-quick { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin-top: 9px; font-size: 11px; }
+.mascot-quick > label { display: flex; align-items: center; gap: 7px; flex: 1; min-width: 120px; }
+.mascot-quick .settings-picker-trigger[aria-pressed="false"] { opacity: .65; }
+.mascot-quick .rabi-level { color: inherit; }

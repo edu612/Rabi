@@ -2,14 +2,15 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { Archive, ArrowRight, Bell, Bluetooth, Bookmark, CalendarDays, CalendarPlus, Camera, Check, ClipboardList, FileText, Inbox, MapPin, MessageCircle, Mic, PanelsTopLeft, Pin, QrCode, Sun, Volume2, VolumeX, Wifi } from "lucide-react";
 import { t, tCount, useTranslation } from "../i18n";
 import { ChatActivitySignal, type ChatActivity } from "./ChatActivity";
+import { MascotDemo } from "./MascotDemo";
 import { RabiLevel } from "./RabiLevel";
 import "./RabiGuidePreview.css";
 
-export const guidePreviews = ["controls", "chat", "shelf", "moments", "actions", "mixer", "calendar", "appearance", "cleanup", "privacy", "notifications", "clipboard", "documents", "qr"] as const;
+export const guidePreviews = ["controls", "chat", "shelf", "moments", "actions", "mixer", "calendar", "appearance", "cleanup", "privacy", "notifications", "clipboard", "documents", "qr", "mascot"] as const;
 export type GuidePreviewKind = (typeof guidePreviews)[number];
 const GUIDE_IMAGE_FORMAT = "application/x-rabi-guide-image";
 
-export function RabiGuidePreview({ kind }: { kind: GuidePreviewKind }) {
+export function RabiGuidePreview({ kind, autoPlay }: { kind: GuidePreviewKind; autoPlay?: boolean }) {
 	useTranslation();
 	const [wifi, setWifi] = useState(true);
 	const [bluetooth, setBluetooth] = useState(false);
@@ -36,6 +37,7 @@ export function RabiGuidePreview({ kind }: { kind: GuidePreviewKind }) {
 		const timer = window.setTimeout(() => setCleanStep("done"), 900);
 		return () => clearTimeout(timer);
 	}, [cleanStep]);
+	if (kind === "mascot") return <MascotDemo autoPlay={autoPlay} />;
 	if (kind === "privacy") return <div className="rabi-guide-demo rabi-guide-utility">
 		<span><i style={{ background: "#51e38a" }} /><Camera size={16} />{t("islandPrivacy.camera", { apps: "Rabi" })}</span>
 		<span><i style={{ background: "#ffad59" }} /><Mic size={16} />{t("islandPrivacy.microphone", { apps: "Rabi" })}</span>

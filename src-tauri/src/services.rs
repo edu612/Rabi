@@ -156,7 +156,7 @@ pub fn setup_audio_visualization(app_handle: AppHandle) {
 
                     let mut last_device_check = std::time::Instant::now();
                     loop {
-                        std::thread::sleep(std::time::Duration::from_millis(32));
+                        std::thread::sleep(std::time::Duration::from_millis(16));
 
                         if last_device_check.elapsed().as_secs() >= 2 {
                             last_device_check = std::time::Instant::now();
@@ -176,7 +176,9 @@ pub fn setup_audio_visualization(app_handle: AppHandle) {
                         }
 
                         // Skip all heavy processing if nothing is playing
-                        if !ANY_MEDIA_PLAYING.load(Ordering::Relaxed) {
+                        if !ANY_MEDIA_PLAYING.load(Ordering::Relaxed)
+                            && !crate::mascot::PLAYER_AUDIBLE.load(Ordering::Relaxed)
+                        {
                             // Still gotta clear the buffer to avoid lag when it starts
                             loop {
                                 let len = match capture_client.GetNextPacketSize() {
@@ -209,6 +211,8 @@ pub fn setup_audio_visualization(app_handle: AppHandle) {
                         }
 
                         let mut device_invalidated = false;
+                        // The loudest of this pass, so one event carries every beat.
+                        let mut heard: Option<[f32; NUM_BANDS]> = None;
                         loop {
                             let packet_length = match capture_client.GetNextPacketSize() {
                                 Ok(len) => len,
@@ -314,17 +318,24 @@ pub fn setup_audio_visualization(app_handle: AppHandle) {
                                             output[band_idx] = output[band_idx].clamp(0.18, 1.0);
                                             prev_values[band_idx] = output[band_idx];
                                         }
-                                        let _ = app_handle.emit(
-                                            "audio-visualization",
-                                            AudioVisualizationData {
-                                                frequencies: output.to_vec(),
-                                            },
-                                        );
+                                        let loudest = heard.get_or_insert(output);
+                                        for (band, value) in loudest.iter_mut().zip(output) {
+                                            *band = band.max(value);
+                                        }
                                         buffer_pos = 0;
                                     }
                                 }
                                 let _ = capture_client.ReleaseBuffer(num_frames);
                             }
+                        }
+
+                        if let Some(frequencies) = heard {
+                            let _ = app_handle.emit(
+                                "audio-visualization",
+                                AudioVisualizationData {
+                                    frequencies: frequencies.to_vec(),
+                                },
+                            );
                         }
 
                         if device_invalidated {

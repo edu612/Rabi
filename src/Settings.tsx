@@ -337,6 +337,9 @@ function SettingsApp() {
 							toggleMusicMode={settings.toggleMusicMode}
 							musicCompactNotch={settings.musicCompactNotch}
 							toggleMusicCompactNotch={settings.toggleMusicCompactNotch}
+							mascotEnabled={settings.mascotEnabled}
+							toggleMascot={settings.toggleMascot}
+							mascotPlacement={settings.mascotPlacement}
 							shelfPersist={settings.shelfPersist}
 							toggleShelfPersist={settings.toggleShelfPersist}
 							mediaLayout={settings.mediaLayout}
