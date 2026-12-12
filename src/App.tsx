@@ -701,6 +701,7 @@ function App() {
 	const [mascotEnabled, setMascotEnabled] = useState(() => asMascotEnabled(localStorage.getItem(mascotSetting)));
 	const mascotPlacement = useMascotPlacement();
 	const mascotOnIsland = mascotEnabled && mascotPlacement.place === "island";
+	const showMascotRefuge = mascotOnIsland || (mascotEnabled && isOpen);
 	const [agentSessionsExpanded, setAgentSessionsExpanded] = useState(false);
 	const agentAlerts = useAgentAlerts(
 		windowLabel === "main",
@@ -2825,11 +2826,9 @@ function App() {
 		}
 		// offsetWidth, not scrollWidth: an open tooltip card overflows its
 		// widget and must not widen the notch.
-		const side = Math.max(
-			// The mascot and its gap sit before the left widgets.
-			(leftWidgetsRef.current?.offsetWidth ?? 0) + (mascotEnabled ? 34 : 0),
-			rightWidgetsRef.current?.offsetWidth ?? 0
-		);
+		const leftWidgetsWidth = leftWidgetsRef.current?.offsetWidth ?? 0;
+		const refugeWidth = showMascotRefuge ? 26 + (leftWidgetsWidth > 0 ? 8 : 0) : 0;
+		const side = Math.max(leftWidgetsWidth + refugeWidth, rightWidgetsRef.current?.offsetWidth ?? 0);
 		const clock = timeCenterRef.current?.offsetWidth ?? 0;
 		// The pill's 12px padding on each side, and a 10px gap to the clock.
 		const needed = Math.ceil(clock + 2 * (side + 10) + 24);
@@ -3100,13 +3099,13 @@ function App() {
 		if (bloomMode === "devices") return 350;
 		if (showCompactMusicIcons) {
 			if (isMusicOpen) return Math.min(mediaLayout === "compact" ? 300 : 340, window.innerWidth / scale - 24);
-			const refugeWidth = mascotEnabled ? 26 : 0;
+			const refugeWidth = showMascotRefuge ? 26 : 0;
 			const visualizerWidth = showCompactVisualizer ? 30 : 0;
 			const leftWidth = refugeWidth + visualizerWidth + (refugeWidth && visualizerWidth ? 8 : 0);
 			const rightWidth = settingsAlbumArtEnabled || showMusicOnStatusHover ? 24 : 0;
 			const clockWidth = timeFormat24h ? 66 : 94;
-			// Reserve equal columns so the visualizer and refuge never run into the clock.
-			return Math.min(Math.max(140, clockWidth + 2 * (Math.max(leftWidth, rightWidth) + 16)), window.innerWidth / scale - 24);
+			// Each side needs 12px of pill padding and an 8px gap to the clock.
+			return Math.min(Math.max(140, clockWidth + 2 * (Math.max(leftWidth, rightWidth) + 20)), window.innerWidth / scale - 24);
 		}
 		if (bloomMode === "status" && isHovered) {
 			const totalWidgets = statusWidgets.left.length + statusWidgets.right.length;
@@ -3115,7 +3114,7 @@ function App() {
 		if (isMusicOpen) return Math.min(mediaLayout === "compact" ? 300 : 340, window.innerWidth / scale - 24);
 		if ((showPowerPulse || showLowBatteryPulse || showUpdatePulse) && !isHovered) return 200;
 
-		return (mascotEnabled ? 172 : 140) - clock24hTrim;
+		return (showMascotRefuge ? 172 : 140) - clock24hTrim;
 	};
 
 	const availablePanelHeight = window.innerHeight / scale - islandInset - 12;
@@ -3484,7 +3483,7 @@ function App() {
 														>
 															{/* Left: music on hover while a paused session remains, otherwise status widgets */}
 															<div className="side-content left">
-																{mascotEnabled && (
+																{showMascotRefuge && (
 																	<button type="button" className="island-mascot"
 																		ref={mascotOnIsland ? mascotDropTarget : undefined} data-drop-ready={mascotDropHint}
 																		aria-label={t("mascot.refuge")} title={t("mascot.refuge")}
