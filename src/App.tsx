@@ -46,7 +46,7 @@ import { GoogleAgendaPanel } from "./components/GoogleAgendaPanel";
 import { ChatPanel } from "./components/ChatPanel";
 import { ReminderAlert } from "./components/RemindersPanel";
 import { ShelfPanel, type ShelfItem, type ShelfPreview, type ShelfTool, type ShelfView } from "./components/ShelfPanel";
-import { PrivacyIndicators, usePrivacyActivity, useWindowsNotices } from "./components/IslandServices";
+import { PrivacyIndicators, usePrivacyActivity, usePrivacyCue, useWindowsNotices } from "./components/IslandServices";
 import { useClipboardHistory } from "./components/ShelfUtilities";
 import { useIslandDownloads } from "./hooks/useIslandDownloads";
 import { useReminders } from "./hooks/useReminders";
@@ -95,8 +95,8 @@ const asNotchPanel = (value: unknown): NotchPanel | null =>
 	NOTCH_PANELS.includes(value as NotchPanel) ? (value as NotchPanel) : null;
 
 const COMMAND_CENTER_WIDTH = 404;
-const COMMAND_CENTER_HEIGHT = 216;
-const WORKSPACE_HEIGHT = 254;
+const COMMAND_CENTER_HEIGHT = 196;
+const WORKSPACE_HEIGHT = 234;
 const CHAT_PANEL_WIDTH = 552;
 const CHAT_PANEL_HEIGHT = 332;
 const NETWORK_PANEL_WIDTH = 340;
@@ -723,6 +723,7 @@ function App() {
 	const clipboard = useClipboardHistory(windowLabel === "main");
 	const windowsNotices = useWindowsNotices(windowLabel === "main");
 	const privacy = usePrivacyActivity(windowLabel === "main" && isReady);
+	const privacyCue = usePrivacyCue(privacy);
 	const [isImpacted, setIsImpacted] = useState(false);
 	const [isExpanded, setIsExpanded] = useState(false);
 	const [startupAnimating, setStartupAnimating] = useState(false);
@@ -764,6 +765,7 @@ function App() {
 	const agentBubbleRef = useRef<HTMLButtonElement>(null);
 	const chatBubbleRef = useRef<HTMLButtonElement>(null);
 	const downloadBubbleRef = useRef<HTMLButtonElement>(null);
+	const noticeBubbleRef = useRef<HTMLButtonElement>(null);
 	const reportNotchRect = useRef<() => void>(() => {});
 	// The pill's target box in window CSS px, and the sender that applies the
 	// notch window's region (holding earlier regions while it shrinks).
@@ -816,6 +818,8 @@ function App() {
 		!reminders.due &&
 		!googleNotice &&
 		!downloads.notice &&
+		!windowsNotices.toast &&
+		!privacyCue &&
 		!(keepVisibleDuringCapture && (privacy.camera.length > 0 || privacy.microphone.length > 0)) &&
 		!(settingsChatPanelEnabled && chatActivity) &&
 		((notchMode === "smart" && isOverlapped && interactionState === "none") ||
@@ -850,7 +854,7 @@ function App() {
 		const updateRect = () => {
 			if (bloomRef.current && windowLabel === "main") {
 				// Activity bubbles sit beside the pill and must stay clickable too.
-				const rects = [bloomRef.current, musicBubbleRef.current, shelfBubbleRef.current, agentBubbleRef.current, chatBubbleRef.current, downloadBubbleRef.current]
+				const rects = [bloomRef.current, musicBubbleRef.current, shelfBubbleRef.current, agentBubbleRef.current, chatBubbleRef.current, downloadBubbleRef.current, noticeBubbleRef.current]
 					.filter((el): el is NonNullable<typeof el> => el !== null)
 					.map((el) => el.getBoundingClientRect());
 				const left = Math.min(...rects.map((r) => r.left));
@@ -3015,6 +3019,7 @@ function App() {
 		if (isChatOpen) return Math.min(CHAT_PANEL_WIDTH, window.innerWidth / scale - 24);
 		if (isGoogleAgendaOpen) return Math.min(460, window.innerWidth / scale - 24);
 		if (isCalendarMode) return 480;
+		if (bloomMode === "shelf" && shelfView?.kind === "image") return Math.min(642, window.innerWidth / scale - 24);
 		if (bloomMode === "shelf" || isCommandCenterOpen) return Math.min(COMMAND_CENTER_WIDTH, window.innerWidth / scale - 24);
 		if (isNetworkPanel) return NETWORK_PANEL_WIDTH;
 		if (bloomMode === "devices") return 350;
@@ -3061,8 +3066,8 @@ function App() {
 		if (isGoogleAgendaOpen) return Math.min(316, availablePanelHeight);
 		if (bloomMode === "shelf") {
 			const height = shelfView?.kind === "notifications" ?
-				Math.min(265, 145 + windowsNotices.items.length * 49) :
-				shelfView?.kind === "image" ? 395 : shelfView ? 340 :
+				Math.min(318, 150 + windowsNotices.items.length * 54) :
+				shelfView?.kind === "image" ? 642 : shelfView?.kind === "share" ? 286 : shelfView ? 340 :
 				shelfTools === "reminder" ? 345 : shelfTools === "moments" ? 374 : shelfTools ? 357 : WORKSPACE_HEIGHT + (shelfItems.some((item) => item.path) ? 36 : 0);
 			return Math.min(height + (notchFloating ? 10 : 0) + (updateAvailable && !shelfTools && !shelfView ? 40 : 0), availablePanelHeight);
 		}
@@ -3802,6 +3807,11 @@ function App() {
 										onChat={sendShelfText} onReminder={reminders.schedule}
 										room={shelfItems.length < SHELF_MAX_ITEMS} notice={shelfNotice}
 										update={{ available: updateAvailable, version: pendingUpdateVersion, icon: <GreenDownArrowIcon /> }}
+										onReplace={(path) => {
+											void invoke<ShelfPreview>("shelf_thumbnail", { path }).then((preview) => {
+												setShelfThumbs((old) => shelfItemsRef.current.some((item) => item.path === path) ? { ...old, [path]: preview } : old);
+											}).catch(console.error);
+										}}
 										downloads={downloads} clipboard={clipboard} notifications={windowsNotices} privacy={privacy} onDownloads={openDownloads} />}
 								</AnimatePresence>
 							</motion.div>
@@ -3911,6 +3921,32 @@ function App() {
 							}}
 						>
 							<ChatActivitySignal activity={chatActivity} />
+						</motion.button>
+					)}
+				</AnimatePresence>
+				<AnimatePresence onExitComplete={() => reportNotchRect.current()}>
+					{windowsNotices.toast && isReady && isVisible && !isHidden &&
+						!googleNotice && !downloads.notice && !reminders.due && !announcementOpen &&
+						!(bloomMode === "shelf" && shelfView?.kind === "notifications") && (
+						<motion.button ref={noticeBubbleRef} key={windowsNotices.toast.id} type="button"
+							className="activity-bubble rabi-google-notice rabi-windows-toast"
+							initial={reduceMotion ? false : { opacity: 0, y: -8, scale: .96 }}
+							animate={{ opacity: 1, y: 0, scale: 1, top: Math.max(42, Math.min(pillTargetHeight + 8, window.innerHeight / scale - islandInset - 60)) }}
+							exit={{ opacity: 0 }} transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 405, damping: 34 }}
+							onAnimationComplete={() => reportNotchRect.current()}
+							onClick={(event) => {
+								event.stopPropagation();
+								clearShelfCollapse();
+								openNotch("shelf");
+								setShelfView({ kind: "notifications" });
+								windowsNotices.dismissToast();
+							}}>
+							<i className="rabi-windows-toast-icon"><BellRing size={17} aria-hidden="true" /></i>
+							<span role="status">
+								<small>{t("islandNotifications.arrived", { app: windowsNotices.toast.app })}</small>
+								<strong>{windowsNotices.toast.title}</strong>
+							</span>
+							<ChevronRight size={14} aria-hidden="true" />
 						</motion.button>
 					)}
 				</AnimatePresence>

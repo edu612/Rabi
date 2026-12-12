@@ -94,11 +94,9 @@ fn device_uses(root: &Key, device: &str) -> Vec<DeviceUse> {
             let Some(app) = open(key.0, &id) else {
                 continue;
             };
-            if time(&app, windows::core::w!("LastUsedTimeStop")) != Some(0) {
-                continue;
-            }
-            if let Some(started) =
-                time(&app, windows::core::w!("LastUsedTimeStart")).filter(|&value| value != 0)
+            let stopped = time(&app, windows::core::w!("LastUsedTimeStop"));
+            if let Some(started) = time(&app, windows::core::w!("LastUsedTimeStart"))
+                .filter(|&started| started != 0 && stopped.is_none_or(|end| end < started))
             {
                 uses.push(DeviceUse {
                     id,
@@ -129,7 +127,7 @@ impl RunningApps {
             // ConsentStore can leave LastUsedTimeStop at zero after a process exits.
             // A new instance of the same app cannot own an older access.
             if running
-                .get(&usage.id.to_lowercase())
+                .get(&usage_key(&usage.id, usage.desktop))
                 .is_some_and(|&created| created <= usage.started)
             {
                 apps.push(app_label(&usage.id, usage.desktop));
@@ -198,11 +196,7 @@ fn record_process(process: HANDLE, desktop: bool, packaged: bool, apps: &mut Run
         .is_ok()
         {
             let path = String::from_utf16_lossy(&name[..size as usize]);
-            keep_earliest(
-                &mut apps.desktop,
-                path.replace('\\', "#").to_lowercase(),
-                created,
-            );
+            keep_earliest(&mut apps.desktop, usage_key(&path, true), created);
         }
     }
     if packaged {
@@ -217,11 +211,49 @@ fn record_process(process: HANDLE, desktop: bool, packaged: bool, apps: &mut Run
     }
 }
 
+fn usage_key(id: &str, desktop: bool) -> String {
+    if desktop {
+        let encoded = id.replace(['\\', '/'], "#");
+        encoded
+            .strip_prefix("##?#")
+            .unwrap_or(&encoded)
+            .to_lowercase()
+    } else {
+        id.split('!').next().unwrap_or(id).to_lowercase()
+    }
+}
+
 fn app_label(id: &str, desktop: bool) -> String {
     if desktop {
         return id.rsplit('#').next().unwrap_or(id).to_owned();
     }
-    id.rsplit_once('_').map_or(id, |(name, _)| name).to_owned()
+    let package = id.split('!').next().unwrap_or(id);
+    package
+        .rsplit_once('_')
+        .map_or(package, |(name, _)| name)
+        .to_owned()
+}
+
+fn capture_sessions() -> Vec<String> {
+    use crate::commands::{for_each_audio_session, friendly_process_name, process_image_path};
+    use windows::Win32::Media::Audio::{eCapture, AudioSessionStateActive};
+    let mut apps = Vec::new();
+    let own = std::process::id();
+    unsafe {
+        let _ = for_each_audio_session(eCapture, |control| {
+            if control.GetState().ok() != Some(AudioSessionStateActive) {
+                return;
+            }
+            if let Ok(pid) = control.GetProcessId() {
+                if pid != 0 && pid != own {
+                    if let Some(path) = process_image_path(pid) {
+                        apps.push(friendly_process_name(&path));
+                    }
+                }
+            }
+        });
+    }
+    apps
 }
 
 #[derive(Default, Serialize)]
@@ -233,18 +265,26 @@ pub struct PrivacySnapshot {
 #[tauri::command]
 pub async fn island_privacy_snapshot() -> PrivacySnapshot {
     tauri::async_runtime::spawn_blocking(|| {
-        let Some(root) = open(
+        let root = open(
             HKEY_CURRENT_USER,
             r"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore",
-        ) else {
-            return PrivacySnapshot::default();
-        };
-        let camera = device_uses(&root, "webcam");
-        let microphone = device_uses(&root, "microphone");
+        );
+        let camera = root
+            .as_ref()
+            .map_or_else(Vec::new, |root| device_uses(root, "webcam"));
+        let microphone = root
+            .as_ref()
+            .map_or_else(Vec::new, |root| device_uses(root, "microphone"));
         let running = running_apps(camera.iter().chain(&microphone));
+        let mut microphone = running.users(microphone);
+        if microphone.is_empty() {
+            microphone = capture_sessions();
+            microphone.sort_unstable();
+            microphone.dedup();
+        }
         PrivacySnapshot {
             camera: running.users(camera),
-            microphone: running.users(microphone),
+            microphone,
         }
     })
     .await
@@ -281,12 +321,12 @@ mod tests {
                 started: 40,
             },
             DeviceUse {
-                id: "C:#Something#chrome.exe".into(),
+                id: "##?#C:#Something#chrome.exe".into(),
                 desktop: true,
                 started: 40,
             },
             DeviceUse {
-                id: "Camera_pkg".into(),
+                id: "Camera_pkg!Camera".into(),
                 desktop: false,
                 started: 120,
             },

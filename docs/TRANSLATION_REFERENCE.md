@@ -25,6 +25,11 @@ This page is generated from the [current English catalog](../src/i18n/locales/en
 
 | Reference key | English text |
 | --- | --- |
+| `islandNotifications.arrived` | New notification · {{app}} |
+| `islandNotifications.count_one` | {{count}} notification |
+| `islandNotifications.count_other` | {{count}} notifications |
+| `islandNotifications.clearedLocally` | Cleared in Rabi. Windows kept some alerts in Notification Center. |
+| `islandNotifications.clearAll` | Clear all |
 | `islandNotifications.title` | Windows notifications |
 | `islandNotifications.intro` | Connect to show recent Windows notifications in the island. |
 | `islandNotifications.connect` | Connect |
@@ -140,6 +145,25 @@ This page is generated from the [current English catalog](../src/i18n/locales/en
 
 | Reference key | English text |
 | --- | --- |
+| `imageTools.replaced` | Original image replaced. |
+| `imageTools.replaceConfirm` | Save these changes over the original image. |
+| `imageTools.replaceOriginal` | Replace original |
+| `imageTools.confirmReplace` | Replace image |
+| `imageTools.cancelReplace` | Cancel |
+| `imageTools.zoom` | Image zoom |
+| `imageTools.zoomOut` | Zoom out |
+| `imageTools.zoomIn` | Zoom in |
+| `imageTools.zoomReset` | Reset zoom |
+| `imageTools.selectAll` | Select all text |
+| `imageTools.adjustCrop` | Fit the crop using its corners or drag the selected area. |
+| `imageTools.applyCrop` | Apply crop |
+| `imageTools.cropTopLeft` | Top-left crop handle |
+| `imageTools.cropTopRight` | Top-right crop handle |
+| `imageTools.cropBottomLeft` | Bottom-left crop handle |
+| `imageTools.cropBottomRight` | Bottom-right crop handle |
+| `imageTools.selectOnImage` | Click a word or drag across text to select what you want. |
+| `imageTools.transcript` | Transcript |
+| `imageTools.copyAll` | Copy all |
 | `imageTools.open` | Image tools |
 | `imageTools.paste` | Paste text or an image |
 | `imageTools.edit` | Edit image |

@@ -410,6 +410,7 @@ export function Onboarding({
 				},
 				setAutostart: async (wanted) => {
 					if ((await isEnabled()) !== wanted) await (wanted ? enable() : disable());
+					if (wanted) await invoke("repair_autostart");
 					await emit("autostart-changed", wanted);
 				}
 			});

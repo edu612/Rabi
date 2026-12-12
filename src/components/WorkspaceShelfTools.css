@@ -120,22 +120,6 @@
 	border-radius: 13px;
 	background: var(--workspace-surface);
 }
-.rabi-image-stage[data-split="true"] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-.rabi-image-crop-preview {
-	display: grid;
-	place-items: center;
-	align-self: stretch;
-	justify-self: stretch;
-	min-width: 0;
-	height: 120px;
-	padding: 4px;
-	box-sizing: border-box;
-	border-radius: 8px;
-	background: color-mix(in srgb, currentColor 6%, transparent);
-	text-align: center;
-}
-.rabi-image-crop-preview canvas { display: block; width: auto; height: auto; max-width: 100%; max-height: 112px; border-radius: 5px; }
-.rabi-image-crop-preview small { padding: 6px; overflow-wrap: anywhere; }
 .rabi-image-preview {
 	position: relative;
 	display: grid;

@@ -2,6 +2,7 @@
 
 mod agent_alerts;
 mod agent_completion;
+mod autostart;
 mod battery;
 mod bluetooth;
 mod brightness;
@@ -125,6 +126,7 @@ fn main() {
             Some(vec![]),
         ))
         .invoke_handler(tauri::generate_handler![
+            autostart::repair_autostart,
             agent_alerts::agent_alert_status,
             agent_alerts::configure_agent_alert,
             agent_alerts::test_agent_alert,
@@ -187,6 +189,7 @@ fn main() {
             windows_alerts::island_notifications_request,
             windows_alerts::island_notifications_list,
             windows_alerts::island_notification_action,
+            windows_alerts::island_notifications_clear,
             shelf_share::shelf_share_start,
             shelf_share::shelf_share_stop,
             downloads::recent_downloads,
@@ -267,6 +270,7 @@ fn main() {
             jack::jack_list_devices
         ])
         .setup(|app| {
+            autostart::repair_autostart(app.handle().clone());
             workspace_bridge::start_shortcut(app.handle().clone());
             if let Err(error) = onboarding::initialize(app.handle()) {
                 crate::diagnostics::record("onboarding_state", &error);

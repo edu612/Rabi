@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { ArrowLeft, Bell, Camera, ExternalLink, Mic, X } from "lucide-react";
-import { t, useTranslation } from "../i18n";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { ArrowLeft, Bell, Camera, ExternalLink, Mic, Trash2, X } from "lucide-react";
+import { t, tCount, useTranslation } from "../i18n";
 import "./IslandUtilities.css";
 
 export type PrivacySnapshot = { camera: string[]; microphone: string[] };
@@ -29,6 +30,27 @@ export function usePrivacyActivity(enabled: boolean) {
 	}, [enabled]);
 
 	return enabled ? snapshot : emptyPrivacy;
+}
+
+export function usePrivacyCue(snapshot: PrivacySnapshot) {
+	const [visible, setVisible] = useState(false);
+	const previous = useRef(emptyPrivacy);
+	const timer = useRef<number>(undefined);
+	useEffect(() => {
+		const old = previous.current;
+		previous.current = snapshot;
+		if (!snapshot.camera.length && !snapshot.microphone.length) {
+			window.clearTimeout(timer.current);
+			setVisible(false);
+		} else if (snapshot.camera.some((app) => !old.camera.includes(app)) ||
+			snapshot.microphone.some((app) => !old.microphone.includes(app))) {
+			window.clearTimeout(timer.current);
+			setVisible(true);
+			timer.current = window.setTimeout(() => setVisible(false), 4000);
+		}
+	}, [snapshot]);
+	useEffect(() => () => window.clearTimeout(timer.current), []);
+	return visible;
 }
 
 export function PrivacyIndicators({ snapshot, onClick }: { snapshot: PrivacySnapshot; onClick: () => void }) {
@@ -62,53 +84,101 @@ export function PrivacyPanel({ snapshot, onBack }: { snapshot: PrivacySnapshot; 
 
 type Notice = { id: number; app: string; title: string; body: string; time: number };
 type Access = "prompt" | "allowed" | "denied" | "unsupported" | "failed";
-const notificationsSetting = "rabi-windows-notifications";
+const notificationsSetting = "rabi-windows-notifications-v2";
+const dismissedSetting = "rabi-cleared-notifications";
+const noticeKey = ({ id, time }: Notice) => `${id}/${time}`;
+
+function dismissedNotices(): string[] {
+	try {
+		const saved: unknown = JSON.parse(localStorage.getItem(dismissedSetting) ?? "[]");
+		return Array.isArray(saved) ? saved.filter((entry): entry is string => typeof entry === "string").slice(-200) : [];
+	} catch {
+		return [];
+	}
+}
 
 export function useWindowsNotices(main: boolean) {
-	const [enabled, setEnabled] = useState(() => localStorage.getItem(notificationsSetting) === "true");
+	const [enabled, setEnabled] = useState(() => localStorage.getItem(notificationsSetting) !== "false");
 	const [access, setAccess] = useState<Access>("prompt");
 	const [items, setItems] = useState<Notice[]>([]);
+	const [toast, setToast] = useState<Notice | null>(null);
+	const [revision, reload] = useState(0);
+	const changes = useRef(0);
+	const ignored = useRef(new Set(dismissedNotices()));
+	const lastRead = useRef(Date.now());
 	useEffect(() => {
 		if (!main || !enabled) return;
 		let active = true;
 		let timer: number;
 		async function refresh() {
+			const before = changes.current;
+			const started = Date.now();
+			let interval = 2_500;
 			try {
 				const next = await invoke<Notice[]>("island_notifications_list");
-				if (active) {
+				if (active && before === changes.current) {
+					const visible = next.filter((entry) => !ignored.current.has(noticeKey(entry)));
+					const newNotice = visible.find((entry) => entry.time > lastRead.current);
+					lastRead.current = Math.max(started, ...visible.map((entry) => entry.time));
+					if (newNotice) setToast(newNotice);
 					setAccess("allowed");
-					setItems((old) => JSON.stringify(old) === JSON.stringify(next) ? old : next);
+					setItems((old) => JSON.stringify(old) === JSON.stringify(visible) ? old : visible);
 				}
 			} catch (error) {
-				if (active) {
+				interval = 30_000;
+				if (active && before === changes.current) {
+					lastRead.current = started;
 					setAccess(error === "denied" || error === "unsupported" || error === "prompt" ? error : "failed");
 					setItems([]);
 				}
 			}
-			if (active) timer = window.setTimeout(refresh, 4_000);
+			if (active) timer = window.setTimeout(refresh, interval);
 		}
 		void refresh();
 		return () => { active = false; window.clearTimeout(timer); };
-	}, [enabled, main]);
+	}, [enabled, main, revision]);
+
+	useEffect(() => {
+		if (!toast) return;
+		const timer = window.setTimeout(() => setToast(null), 5_000);
+		return () => window.clearTimeout(timer);
+	}, [toast]);
 
 	return {
-		enabled, access, items,
+		enabled, access, items, toast,
+		dismissToast: () => setToast(null),
 		async connect() {
 			const result = await invoke<Access>("island_notifications_request").catch(() => "unsupported" as const);
+			changes.current++;
 			setAccess(result);
 			if (result === "allowed") {
 				localStorage.setItem(notificationsSetting, "true");
 				setEnabled(true);
+				reload((value) => value + 1);
 			}
 		},
 		pause() {
-			localStorage.removeItem(notificationsSetting);
+			changes.current++;
+			localStorage.setItem(notificationsSetting, "false");
 			setEnabled(false);
 			setItems([]);
+			setToast(null);
+		},
+		async clear() {
+			changes.current++;
+			for (const item of items) ignored.current.add(noticeKey(item));
+			ignored.current = new Set([...ignored.current].slice(-200));
+			localStorage.setItem(dismissedSetting, JSON.stringify([...ignored.current]));
+			setItems([]);
+			setToast(null);
+			return invoke<boolean>("island_notifications_clear").catch(() => false);
 		},
 		async act(id: number, dismiss: boolean) {
 			await invoke("island_notification_action", { id, dismiss });
-			if (dismiss) setItems((current) => current.filter((item) => item.id !== id));
+			if (dismiss) {
+				changes.current++;
+				setItems((current) => current.filter((item) => item.id !== id));
+			}
 		}
 	};
 }
@@ -126,6 +196,17 @@ export function WindowsNoticesPanel({ state, onBack }: { state: ReturnType<typeo
 	useTranslation();
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState(false);
+	const [clearedLocally, setClearedLocally] = useState(false);
+	const reduceMotion = useReducedMotion();
+	const connected = state.enabled && state.access === "allowed";
+	const requested = useRef(false);
+	const connect = state.connect;
+	useEffect(() => {
+		if (!state.enabled || state.access !== "prompt" || requested.current) return;
+		requested.current = true;
+		setBusy(true);
+		void connect().finally(() => setBusy(false));
+	}, [state.enabled, state.access, connect]);
 	const explanation = {
 		unsupported: t("islandNotifications.unsupported"),
 		denied: t("islandNotifications.denied"),
@@ -138,26 +219,41 @@ export function WindowsNoticesPanel({ state, onBack }: { state: ReturnType<typeo
 		<UtilityHeader title={t("islandNotifications.title")} onBack={onBack}>
 			<button type="button" className="island-tool-quiet rabi-utility-spacer" disabled={busy}
 				onClick={() => {
-					if (state.enabled) { state.pause(); return; }
+					if (connected) { state.pause(); return; }
 					setBusy(true);
 					void state.connect().finally(() => setBusy(false));
-				}}>{state.enabled ? t("islandNotifications.pause") : t("islandNotifications.connect")}</button>
+				}}>{connected ? t("islandNotifications.pause") : t("islandNotifications.connect")}</button>
 		</UtilityHeader>
 		{(!state.enabled || !state.items.length) && <p className="rabi-utility-empty"><Bell size={16} />{state.enabled ? explanation : state.access === "allowed" ? t("islandNotifications.intro") : explanation}</p>}
 		{(state.access === "unsupported" || state.access === "denied") &&
 			<button type="button" className="island-tool-quiet" onClick={() => void invoke("open_notification_center").catch(() => setError(true))}>
 				{t("notch.commandCenter.notificationCenter")}
 			</button>}
-		<div className="rabi-utility-list">
-			{state.items.map((notice) => <article className="rabi-utility-item rabi-window-notice" key={notice.id}>
-				<span className="rabi-notice-icon"><Bell size={13} aria-hidden="true" /></span>
-				<span><small>{notice.app}</small><strong title={notice.title}>{notice.title}</strong>{notice.body && <p title={notice.body}>{notice.body}</p>}</span>
-				<button type="button" className="island-tool-icon" aria-label={t("islandNotifications.openApp")}
-					onClick={() => void state.act(notice.id, false).catch(() => setError(true))}><ExternalLink size={12} /></button>
-				<button type="button" className="island-tool-icon" aria-label={t("islandNotifications.dismiss")}
-					onClick={() => void state.act(notice.id, true).catch(() => setError(true))}><X size={12} /></button>
-			</article>)}
+		{connected && state.items.length > 0 && <div className="rabi-notice-clear">
+			<small>{tCount("islandNotifications.count", state.items.length)}</small>
+			<button type="button" className="island-tool-quiet" disabled={busy} onClick={() => {
+				setBusy(true);
+				setError(false);
+				setClearedLocally(false);
+				void state.clear().then((systemCleared) => setClearedLocally(!systemCleared))
+					.catch(() => setError(true)).finally(() => setBusy(false));
+			}}><Trash2 size={13} />{t("islandNotifications.clearAll")}</button>
+		</div>}
+		<div className="rabi-utility-list rabi-notice-list">
+			<AnimatePresence initial={false}>
+				{state.items.map((notice) => <motion.article className="rabi-utility-item rabi-window-notice" key={noticeKey(notice)}
+					initial={reduceMotion ? false : { opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}
+					exit={{ opacity: 0 }} transition={{ duration: reduceMotion ? 0 : .19 }}>
+					<span className="rabi-notice-icon"><Bell size={14} aria-hidden="true" /></span>
+					<span><small>{notice.app}</small><strong title={notice.title}>{notice.title}</strong>{notice.body && <p title={notice.body}>{notice.body}</p>}</span>
+					<button type="button" className="island-tool-icon" aria-label={t("islandNotifications.openApp")}
+						onClick={() => void state.act(notice.id, false).catch(() => setError(true))}><ExternalLink size={12} /></button>
+					<button type="button" className="island-tool-icon" aria-label={t("islandNotifications.dismiss")}
+						onClick={() => void state.act(notice.id, true).catch(() => setError(true))}><X size={12} /></button>
+				</motion.article>)}
+			</AnimatePresence>
 		</div>
+		{clearedLocally && <small className="rabi-notice-feedback" role="status">{t("islandNotifications.clearedLocally")}</small>}
 		{error && <small role="status">{t("islandNotifications.failed")}</small>}
 	</section>;
 }

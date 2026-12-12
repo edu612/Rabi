@@ -4,6 +4,8 @@ import workerPath from "tesseract.js/dist/worker.min.js?url";
 import basicCore from "tesseract.js-core/tesseract-core-lstm.wasm.js?url";
 import simdCore from "tesseract.js-core/tesseract-core-simd-lstm.wasm.js?url";
 
+export type ImageWord = { text: string; line: number; x: number; y: number; width: number; height: number };
+
 let previous = Promise.resolve();
 
 export function recognizeImageText(image: string, signal: AbortSignal, onProgress = (_value: number) => {}) {
@@ -43,11 +45,26 @@ async function recognize(image: string, signal: AbortSignal, onProgress: (value:
 		});
 		worker = await Promise.race([initialized, interrupted]);
 		const recognition = async (engine: Worker) => {
-			await engine.setParameters({ tessedit_pageseg_mode: PSM.AUTO });
-			const result = (await engine.recognize(image)).data.text.trim();
-			if (result) return result;
-			await engine.setParameters({ tessedit_pageseg_mode: PSM.SPARSE_TEXT });
-			return (await engine.recognize(image)).data.text.trim();
+			const source = new Image();
+			source.src = image;
+			await source.decode();
+			const read = async (mode: PSM) => {
+				await engine.setParameters({ tessedit_pageseg_mode: mode });
+				return (await engine.recognize(image, {}, { text: true, blocks: true })).data;
+			};
+			let result = await read(PSM.AUTO);
+			if (!result.text.trim()) result = await read(PSM.SPARSE_TEXT);
+			const words: ImageWord[] = [];
+			const lines = (result.blocks ?? []).flatMap((block) => block.paragraphs.flatMap((paragraph) => paragraph.lines));
+			lines.forEach((line, index) => {
+				for (const word of line.words) {
+					if (!word.text.trim() || words.length >= 1600) continue;
+					const { x0, y0, x1, y1 } = word.bbox;
+					words.push({ text: word.text, line: index, x: x0 / source.naturalWidth, y: y0 / source.naturalHeight,
+						width: (x1 - x0) / source.naturalWidth, height: (y1 - y0) / source.naturalHeight });
+				}
+			});
+			return { text: result.text.trim().slice(0, 16_000), words };
 		};
 		return await Promise.race([recognition(worker), interrupted]);
 	} finally {

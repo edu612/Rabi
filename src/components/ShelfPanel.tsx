@@ -35,6 +35,7 @@ interface ShelfPanelProps {
 	onOpen: (item: ShelfItem) => void;
 	onRemove: (id: string) => void;
 	onAdd: (path: string) => void;
+	onReplace: (path: string) => void;
 	onAddText: (text: string) => void;
 	onDrag: (paths: string[], icon?: string) => void;
 	onPin: (pinned: boolean) => void;
@@ -58,7 +59,7 @@ function containsPoint(element: HTMLElement | null, event: PointerEvent) {
 
 export function ShelfPanel({
 	view, setView, tools, setTools, items, previews, newIds, gripFallback,
-	gridRef, overflowing, measureOverflow, onWheel, onBack, onOpen, onRemove, onAdd, onAddText, onDrag,
+	gridRef, overflowing, measureOverflow, onWheel, onBack, onOpen, onRemove, onAdd, onReplace, onAddText, onDrag,
 	onPin, onChat, onReminder, room, notice, update, downloads, clipboard, notifications, privacy, onDownloads
 }: ShelfPanelProps & { gripFallback: string | null }) {
 	useTranslation();
@@ -66,11 +67,17 @@ export function ShelfPanel({
 	const qrTarget = useRef<HTMLDivElement>(null);
 	const drag = useRef<{ item: ShelfItem; pointerId: number | null; x: number; y: number; moved: boolean; native: boolean } | null>(null);
 	const [qrHover, setQrHover] = useState(false);
+	const [dragPreview, setDragPreview] = useState<{ item: ShelfItem; x: number; y: number } | null>(null);
+	const shareable = items.filter((item) => item.path && !previews[item.path]?.folder);
 	const back = () => setView(null);
 	const share = (item: ShelfItem) => {
 		if (item.path) setView({ kind: "share", path: item.path, name: item.name });
 	};
-	const clearDrag = () => { drag.current = null; setQrHover(false); };
+	const clearDrag = () => {
+		drag.current = null;
+		setQrHover(false);
+		setDragPreview(null);
+	};
 	const pointerDown = (event: PointerEvent<HTMLDivElement>, item: ShelfItem) => {
 		if (!item.path || event.button !== 0 || (event.target as HTMLElement).closest("button")) return;
 		event.stopPropagation();
@@ -85,7 +92,16 @@ export function ShelfPanel({
 		const path = pending.item.path;
 		const transfer = !previews[path]?.folder && !!containsPoint(qrTarget.current, event);
 		setQrHover(transfer);
-		if (!containsPoint(surface.current, event)) {
+		const area = surface.current;
+		const bounds = area?.getBoundingClientRect();
+		if (area && bounds && containsPoint(area, event)) {
+			setDragPreview({
+				item: pending.item,
+				x: (event.clientX - bounds.left) * area.offsetWidth / bounds.width,
+				y: (event.clientY - bounds.top) * area.offsetHeight / bounds.height
+			});
+		} else {
+			setDragPreview(null);
 			const icon = previews[path]?.thumb ?? gripFallback;
 			if (!icon) return;
 			pending.native = true;
@@ -97,6 +113,7 @@ export function ShelfPanel({
 		if (!pending || pending.pointerId !== event.pointerId) return;
 		pending.pointerId = null;
 		setQrHover(false);
+		setDragPreview(null);
 		const path = pending.item.path;
 		if (pending.moved && !pending.native && path && !previews[path]?.folder &&
 			containsPoint(qrTarget.current, event)) {
@@ -113,11 +130,12 @@ export function ShelfPanel({
 	return <motion.div ref={surface} className={"shelf-content " + (tools === "moments" || tools === "reminder" ? "shelf-show-moments" : "")}
 		onClick={(event) => event.stopPropagation()} onWheel={onWheel}
 		onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={clearDrag}
+		onLostPointerCapture={() => { if (drag.current?.pointerId != null) clearDrag(); }}
 		initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, filter: "blur(4px)", transition: { duration: .1 } }}
 		transition={{ type: "spring", stiffness: 400, damping: 30 }}>
 		{notice && <div className="shelf-notice">{notice}</div>}
 		{view?.kind === "image" ? <ShelfImageTools key={view.path} path={view.path} name={view.name} onBack={back}
-			onAdd={onAdd} onSend={onChat} onPinChange={onPin} />
+			onAdd={onAdd} onReplace={onReplace} onSend={onChat} onPinChange={onPin} />
 		: view?.kind === "share" ? <PhoneSharePanel key={view.path} path={view.path} name={view.name} onBack={back} onPin={onPin} />
 		: view?.kind === "clipboard" ? <ClipboardHistoryPanel state={clipboard} onBack={back} addFile={onAdd} addText={onAddText} onPin={onPin} />
 		: view?.kind === "notifications" ? <WindowsNoticesPanel state={notifications} onBack={back} />
@@ -148,7 +166,7 @@ export function ShelfPanel({
 							exit={{ opacity: 0, scale: .82, transition: { duration: .16, ease: "easeOut" } }}
 							transition={{ type: "spring", stiffness: 520, damping: 38, mass: .7 }}
 							className={"shelf-tile" + (item.type === "text" || (!thumb && preview?.text) ? " is-text" : "")}
-							title={item.type === "text" ? item.text?.slice(0, 1000) : item.path}
+							data-dragging={dragPreview?.item.id === item.id}
 							onPointerDown={(event) => pointerDown(event, item)}
 
 							onClick={(event) => openItem(event, item)}>
@@ -163,23 +181,34 @@ export function ShelfPanel({
 								</>}
 							</div>
 							<span className="shelf-tile-name">{item.type === "text" ? t("ui.app.textValue1Chars", { value1: item.text?.length ?? 0 }) : item.name}</span>
-							{item.path && !preview?.folder && <>
-								{isShelfImage(item.path) && <button type="button" className="shelf-tile-image-tools"
+							{item.path && !preview?.folder && <div className="shelf-tile-actions">
+								{isShelfImage(item.path) && <button type="button" className="shelf-tile-tool shelf-tile-image-tools"
 									title={t("imageTools.open")} aria-label={t("imageTools.open")}
 									onClick={(event) => { event.stopPropagation(); if (item.path) setView({ kind: "image", path: item.path, name: item.name }); }}>
 									<ScanText size={13} />
 								</button>}
-								<button type="button" className="shelf-tile-image-tools shelf-tile-qr" title={t("phoneShare.title")} aria-label={t("phoneShare.title")}
+								<button type="button" className="shelf-tile-tool shelf-tile-qr" title={t("phoneShare.title")} aria-label={t("phoneShare.title")}
 									onClick={(event) => { event.stopPropagation(); share(item); }}><QrCode size={13} /></button>
-							</>}
+							</div>}
 							<button type="button" className="shelf-tile-remove" title={t("ui.app.removeFromShelf")}
 								onClick={(event) => { event.stopPropagation(); onRemove(item.id); }}><X size={11} strokeWidth={2.5} /></button>
 						</motion.div>;
 					})}
 				</AnimatePresence>
 			</div>}
-			{!tools && items.some((item) => item.path && !previews[item.path]?.folder) &&
-				<div className="rabi-shelf-qr-target" ref={qrTarget} data-hover={qrHover}><QrCode size={14} />{t("phoneShare.drop")}</div>}
+			{!tools && shareable.length > 0 && <div className="rabi-shelf-qr-target" ref={qrTarget} data-hover={qrHover} data-dragging={!!dragPreview}>
+				{shareable.length === 1 ? <button type="button" onClick={() => share(shareable[0])}><QrCode size={15} />{t(qrHover ? "phoneShare.drop" : "phoneShare.title")}</button>
+					: <span><QrCode size={15} />{t("phoneShare.drop")}</span>}
+			</div>}
+			<AnimatePresence>{dragPreview && <motion.div className="rabi-shelf-drag-preview" aria-hidden
+				style={{ left: dragPreview.x, top: dragPreview.y }}
+				initial={{ opacity: 0, scale: .84 }} animate={{ opacity: 1, scale: qrHover ? .91 : 1 }}
+				exit={{ opacity: 0, scale: .82 }} transition={{ duration: .14 }}>
+				{dragPreview.item.path && previews[dragPreview.item.path]?.thumb
+					? <img src={previews[dragPreview.item.path].thumb ?? undefined} alt="" />
+					: <ShelfTypeIcon name={dragPreview.item.name} folder={false} size={18} />}
+				<span>{dragPreview.item.name}</span>
+			</motion.div>}</AnimatePresence>
 		</>}
 	</motion.div>;
 }

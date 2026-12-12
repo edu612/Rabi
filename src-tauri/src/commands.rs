@@ -1567,14 +1567,16 @@ unsafe fn friendly_process_name_uncached(path: &str) -> String {
         .unwrap_or_else(|| "Unknown app".to_string())
 }
 
-/// Calls `f` for every live audio session on every active render endpoint.
+/// Calls `f` for every audio session on every active endpoint for the given flow.
 /// Initializes COM on the calling thread and balances it before returning.
-unsafe fn for_each_audio_session<F: FnMut(&windows::Win32::Media::Audio::IAudioSessionControl2)>(
+pub(crate) unsafe fn for_each_audio_session<
+    F: FnMut(&windows::Win32::Media::Audio::IAudioSessionControl2),
+>(
+    flow: windows::Win32::Media::Audio::EDataFlow,
     mut f: F,
 ) -> Result<(), String> {
     use windows::Win32::Media::Audio::{
-        eRender, IAudioSessionControl2, IAudioSessionManager2, IMMDeviceEnumerator,
-        DEVICE_STATE_ACTIVE,
+        IAudioSessionControl2, IAudioSessionManager2, IMMDeviceEnumerator, DEVICE_STATE_ACTIVE,
     };
     use windows::Win32::System::Com::{
         CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_ALL, COINIT_MULTITHREADED,
@@ -1588,11 +1590,9 @@ unsafe fn for_each_audio_session<F: FnMut(&windows::Win32::Media::Audio::IAudioS
             CLSCTX_ALL,
         )
         .map_err(|e| e.to_string())?;
-        // Windows' volume mixer lists sessions per output device, and per-app
-        // output routing (Windows 11) can put an app on a non-default device,
-        // so scan every active render endpoint instead of only the default one.
+        // Per-app audio routing can use a non-default endpoint.
         let devices = enumerator
-            .EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE)
+            .EnumAudioEndpoints(flow, DEVICE_STATE_ACTIVE)
             .map_err(|e| e.to_string())?;
         let device_count = devices.GetCount().map_err(|e| e.to_string())?;
         for i in 0..device_count {
@@ -1638,7 +1638,7 @@ pub async fn get_audio_sessions() -> Result<Vec<AudioSessionInfo>, String> {
         let own_pid = std::process::id();
         let mut found = HashMap::<u32, AudioSessionInfo>::new();
 
-        for_each_audio_session(|control| {
+        for_each_audio_session(windows::Win32::Media::Audio::eRender, |control| {
             // Only S_OK marks the system-sounds session; S_FALSE is an ordinary app.
             if control.IsSystemSoundsSession() == windows::Win32::Foundation::S_OK {
                 return;
@@ -1699,7 +1699,7 @@ pub async fn set_app_volume(pid: u32, volume: f32) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || unsafe {
         use windows::Win32::Media::Audio::ISimpleAudioVolume;
 
-        for_each_audio_session(|control| {
+        for_each_audio_session(windows::Win32::Media::Audio::eRender, |control| {
             if control.GetProcessId().ok() != Some(pid) {
                 return;
             }
@@ -1720,7 +1720,7 @@ pub async fn set_app_mute(pid: u32, muted: bool) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || unsafe {
         use windows::Win32::Media::Audio::ISimpleAudioVolume;
 
-        for_each_audio_session(|control| {
+        for_each_audio_session(windows::Win32::Media::Audio::eRender, |control| {
             if control.GetProcessId().ok() != Some(pid) {
                 return;
             }

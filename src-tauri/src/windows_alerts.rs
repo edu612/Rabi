@@ -159,3 +159,34 @@ pub fn island_notification_action(
         .map(|_| ())
         .map_err(|_| "failed")
 }
+
+#[tauri::command]
+pub async fn island_notifications_clear(window: WebviewWindow) -> Result<bool, &'static str> {
+    if window.label() != "main" {
+        return Err("unsupported");
+    }
+    tauri::async_runtime::spawn_blocking(|| {
+        let listener = allowed()?;
+        if listener.ClearNotifications().is_ok() {
+            return Ok(true);
+        }
+        let toasts = listener
+            .GetNotificationsAsync(NotificationKinds::Toast)
+            .map_err(|_| "failed")?
+            .join()
+            .map_err(|_| "failed")?;
+        let mut complete = true;
+        for item in toasts {
+            if item
+                .Id()
+                .and_then(|id| listener.RemoveNotification(id))
+                .is_err()
+            {
+                complete = false;
+            }
+        }
+        Ok(complete)
+    })
+    .await
+    .map_err(|_| "failed")?
+}

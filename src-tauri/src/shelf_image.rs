@@ -103,6 +103,7 @@ fn export_image(
     dest: &Path,
     crop: Option<Crop>,
     scale: u32,
+    replace: bool,
 ) -> Result<(), &'static str> {
     let format = match dest
         .extension()
@@ -139,6 +140,21 @@ fn export_image(
     image
         .write_to(&mut bytes, format)
         .map_err(|_| "saveFailed")?;
+    if replace {
+        if source != dest || !fs::symlink_metadata(source).is_ok_and(|info| info.is_file()) {
+            return Err("saveFailed");
+        }
+        let parent = source.parent().ok_or("saveFailed")?;
+        let mut temporary = tempfile::NamedTempFile::new_in(parent).map_err(|_| "saveFailed")?;
+        temporary
+            .write_all(bytes.get_ref())
+            .map_err(|_| "saveFailed")?;
+        temporary.as_file().sync_all().map_err(|_| "saveFailed")?;
+        return temporary
+            .persist(source)
+            .map(|_| ())
+            .map_err(|_| "saveFailed");
+    }
     let mut file = OpenOptions::new()
         .write(true)
         .create_new(true)
@@ -165,12 +181,19 @@ pub async fn shelf_export_image(
     destination: String,
     crop: Option<Crop>,
     scale: u32,
+    replace: Option<bool>,
 ) -> Result<(), &'static str> {
     if window.label() != "main" {
         return Err("unavailable");
     }
     tauri::async_runtime::spawn_blocking(move || {
-        export_image(Path::new(&path), Path::new(&destination), crop, scale)
+        export_image(
+            Path::new(&path),
+            Path::new(&destination),
+            crop,
+            scale,
+            replace.unwrap_or(false),
+        )
     })
     .await
     .map_err(|_| "saveFailed")?
@@ -194,13 +217,22 @@ mod tests {
             width: 10,
             height: 12,
         };
-        export_image(&source, &destination, Some(crop), 50).unwrap();
+        export_image(&source, &destination, Some(crop), 50, false).unwrap();
         assert_eq!(image::image_dimensions(&destination).unwrap(), (5, 6));
         assert_eq!(image::image_dimensions(&source).unwrap(), (20, 16));
         assert_eq!(
-            export_image(&source, &destination, None, 100),
+            export_image(&source, &destination, None, 100, false),
             Err("exists")
         );
-        assert_eq!(export_image(&source, &source, None, 100), Err("exists"));
+        assert_eq!(
+            export_image(&source, &source, None, 100, false),
+            Err("exists")
+        );
+        assert_eq!(
+            export_image(&source, &destination, None, 100, true),
+            Err("saveFailed")
+        );
+        export_image(&source, &source, Some(crop), 75, true).unwrap();
+        assert_eq!(image::image_dimensions(&source).unwrap(), (7, 9));
     }
 }

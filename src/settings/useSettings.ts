@@ -510,6 +510,7 @@ export function useSettings() {
 				setAutostart(false);
 			} else {
 				await enable();
+				await invoke("repair_autostart");
 				setAutostart(true);
 			}
 		} catch (err) {}

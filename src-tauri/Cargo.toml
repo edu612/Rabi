@@ -1,6 +1,6 @@
 [package]
 name = "rabi"
-version = "3.10.15"
+version = "3.10.16"
 description = ""
 authors = ["sehaz"]
 edition = "2021"

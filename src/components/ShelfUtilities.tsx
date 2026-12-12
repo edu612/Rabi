@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
-import { Check, ClipboardList, Copy, Pin, Plus, QrCode, RotateCcw, Search, Trash2, X } from "lucide-react";
+import { Check, ClipboardList, Copy, Smartphone, Pin, Plus, QrCode, RotateCcw, Search, Trash2, X } from "lucide-react";
 import qrcode from "qrcode-generator";
 import { t, useTranslation } from "../i18n";
 import { UtilityHeader } from "./IslandServices";
@@ -197,21 +197,28 @@ export function PhoneSharePanel({ path, name, onBack, onPin }: {
 
 	return <section className="rabi-shelf-tool rabi-utility-panel rabi-phone-share" onWheel={(event) => event.stopPropagation()}>
 		<UtilityHeader title={t("phoneShare.title")} onBack={onBack} />
-		<strong className="rabi-share-file" title={name}>{name}</strong>
-		{qr ? <>
-			<img src={qr} width={136} height={136} alt={t("phoneShare.code")} />
-			<p role="status">{t(transferring ? "phoneShare.transferring" : status === "retry" ? "phoneShare.retry" : "phoneShare.scanAndDownload")}</p>
-			{transferring ? <progress className="rabi-share-progress" aria-label={t("phoneShare.transferring")} /> : <small>{t("phoneShare.expiry")}</small>}
-		</> : <>
-			{status === "done" ? <Check size={27} /> : <QrCode size={27} />}
-			<p role="status">{t({
-				transferring: "phoneShare.transferring", retry: "phoneShare.retry",
-				loading: "phoneShare.loading", failed: "phoneShare.failed", expired: "phoneShare.expired",
-				cancelled: "phoneShare.expired", done: "phoneShare.done", network: "phoneShare.network", file: "phoneShare.file"
-			}[status])}</p>
-			{status !== "loading" && <button type="button" className="island-tool-primary" onClick={() => setAttempt((value) => value + 1)}>
-				<RotateCcw size={14} />{t("phoneShare.again")}
-			</button>}
-		</>}
+		<div className="rabi-share-card" data-ready={!!qr}>
+			<div className="rabi-share-visual">
+				{qr ? <img src={qr} width={144} height={144} alt={t("phoneShare.code")} />
+					: status === "done" ? <Check size={30} /> : <QrCode size={30} />}
+			</div>
+			<div className="rabi-share-details">
+				<strong className="rabi-share-file" title={name}>{name}</strong>
+				{qr ? <>
+					<p role="status">{t(transferring ? "phoneShare.transferring" : status === "retry" ? "phoneShare.retry" : "phoneShare.scanAndDownload")}</p>
+					{transferring ? <progress className="rabi-share-progress" aria-label={t("phoneShare.transferring")} />
+						: <small><Smartphone size={13} />{t("phoneShare.expiry")}</small>}
+				</> : <>
+					<p role="status">{t({
+						transferring: "phoneShare.transferring", retry: "phoneShare.retry", loading: "phoneShare.loading",
+						failed: "phoneShare.failed", expired: "phoneShare.expired", cancelled: "phoneShare.expired",
+						done: "phoneShare.done", network: "phoneShare.network", file: "phoneShare.file"
+					}[status])}</p>
+					{status !== "loading" && <button type="button" className="island-tool-primary" onClick={() => setAttempt((value) => value + 1)}>
+						<RotateCcw size={14} />{t("phoneShare.again")}
+					</button>}
+				</>}
+			</div>
+		</div>
 	</section>;
 }
