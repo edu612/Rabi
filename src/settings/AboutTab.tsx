@@ -1,9 +1,10 @@
-import { Download, RefreshCw, FileDown, Upload } from "lucide-react";
+import { Download, RefreshCw, FileDown, Shield, Upload } from "lucide-react";
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import Markdown from "react-markdown";
 import { GithubIcon } from "../icons";
+import { isStoreBuild } from "../autostart";
 import { SettingRow } from "./SettingRow";
 import { t, useTranslation } from "../i18n";
 
@@ -46,9 +47,13 @@ export function AboutTab({
 	useTranslation();
 	const notes = installedNotes[appVersion as keyof typeof installedNotes];
 	const [hasFeed, setHasFeed] = useState(false);
+	const [storeBuild, setStoreBuild] = useState(false);
 	const updateBusy = updateStatus === "checking" || updateStatus === "downloading" || updateStatus === "installing";
 	useEffect(() => {
 		let current = true;
+		void isStoreBuild().then((fromStore) => {
+			if (current) setStoreBuild(fromStore);
+		}).catch(() => {});
 		void invoke<boolean>("release_feed_configured")
 			.then((available) => {
 				if (current) setHasFeed(available);
@@ -161,8 +166,8 @@ export function AboutTab({
 				) : (
 					<SettingRow
 						icon={Download}
-						label={t("settings.about.updateChannelPending")}
-						desc={t("settings.about.updateChannelPendingDesc")}
+						label={storeBuild ? t("settings.about.storeUpdates") : t("settings.about.updateChannelPending")}
+						desc={storeBuild ? t("settings.about.storeUpdatesDesc") : t("settings.about.updateChannelPendingDesc")}
 						divider={false}
 					/>
 				)}
@@ -199,8 +204,14 @@ export function AboutTab({
 					label={getImportLabel()}
 					desc={t("settings.about.importDesc")}
 					action
-					divider={false}
 					onClick={handleImportSettings}
+				/>
+				<SettingRow
+					icon={Shield}
+					label={t("settings.about.privacyPolicy")}
+					action
+					divider={false}
+					onClick={() => void openUrl("https://github.com/edu612/Rabi/blob/main/PRIVACY.md").catch(console.error)}
 				/>
 			</div>
 		</div>

@@ -20,6 +20,7 @@ import {
 	ExternalLink,
 	FileDown,
 	FileText,
+	Flag,
 	ImagePlus,
 	LogOut,
 	Menu,
@@ -733,6 +734,13 @@ export function ChatPanel({
 			setHistoryPending(false);
 		}
 	}
+	function reportReply() {
+		const issue = new URL("https://github.com/edu612/Rabi/issues/new");
+		issue.searchParams.set("title", t("chat.reportIssueTitle"));
+		issue.searchParams.set("body", t("chat.reportIssueBody"));
+		void openUrl(issue.toString()).catch(report);
+	}
+
 	async function copyConversation() {
 		const text = messages
 			.map(({ role, content, attachments }) => {
@@ -1095,19 +1103,30 @@ export function ChatPanel({
 									) : (
 										<div key={i} className="bloom-chat-message assistant">
 											<ChatMarkdown text={message.content} />
-											{supportsChatTools && (
+											<div className="rabi-chat-reply-actions">
+												{supportsChatTools && (
+													<button
+														type="button"
+														className="rabi-chat-reply-action"
+														disabled={busy}
+														title={t("chat.savePdf")}
+														aria-label={t("chat.savePdf")}
+														onClick={() => void exportPdf(message.content)}
+													>
+														<FileDown size={13} aria-hidden="true" />
+														PDF
+													</button>
+												)}
 												<button
 													type="button"
-													className="rabi-chat-pdf"
-													disabled={busy}
-													title={t("chat.savePdf")}
-													aria-label={t("chat.savePdf")}
-													onClick={() => void exportPdf(message.content)}
+													className="rabi-chat-reply-action"
+													title={t("chat.reportResponse")}
+													onClick={reportReply}
 												>
-													<FileDown size={13} aria-hidden="true" />
-													PDF
+													<Flag size={13} aria-hidden="true" />
+													{t("chat.reportResponse")}
 												</button>
-											)}
+											</div>
 											{message.stopped && (
 												<span className="bloom-chat-interrupted">{t("chat.responseStopped")}</span>
 											)}

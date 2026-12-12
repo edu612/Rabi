@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { motion, useAnimation, useReducedMotion } from "framer-motion";
 import { invoke } from "@tauri-apps/api/core";
 import { emit } from "@tauri-apps/api/event";
-import { disable, enable, isEnabled } from "@tauri-apps/plugin-autostart";
+import { disable, enable, isEnabled } from "../autostart";
 import {
 	ArrowLeft, ArrowRight, CalendarDays, Check, ChevronLeft, ChevronRight, Droplet, Moon, Music2, Sparkles, Sun, X
 } from "lucide-react";

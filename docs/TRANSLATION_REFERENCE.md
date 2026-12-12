@@ -436,6 +436,7 @@ This page is generated from the [current English catalog](../src/i18n/locales/en
 
 | Reference key | English text |
 | --- | --- |
+| `settings.general.storeStartupManagedByWindows` | Windows manages this setting. Check Startup apps in Windows Settings. |
 | `settings.general.language` | Language |
 | `settings.general.languageDesc` | Rabi's display language |
 | `settings.general.languageSystem` | System default |
@@ -552,11 +553,14 @@ This page is generated from the [current English catalog](../src/i18n/locales/en
 | `settings.about.release31016Notifications` | The island shows new Windows notifications and clears them with one click. |
 | `settings.about.release31016Images` | Larger image editor with Ctrl + wheel zoom and text selection over the image. |
 | `settings.about.release31016Startup` | The installer repairs the launch path when Start with Windows is enabled. |
+| `settings.about.privacyPolicy` | Privacy policy |
 | `settings.about.basedOn` | Based on Bloom by |
 | `settings.about.rabiDevelopment` | Rabi development by |
 | `settings.about.eduardoGithub` | Open Mordecai-Edu62's GitHub profile |
 | `settings.about.localBuild` | Local build |
 | `settings.about.localBuildDescription` | This copy has no release feed configured. |
+| `settings.about.storeUpdates` | Microsoft Store updates |
+| `settings.about.storeUpdatesDesc` | Microsoft Store installs updates for this edition of Rabi. |
 | `settings.about.updateChannelPending` | Update channel pending |
 | `settings.about.updateChannelPendingDesc` | A release build with the official Rabi channel is needed to receive updates here. |
 | `settings.about.updateCheckFailed` | Update failed. Try again |
@@ -784,6 +788,9 @@ This page is generated from the [current English catalog](../src/i18n/locales/en
 | `chat.effortHigh` | High |
 | `chat.effortExtraHigh` | Extra high |
 | `chat.effortMaximum` | Maximum |
+| `chat.reportResponse` | Report response |
+| `chat.reportIssueTitle` | AI response report |
+| `chat.reportIssueBody` | Describe what was inappropriate in the response. This issue will be public. Please remove any personal information before submitting. |
 | `chat.savePdf` | Save response as PDF |
 | `chat.savingPdf` | Saving PDF… |
 | `chat.pdfSaved` | PDF saved |

@@ -2,10 +2,16 @@
 	display: none;
 }
 
-.bloom-chat-panel .rabi-chat-pdf {
-	min-height: 22px;
+.rabi-chat-reply-actions {
+	display: flex;
+	flex-wrap: wrap;
 	gap: 4px;
 	margin-top: 4px;
+}
+
+.bloom-chat-panel .rabi-chat-reply-action {
+	min-height: 24px;
+	gap: 4px;
 	padding: 2px 5px;
 	color: var(--chat-muted);
 	font-size: 9px;

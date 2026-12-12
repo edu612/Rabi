@@ -1,6 +1,7 @@
 use std::{os::windows::ffi::OsStrExt, path::Path};
 use tauri::AppHandle;
-use windows::core::{w, PCWSTR};
+use windows::core::{w, HSTRING, PCWSTR};
+use windows::ApplicationModel::{StartupTask, StartupTaskState};
 use windows::Win32::System::Registry::{
     RegCloseKey, RegGetValueW, RegOpenKeyExW, RegSetValueExW, HKEY, HKEY_CURRENT_USER,
     HKEY_LOCAL_MACHINE, KEY_QUERY_VALUE, KEY_SET_VALUE, REG_SZ, RRF_RT_REG_SZ,
@@ -76,4 +77,32 @@ pub fn repair_autostart(app: AppHandle) {
     for root in [HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE] {
         repair_registered_path(root, PCWSTR(name.as_ptr()), &path);
     }
+}
+
+#[tauri::command]
+pub async fn store_startup(app: AppHandle, enabled: Option<bool>) -> Result<bool, String> {
+    if app.config().identifier != "app.rabi.store" {
+        return Err("Windows startup tasks require the Microsoft Store build".into());
+    }
+
+    tauri::async_runtime::spawn_blocking(move || -> windows::core::Result<bool> {
+        let task = StartupTask::GetAsync(&HSTRING::from("RabiStartup"))?.join()?;
+        let state = match enabled {
+            Some(true) if task.State()? == StartupTaskState::Disabled => {
+                task.RequestEnableAsync()?.join()?
+            }
+            Some(false) if task.State()? == StartupTaskState::Enabled => {
+                task.Disable()?;
+                task.State()?
+            }
+            _ => task.State()?,
+        };
+        Ok(matches!(
+            state,
+            StartupTaskState::Enabled | StartupTaskState::EnabledByPolicy
+        ))
+    })
+    .await
+    .map_err(|error| error.to_string())?
+    .map_err(|error| error.to_string())
 }

@@ -129,6 +129,7 @@ fn main() {
         ))
         .invoke_handler(tauri::generate_handler![
             autostart::repair_autostart,
+            autostart::store_startup,
             agent_alerts::agent_alert_status,
             agent_alerts::configure_agent_alert,
             agent_alerts::test_agent_alert,
