@@ -6,6 +6,8 @@ import { Check, ClipboardList, Copy, Smartphone, Pin, Plus, QrCode, RotateCcw, S
 import qrcode from "qrcode-generator";
 import { t, useTranslation } from "../i18n";
 import { UtilityHeader } from "./IslandServices";
+import { Mascot } from "./Mascot";
+import type { MascotCharacter, MascotCue } from "../mascot";
 
 type Clip = { kind: "text"; text: string } | { kind: "image"; id: string; preview: string };
 type SavedClip = { key: string; clip: Clip; pinned: boolean };
@@ -140,9 +142,10 @@ export function ClipboardHistoryPanel({ state, onBack, addFile, addText, onPin }
 type ShareOffer = { id: string; url: string; bytes: number };
 type ShareStatus = "transferring" | "retry" | "waiting" | "done" | "expired" | "failed" | "cancelled";
 
-export function PhoneSharePanel({ path, name, onBack, onPin }: {
+export function PhoneSharePanel({ path, name, mascot, onBack, onPin }: {
 	path: string;
 	name: string;
+	mascot?: { character: MascotCharacter; reducedMotion: boolean };
 	onBack: () => void;
 	onPin: (pinned: boolean) => void;
 }) {
@@ -193,6 +196,11 @@ export function PhoneSharePanel({ path, name, onBack, onPin }: {
 	const transferring = status === "transferring";
 	const showProgress = transferring || status === "retry" || status === "waiting";
 	const percent = offer?.bytes ? Math.min(100, Math.floor(sent / offer.bytes * 100)) : 0;
+	const failed = status === "failed" || status === "expired" || status === "cancelled" ||
+		status === "network" || status === "file" || status === "size";
+	const mascotCue: MascotCue | undefined = status === "done" ? "sent"
+		: failed || status === "retry" || status === "waiting" ? "retry"
+		: transferring ? "transfer" : undefined;
 	const qr = useMemo(() => {
 		if (!offer) return null;
 		const code = qrcode(0, "M");
@@ -209,13 +217,17 @@ export function PhoneSharePanel({ path, name, onBack, onPin }: {
 					: status === "done" ? <Check size={30} /> : <QrCode size={30} />}
 			</div>
 			<div className="rabi-share-details">
-				<strong className="rabi-share-file" title={name}>{name}</strong>
+				<div className="rabi-share-heading">
+					<strong className="rabi-share-file" title={name}>{name}</strong>
+					{mascot && <Mascot mood="calm" character={mascot.character} reducedMotion={mascot.reducedMotion}
+						cue={mascotCue} cueRevision={attempt} progress={percent} restFps={24} />}
+				</div>
 				{qr ? <>
 					<p role="status">{t(transferring ? "phoneShare.transferring" : showProgress ? "phoneShare.resumeHint" : "phoneShare.scanAndDownload")}</p>
 					{showProgress ? <div className="rabi-share-meter">
 						<progress className="rabi-share-progress" value={percent} max={100} aria-label={t("phoneShare.transferring")} />
 						<span>{percent}%</span>
-					</div> : <small><Smartphone size={13} />{t("phoneShare.expiry")}</small>}
+					</div> : <small><Smartphone size={13} /><span>{t("phoneShare.expiry")}</span></small>}
 				</> : <>
 					<p role="status">{t({
 						transferring: "phoneShare.transferring", retry: "phoneShare.retry", waiting: "phoneShare.resumeHint", loading: "phoneShare.loading",
@@ -223,7 +235,7 @@ export function PhoneSharePanel({ path, name, onBack, onPin }: {
 						done: "phoneShare.done", network: "phoneShare.network", file: "phoneShare.file", size: "phoneShare.size"
 					}[status])}</p>
 					{status !== "loading" && <button type="button" className="island-tool-primary" onClick={() => setAttempt((value) => value + 1)}>
-						<RotateCcw size={14} />{t("phoneShare.again")}
+						<RotateCcw size={14} />{t(failed ? "mascot.retryShare" : "phoneShare.again")}
 					</button>}
 				</>}
 			</div>

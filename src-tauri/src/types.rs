@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Serialize)]
 pub struct AudioVisualizationData {
     pub frequencies: Vec<f32>,
+    pub rhythm: Vec<f32>,
 }
 
 #[derive(Serialize, Clone, Default)]

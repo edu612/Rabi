@@ -60,7 +60,11 @@ Edit `settings.json` with any text editor while Rabi is running. Changes are app
 | `bloom-download-notices` | `"true"` / `"false"` | `"true"` | Show completed files arriving in the Windows Downloads folder. |
 | `bloom-google-calendar-alert-minutes` | `"0"`, `"5"`, `"10"`, `"15"`, `"30"` | `"0"` | Minutes before a timed event to show an island alert. Zero disables alerts. |
 | `bloom-chat-avatar` | Base64 PNG or WebP data URL | (unset) | Photo chosen in Chat settings. When unset, the chat uses the account photo if available, initials or a profile icon. |
-| `bloom-mascot-enabled` | `"true"` / `"false"` | `"true"` | Show the rabbit mascot. |
+| `bloom-mascot-enabled` | `"true"` / `"false"` | `"true"` | Show the selected mascot. |
+| `bloom-mascot-character` | `"rabbit" / "cat" / "robot"` | `"rabbit"` | Character shown in the island, the guide and the floating window. |
+| `bloom-mascot-reduced-motion` | `"true" / "false"` | `"false"` | Show still poses and keep visual cues. Windows reduced-motion preferences also apply. |
+| `bloom-mascot-show-idle` | `"true" / "false"` | `"true"` | Show the character at rest on the island. When off, the refuge button stays and the character returns for music or activity. |
+| `bloom-mascot-timer-gesture` | `"true" / "false"` | `"true"` | Show the mascot ringing a bell for up to ten seconds when the timer finishes. Click the mascot or the timer alert to stop it. The sound has its own setting. |
 | `bloom-mascot-placement` | `"island"` / `"floating"` | `"island"` | Beside the clock, replacing the compact music bars, or in its own window anywhere on screen. |
 | `bloom-mascot-size` | `"70"`–`"240"` | `"120"` | Width of the floating mascot in logical pixels. |
 | `bloom-mascot-locked` | `"true"` / `"false"` | `"false"` | Clicks pass through the floating mascot, which can't be dragged. |

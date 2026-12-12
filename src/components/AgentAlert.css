@@ -407,3 +407,9 @@
 	--agent-error: #a33a3a;
 	--agent-working: #5f6878;
 }
+
+.agent-mascot { display: grid; place-items: center; width: 32px; margin-inline-end: 5px; }
+.agent-mascot .mascot { width: 23px; height: 24px; }
+.agent-mascot + .agent-logo-wrap { width: 16px; height: 18px; }
+.agent-mascot + .agent-logo-wrap .agent-logo { width: 13px; height: 13px; }
+.agent-session-toggle:has(.agent-mascot) .agent-session-count { left: auto; right: -3px; }

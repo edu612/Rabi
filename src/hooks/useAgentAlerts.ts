@@ -5,6 +5,8 @@ import {
 	agentAlertReducer,
 	agentSessions,
 	EMPTY_ALERTS,
+	MASCOT_AGENT_DELAY_MS,
+	MASCOT_AGENT_REVEAL_MS,
 	shouldHoldSoleUnread,
 	unreadSessions,
 	type AgentAlert,
@@ -12,7 +14,7 @@ import {
 } from "../agentAlerts";
 import { useSettingsSync } from "./useSettingsSync";
 
-export function useAgentAlerts(mainWindow: boolean, blocked: boolean, hold = false) {
+export function useAgentAlerts(mainWindow: boolean, blocked: boolean, hold = false, mascot = false) {
 	const [enabled, setEnabled] = useState(
 		() => localStorage.getItem("bloom-agent-alerts-enabled") !== "false"
 	);
@@ -92,10 +94,20 @@ export function useAgentAlerts(mainWindow: boolean, blocked: boolean, hold = fal
 	useEffect(() => {
 		if (!active || hold) return;
 		// A missing completion hook must not take over the island indefinitely.
-		const duration = active.kind === "working" ? 20_000 : active.kind === "attention" ? 8_000 : 4_000;
-		const timer = window.setTimeout(() => setExpiredReveal(active), duration);
+		const duration = active.kind === "working"
+			? MASCOT_AGENT_DELAY_MS + (mascot ? MASCOT_AGENT_REVEAL_MS : 0)
+			: active.kind === "attention" ? 8_000 : 4_000;
+		// Tool updates retain the starting time of the current turn.
+		const anchor = active.kind === "working" ? active.started : active.received;
+		const remaining = anchor + duration - Date.now();
+		if (remaining <= 0) {
+			setExpiredReveal(active);
+			return;
+		}
+		setExpiredReveal(null);
+		const timer = window.setTimeout(() => setExpiredReveal(active), remaining);
 		return () => window.clearTimeout(timer);
-	}, [active, hold]);
+	}, [active, hold, mascot]);
 	const sessions = agentSessions(state.entries);
 	const unread = unreadSessions(state.entries);
 	return {

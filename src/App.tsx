@@ -15,9 +15,14 @@ import { MusicNoteIcon } from "./icons";
 import { MusicPlayerPanel } from "./components/MusicPlayerPanel";
 import { Visualizer } from "./components/Visualizer";
 import { Mascot } from "./components/Mascot";
-import { asMascotEnabled, mascotMood, mascotSetting, nextHeat, wearsHeadphones } from "./mascot";
-import { mascotLockedSetting, mascotPlaceSetting, mascotPositionSetting, mascotSizeSetting, asMascotPlace, asMascotSize } from "./mascot";
+import { asMascotCharacter, asMascotEnabled, mascotMood, mascotSetting, nextHeat, shelfMascotCue, timerAlarmDismissedEvent, wearsHeadphones,
+	isMascotDropTarget, MASCOT_DROP_HOLD_MS, type ShelfDragPosition } from "./mascot";
+import {
+	mascotCharacterSetting, mascotIdleSetting, mascotLockedSetting, mascotPlaceSetting, mascotPositionSetting, mascotReducedMotionSetting,
+	mascotSizeSetting, mascotTimerGestureSetting, asMascotPlace, asMascotSize
+} from "./mascot";
 import { useIdleSeconds } from "./hooks/useIdleSeconds";
+import { primeTimerChime, useTimerAlarm } from "./hooks/useTimerAlarm";
 import { useFloatingMascot, useMascotPlacement, usePlayerAudible } from "./hooks/useMascot";
 import { artworkTransition, type MediaInfo } from "./media";
 import { useWeather } from "./hooks/useWeather";
@@ -55,6 +60,7 @@ import { ShelfPanel, type ShelfItem, type ShelfPreview, type ShelfTool, type She
 import { PrivacyIndicators, usePrivacyActivity, usePrivacyCue, useWindowsNotices } from "./components/IslandServices";
 import { useClipboardHistory } from "./components/ShelfUtilities";
 import { useIslandDownloads } from "./hooks/useIslandDownloads";
+import { DownloadNotice } from "./components/IslandDownloads";
 import { useReminders } from "./hooks/useReminders";
 import { ChatActivitySignal, type ChatActivity } from "./components/ChatActivity";
 import { chatAvatarSetting, chatPanelSetting, normalizeChatAvatar } from "./chatAppearance";
@@ -68,6 +74,7 @@ import {
 	ArrowUpDown,
 	BellRing,
 	CalendarDays,
+	House,
 	Download,
 	Megaphone,
 	X,
@@ -143,59 +150,6 @@ const formatTimerDigits = (digits: string): string => {
 	const secs = digits.slice(-2).padStart(2, "0");
 	const mins = parseInt(digits.slice(0, -2) || "0", 10);
 	return `${mins}:${secs}`;
-};
-
-// Completion chime for the Pomodoro timer. Synthesized with the Web Audio API
-// so no audio asset is needed; created on the Start click so the webview's
-// autoplay policy lets it play when the timer ends.
-let timerChimeCtx: AudioContext | null = null;
-
-const getTimerChimeCtx = (): AudioContext | null => {
-	try {
-		if (!timerChimeCtx) timerChimeCtx = new AudioContext();
-		if (timerChimeCtx.state === "suspended") timerChimeCtx.resume().catch(() => {});
-		return timerChimeCtx;
-	} catch {
-		return null;
-	}
-};
-
-const playTimerChime = () => {
-	const ctx = getTimerChimeCtx();
-	if (!ctx) return;
-	const start = ctx.currentTime + 0.02;
-	const master = ctx.createGain();
-	master.gain.value = 0.45;
-	master.connect(ctx.destination);
-
-	// Soft rising bell arpeggio (A5–C#6–E6) with a quiet octave harmonic.
-	const notes = [
-		{ freq: 880.0, at: 0 },
-		{ freq: 1108.73, at: 0.18 },
-		{ freq: 1318.51, at: 0.36 }
-	];
-	notes.forEach(({ freq, at }) => {
-		const osc = ctx.createOscillator();
-		const harmonic = ctx.createOscillator();
-		const gain = ctx.createGain();
-		const harmonicGain = ctx.createGain();
-		osc.type = "sine";
-		osc.frequency.value = freq;
-		harmonic.type = "sine";
-		harmonic.frequency.value = freq * 2.01;
-		harmonicGain.gain.value = 0.12;
-		gain.gain.setValueAtTime(0.0001, start + at);
-		gain.gain.exponentialRampToValueAtTime(0.32, start + at + 0.02);
-		gain.gain.exponentialRampToValueAtTime(0.0001, start + at + 1.4);
-		osc.connect(gain);
-		harmonic.connect(harmonicGain);
-		harmonicGain.connect(gain);
-		gain.connect(master);
-		osc.start(start + at);
-		harmonic.start(start + at);
-		osc.stop(start + at + 1.5);
-		harmonic.stop(start + at + 1.5);
-	});
 };
 
 function BatteryIcon({
@@ -507,6 +461,15 @@ function App() {
 	const isOpenRef = useRef(false);
 	isOpenRef.current = isOpen;
 	const [isReady, setIsReady] = useState(false);
+	const [isTimerFinished, setIsTimerFinished] = useState(false);
+	const [settingsTimerSoundEnabled, setSettingsTimerSoundEnabled] = useState(
+		() => localStorage.getItem("bloom-timer-sound-enabled") !== "false"
+	);
+	const { active: timerAlarmActive, dismiss: dismissTimerAlarm } = useTimerAlarm(isTimerFinished, settingsTimerSoundEnabled);
+	useEffect(() => {
+		const unlisten = listen(timerAlarmDismissedEvent, dismissTimerAlarm);
+		return () => void unlisten.then((stop) => stop());
+	}, [dismissTimerAlarm]);
 	const [scale, setScale] = useState(() =>
 		parseFloat(localStorage.getItem("bloom-scale") || "1.0")
 	);
@@ -735,11 +698,15 @@ function App() {
 	const [isExpanded, setIsExpanded] = useState(false);
 	const [startupAnimating, setStartupAnimating] = useState(false);
 	const [bloomMode, setBloomMode] = useState<BloomMode>("status");
+	const [mascotEnabled, setMascotEnabled] = useState(() => asMascotEnabled(localStorage.getItem(mascotSetting)));
+	const mascotPlacement = useMascotPlacement();
+	const mascotOnIsland = mascotEnabled && mascotPlacement.place === "island";
 	const [agentSessionsExpanded, setAgentSessionsExpanded] = useState(false);
 	const agentAlerts = useAgentAlerts(
 		windowLabel === "main",
 		!isReady || !isVisible || startupAnimating || isOpen || announcementOpen || deviceAlertOnScreen || bloomMode === "shelf",
-		agentSessionsExpanded
+		agentSessionsExpanded,
+		mascotEnabled
 	);
 	const agentAlert = agentAlerts.active;
 	const agentSessionCount = agentAlerts.sessions.length;
@@ -771,7 +738,8 @@ function App() {
 	const shelfBubbleRef = useRef<HTMLButtonElement>(null);
 	const agentBubbleRef = useRef<HTMLButtonElement>(null);
 	const chatBubbleRef = useRef<HTMLButtonElement>(null);
-	const downloadBubbleRef = useRef<HTMLButtonElement>(null);
+	const downloadBubbleRef = useRef<HTMLDivElement>(null);
+	const reminderBubbleRef = useRef<HTMLDivElement>(null);
 	const noticeBubbleRef = useRef<HTMLButtonElement>(null);
 	const reportNotchRect = useRef<() => void>(() => {});
 	// The pill's target box in window CSS px, and the sender that applies the
@@ -810,7 +778,9 @@ function App() {
 	const systemSyncQueue = useRef<Promise<void>>(Promise.resolve());
 	const appliedNotchLayout = useRef<string | null>(null);
 
-	const documentViewActive = bloomMode === "shelf" && shelfView?.kind === "documents";
+	const documentViewActive = bloomMode === "shelf" && (
+		shelfView?.kind === "documents" || shelfView?.kind === "drop-choice" || shelfView?.kind === "share" || shelfView?.kind === "mascot-refuge"
+	);
 	const isAnyInteraction = isHovered || isNotchHovered || isEdgeHovered || documentViewActive;
 	const onboardingReveal = useOnboardingReveal();
 	const googleCalendarAlert = useGoogleCalendarAlert(
@@ -819,6 +789,7 @@ function App() {
 	const googleNotice = googleCalendarAlert.notice;
 
 	const isHidden =
+		!timerAlarmActive &&
 		!documentViewActive &&
 		!onboardingReveal &&
 		!startupAnimating &&
@@ -864,7 +835,7 @@ function App() {
 		const updateRect = () => {
 			if (bloomRef.current && windowLabel === "main") {
 				// Activity bubbles sit beside the pill and must stay clickable too.
-				const rects = [bloomRef.current, musicBubbleRef.current, shelfBubbleRef.current, agentBubbleRef.current, chatBubbleRef.current, downloadBubbleRef.current, noticeBubbleRef.current]
+				const rects = [bloomRef.current, musicBubbleRef.current, shelfBubbleRef.current, agentBubbleRef.current, chatBubbleRef.current, downloadBubbleRef.current, noticeBubbleRef.current, reminderBubbleRef.current]
 					.filter((el): el is NonNullable<typeof el> => el !== null)
 					.map((el) => el.getBoundingClientRect());
 				const left = Math.min(...rects.map((r) => r.left));
@@ -1013,29 +984,18 @@ function App() {
 		() => localStorage.getItem("bloom-notch-devices-enabled") === "true"
 	);
 	const [chatAvatar, setChatAvatar] = useState(() => normalizeChatAvatar(localStorage.getItem(chatAvatarSetting)));
-	const [mascotEnabled, setMascotEnabled] = useState(() => asMascotEnabled(localStorage.getItem(mascotSetting)));
 	const connectedDevices = useConnectedDevices(
 		windowLabel === "main" && (settingsDevicesPanelEnabled || mascotEnabled)
 	);
 	const mascotHeadphones = wearsHeadphones(connectedDevices.devices, connectedDevices.wired, deviceLookFor);
 	const idleSeconds = useIdleSeconds(windowLabel === "main" && mascotEnabled);
 	const playerAudible = usePlayerAudible(windowLabel === "main" && mascotEnabled);
-	const mascotPlacement = useMascotPlacement();
 	const mood = mascotMood({
 		hot: cpuHeat.hot,
 		playing: (mediaInfo.has_media && isPlaying) || playerAudible,
 		idleSeconds
 	});
-	useFloatingMascot(
-		windowLabel === "main" && systemSettingsReady,
-		mascotEnabled && mascotPlacement.place === "floating",
-		mascotPlacement,
-		{ mood, headphones: mascotHeadphones }
-	);
-	const mascotOnIsland = mascotEnabled && mascotPlacement.place === "island";
-	const [settingsTimerSoundEnabled, setSettingsTimerSoundEnabled] = useState(
-		() => localStorage.getItem("bloom-timer-sound-enabled") !== "false"
-	);
+	const showMascotTimerGesture = timerAlarmActive && mascotEnabled && mascotPlacement.timerGestureEnabled;
 	const [settingsMusicModeEnabled, setSettingsMusicModeEnabled] = useState(
 		() => localStorage.getItem("bloom-music-mode-enabled") !== "false"
 	);
@@ -1258,6 +1218,10 @@ function App() {
 			[mascotSizeSetting]: { set: (value) => mascotPlacement.setSize(asMascotSize(value)), defaultValue: "" },
 			[mascotLockedSetting]: { set: mascotPlacement.setLocked, defaultValue: false },
 			[mascotPositionSetting]: { set: mascotPlacement.setPosition, defaultValue: "" },
+			[mascotCharacterSetting]: { set: (value) => mascotPlacement.setCharacter(asMascotCharacter(value)), defaultValue: "rabbit" },
+			[mascotReducedMotionSetting]: { set: mascotPlacement.setReducedMotion, defaultValue: false },
+			[mascotIdleSetting]: { set: mascotPlacement.setShowIdle, defaultValue: true },
+			[mascotTimerGestureSetting]: { set: mascotPlacement.setTimerGestureEnabled, defaultValue: true },
 			"bloom-timer-sound-enabled": setSettingsTimerSoundEnabled,
 			"bloom-music-mode-enabled": setSettingsMusicModeEnabled,
 			"bloom-notch-remember-panel": setRememberPanelEnabled,
@@ -1653,6 +1617,12 @@ function App() {
 			for (const id of ids) shelfNewIdsRef.current.delete(id);
 		}, 900);
 	};
+	const [shelfCatch, setShelfCatch] = useState(0);
+	useEffect(() => {
+		if (!shelfCatch) return;
+		const timer = window.setTimeout(() => setShelfCatch(0), 1100);
+		return () => window.clearTimeout(timer);
+	}, [shelfCatch]);
 	const [shelfNotice, setShelfNotice] = useState<string | null>(null);
 	const shelfNoticeTimer = useRef<number | null>(null);
 	const showShelfNotice = (message: string) => {
@@ -1664,8 +1634,8 @@ function App() {
 		}, 2600);
 	};
 
-	const addShelfItems = (paths: string[]) => {
-		if (paths.length === 0) return;
+	const addShelfItems = (paths: string[]): boolean => {
+		if (paths.length === 0) return false;
 		const prev = shelfItemsRef.current;
 		const existing = new Set(prev.filter((i) => i.path).map((i) => i.path));
 		const fresh: ShelfItem[] = [];
@@ -1680,14 +1650,14 @@ function App() {
 				timestamp: Date.now()
 			});
 		}
-		if (fresh.length === 0) return;
+		if (fresh.length === 0) return true;
 
 		const room = Math.max(0, SHELF_MAX_ITEMS - prev.length);
 		if (room === 0) {
 			showShelfNotice(
 				t("ui.app.shelfIsFullShelfMaxItemsRemoveAnItemFirst", { SHELF_MAX_ITEMS: SHELF_MAX_ITEMS })
 			);
-			return;
+			return false;
 		}
 		if (fresh.length > room) {
 			showShelfNotice(
@@ -1696,7 +1666,11 @@ function App() {
 		}
 		const added = fresh.slice(0, room);
 		markShelfNew(added.map((i) => i.id));
-		setShelfItems([...added, ...prev]);
+		const next = [...added, ...prev];
+		shelfItemsRef.current = next;
+		setShelfItems(next);
+		setShelfCatch((count) => count + 1);
+		return true;
 	};
 
 	const addShelfText = (text: string) => {
@@ -1716,7 +1690,10 @@ function App() {
 			timestamp: Date.now()
 		};
 		markShelfNew([item.id]);
-		setShelfItems([item, ...prev]);
+		const next = [item, ...prev];
+		shelfItemsRef.current = next;
+		setShelfItems(next);
+		setShelfCatch((count) => count + 1);
 	};
 
 	// Files open in their default app; text items are copied to the clipboard
@@ -1753,6 +1730,8 @@ function App() {
 	// below. Drag-enter switches to the shelf panel (restoring the previous
 	// mode on cancel); drop stashes the real file paths.
 	const [isDragHovering, setIsDragHovering] = useState(false);
+	const [mascotDropHint, setMascotDropHint] = useState(false);
+	const mascotDropTarget = useRef<HTMLButtonElement>(null);
 	const shelfPrevModeRef = useRef<BloomMode>("status");
 	const shelfPrevOpenRef = useRef(false);
 	const shelfDragActiveRef = useRef(false);
@@ -1760,11 +1739,36 @@ function App() {
 		let unlisteners: (() => void)[] = [];
 		let cancelled = false;
 
-		const enter = (event: { payload: { paths?: string[]; text?: string } }) => {
+		type Drag = { paths?: string[]; text?: string; position?: ShelfDragPosition };
+		let carryingFiles = false;
+		let mascotEnteredAt: number | null = null;
+		let dwellTimer: number | undefined;
+		let leaveTimer: number | undefined;
+
+		const clearMascotHover = () => {
+			window.clearTimeout(dwellTimer);
+			mascotEnteredAt = null;
+			setMascotDropHint(false);
+		};
+		const overMascot = (point?: ShelfDragPosition) =>
+			isMascotDropTarget(point, mascotDropTarget.current?.getBoundingClientRect(), window.devicePixelRatio);
+		const trackMascotHover = (point?: ShelfDragPosition) => {
+			if (!carryingFiles || !overMascot(point)) {
+				if (mascotEnteredAt !== null) clearMascotHover();
+				return;
+			}
+			if (mascotEnteredAt !== null) return;
+			mascotEnteredAt = Date.now();
+			dwellTimer = window.setTimeout(() => setMascotDropHint(true), MASCOT_DROP_HOLD_MS);
+		};
+
+		const enter = ({ payload }: { payload: Drag }) => {
 			// Our own drag-out starts with the cursor over the notch; ignore
 			// the enter it causes instead of flashing the hover state.
 			if (shelfSelfDragRef.current) return;
-			console.info("[shelf] drag-enter:", event.payload.paths ?? event.payload.text);
+			window.clearTimeout(leaveTimer);
+			carryingFiles = !!payload.paths?.length;
+			trackMascotHover(payload.position);
 			setIsDragHovering(true);
 			const prev = bloomModeRef.current;
 			if (prev === "announcement" || prev === "shelf") return;
@@ -1774,7 +1778,9 @@ function App() {
 			setIsOpen(true);
 			setBloomMode("shelf");
 		};
-		const leave = () => {
+		const finishLeave = () => {
+			carryingFiles = false;
+			clearMascotHover();
 			setIsDragHovering(false);
 			if (shelfDragActiveRef.current) {
 				shelfDragActiveRef.current = false;
@@ -1784,14 +1790,32 @@ function App() {
 				}
 			}
 		};
-		const drop = (event: { payload: { paths?: string[]; text?: string } }) => {
+		const leave = () => {
+			// OLE transitions through the WebView's child targets.
+			window.clearTimeout(leaveTimer);
+			leaveTimer = window.setTimeout(finishLeave, 85);
+		};
+		const drop = ({ payload }: { payload: Drag }) => {
+			window.clearTimeout(leaveTimer);
+			const paths = payload.paths ?? [];
+			const text = payload.text;
+			const openChoices = paths.length > 0 && mascotEnteredAt !== null &&
+				Date.now() - mascotEnteredAt >= MASCOT_DROP_HOLD_MS &&
+				overMascot(payload.position) && bloomModeRef.current !== "announcement" && !shelfSelfDragRef.current;
+			carryingFiles = false;
+			clearMascotHover();
 			setIsDragHovering(false);
 			shelfDragActiveRef.current = false;
 			shelfSelfDropAtRef.current = Date.now();
-			const paths = event.payload.paths ?? [];
-			const text = event.payload.text;
-			console.info("[shelf] drop:", paths.length > 0 ? paths : text);
 			if (paths.length === 0 && !text) return;
+			if (openChoices) {
+				clearShelfCollapse();
+				setShelfTools(null);
+				setShelfView({ kind: "drop-choice", paths });
+				setIsOpen(true);
+				setBloomMode("shelf");
+				return;
+			}
 			if (paths.length > 0) addShelfItems(paths);
 			if (text) addShelfText(text);
 			if (bloomModeRef.current !== "announcement") {
@@ -1802,9 +1826,10 @@ function App() {
 		};
 
 		Promise.all([
-			listen<{ paths?: string[]; text?: string }>("shelf-drag-enter", enter),
+			listen<Drag>("shelf-drag-enter", enter),
+			listen<Drag>("shelf-drag-over", ({ payload }) => trackMascotHover(payload.position)),
 			listen("shelf-drag-leave", leave),
-			listen<{ paths?: string[]; text?: string }>("shelf-drag-drop", drop)
+			listen<Drag>("shelf-drag-drop", drop)
 		])
 			.then((fns) => {
 				if (cancelled) {
@@ -1819,6 +1844,8 @@ function App() {
 
 		return () => {
 			cancelled = true;
+			window.clearTimeout(leaveTimer);
+			window.clearTimeout(dwellTimer);
 			unlisteners.forEach((fn) => fn());
 		};
 	}, []);
@@ -1910,7 +1937,6 @@ function App() {
 	// Timer state
 	const [timerSeconds, setTimerSeconds] = useState(0);
 	const [isTimerRunning, setIsTimerRunning] = useState(false);
-	const [isTimerFinished, setIsTimerFinished] = useState(false);
 	const [isEditingTimer, setIsEditingTimer] = useState(false);
 	const [timerEditDigits, setTimerEditDigits] = useState("");
 	const [lastDurationSeconds, setLastDurationSeconds] = useState(() => {
@@ -1920,7 +1946,6 @@ function App() {
 	const timerInputRef = useRef<HTMLInputElement>(null);
 	const timerEditActiveRef = useRef(false);
 	const timerIntervalRef = useRef<any>(null);
-	const prevTimerFinishedRef = useRef(false);
 
 	const formatTimerTime = (totalSeconds: number) => {
 		const mins = Math.floor(Math.abs(totalSeconds) / 60);
@@ -1930,7 +1955,7 @@ function App() {
 
 	const startTimer = (seconds: number) => {
 		// Unlock audio here (user gesture) so the completion chime can play later.
-		getTimerChimeCtx();
+		primeTimerChime();
 		timerEditActiveRef.current = false;
 		setIsEditingTimer(false);
 		setTimerSeconds(seconds);
@@ -1955,7 +1980,7 @@ function App() {
 		} else if (isTimerRunning) {
 			setIsTimerRunning(false);
 		} else if (timerSeconds > 0) {
-			getTimerChimeCtx();
+			primeTimerChime();
 			setIsTimerRunning(true);
 		} else {
 			startTimer(lastDurationSeconds);
@@ -1990,7 +2015,7 @@ function App() {
 		setTimerSeconds(total);
 		setIsTimerRunning(start);
 		setIsTimerFinished(false);
-		if (start) getTimerChimeCtx();
+		if (start) primeTimerChime();
 	};
 
 	useEffect(() => {
@@ -2070,14 +2095,13 @@ function App() {
 		};
 	}, [isTimerRunning, timerSeconds === 0]);
 
-	// Completion moment: chime once and reveal the notch in peek mode.
-	useEffect(() => {
-		if (isTimerFinished && !prevTimerFinishedRef.current) {
-			if (settingsTimerSoundEnabled) playTimerChime();
-			if (notchMode === "peek") triggerEventPeek(6000);
-		}
-		prevTimerFinishedRef.current = isTimerFinished;
-	}, [isTimerFinished, settingsTimerSoundEnabled, notchMode, triggerEventPeek]);
+	useFloatingMascot(
+		windowLabel === "main" && systemSettingsReady,
+		mascotEnabled && mascotPlacement.place === "floating",
+		mascotPlacement,
+		{ mood, headphones: mascotHeadphones, character: mascotPlacement.character,
+			reducedMotion: mascotPlacement.reducedMotion, timerGesture: showMascotTimerGesture }
+	);
 
 	const lastTrackRef = useRef<string | null>(null);
 	const lastPlayingRef = useRef<boolean>(false);
@@ -2139,6 +2163,15 @@ function App() {
 		clearShelfCollapse();
 		setIsNotchHovered(true);
 		openNotch("shelf");
+	};
+
+	const openMascotRefuge = (event: React.MouseEvent<HTMLButtonElement>) => {
+		event.stopPropagation();
+		clearShelfCollapse();
+		setShelfTools(null);
+		setIsNotchHovered(true);
+		openNotch("shelf");
+		setShelfView(shelfView?.kind === "mascot-refuge" ? null : { kind: "mascot-refuge" });
 	};
 
 	const openDownloads = () => {
@@ -2794,7 +2827,7 @@ function App() {
 		// widget and must not widen the notch.
 		const side = Math.max(
 			// The mascot and its gap sit before the left widgets.
-			(leftWidgetsRef.current?.offsetWidth ?? 0) + (mascotOnIsland ? 34 : 0),
+			(leftWidgetsRef.current?.offsetWidth ?? 0) + (mascotEnabled ? 34 : 0),
 			rightWidgetsRef.current?.offsetWidth ?? 0
 		);
 		const clock = timeCenterRef.current?.offsetWidth ?? 0;
@@ -3047,7 +3080,7 @@ function App() {
 	}, [isCommandCenterOpen]);
 
 	// Calculate width dynamically based on enabled features
-	const getDynamicWidth = () => {
+	const dynamicWidth = () => {
 		if (agentAlert) {
 			const width = agentActivityFitWidth + 24;
 			return agentSessionsExpanded && agentSessionCount > 0
@@ -3060,6 +3093,7 @@ function App() {
 		if (isGoogleAgendaOpen) return Math.min(460, window.innerWidth / scale - 24);
 		if (isCalendarMode) return 480;
 		if (bloomMode === "shelf" && (shelfView?.kind === "image" || shelfView?.kind === "documents")) return Math.min(642, window.innerWidth / scale - 24);
+		if (bloomMode === "shelf" && shelfView?.kind === "mascot-refuge") return Math.min(432, window.innerWidth / scale - 24);
 		if (bloomMode === "shelf" || isCommandCenterOpen) return Math.min(COMMAND_CENTER_WIDTH, window.innerWidth / scale - 24);
 		if (isNetworkPanel) return NETWORK_PANEL_WIDTH;
 		if (bloomMode === "devices") return 350;
@@ -3079,12 +3113,14 @@ function App() {
 			if (settingsAlbumArtEnabled) w += 30;
 		}
 		// Both sides are equal, so this leaves the rabbit clear of the clock.
-		if (mascotOnIsland) w = Math.max(w, 172 - clock24hTrim);
+		if (mascotEnabled) w = Math.max(w, 172 - clock24hTrim);
 
 		return w;
 	};
 
 	const availablePanelHeight = window.innerHeight / scale - islandInset - 12;
+	const getDynamicWidth = () => timerAlarmActive ? Math.max(216, dynamicWidth()) : dynamicWidth();
+
 	const getDynamicHeight = () => {
 		if (!isExpanded || !isVisible || isHidden) {
 			return isImpacted ? 28.9 : 44.2;
@@ -3109,7 +3145,7 @@ function App() {
 		if (bloomMode === "shelf") {
 			const height = shelfView?.kind === "notifications" ?
 				Math.min(318, 150 + windowsNotices.items.length * 54) :
-				shelfView?.kind === "documents" ? 445 : shelfView?.kind === "image" ? 642 : shelfView?.kind === "share" ? 286 : shelfView ? 340 :
+				shelfView?.kind === "documents" ? 445 : shelfView?.kind === "image" ? 642 : shelfView?.kind === "share" ? 286 : shelfView?.kind === "drop-choice" ? 168 : shelfView?.kind === "mascot-refuge" ? 356 : shelfView ? 340 :
 				shelfTools === "reminder" ? 345 : shelfTools === "moments" ? 374 : shelfTools ? 357 : WORKSPACE_HEIGHT + (shelfItems.some((item) => item.path) ? 36 : 0);
 			return Math.min(height + (notchFloating ? 10 : 0) + (updateAvailable && !shelfTools && !shelfView ? 40 : 0), availablePanelHeight);
 		}
@@ -3304,6 +3340,17 @@ function App() {
 						reflective={edgeShineEnabled}
 						resolutionScale={scale}
 					/>}
+					{timerAlarmActive && isReady && isVisible && (
+						<button type="button" className="timer-alarm-banner"
+							aria-label={t("mascot.dismissTimer")} title={t("mascot.dismissTimer")}
+							onClick={(event) => { event.stopPropagation(); dismissTimerAlarm(); }}>
+							{showMascotTimerGesture
+								? <Mascot mood="calm" character={mascotPlacement.character} reducedMotion={mascotPlacement.reducedMotion} cue="timer" />
+								: <BellRing size={16} aria-hidden="true" />}
+							<span role="status">{t("notch.calendar.timesUp")}</span>
+							<X size={15} aria-hidden="true" />
+						</button>
+					)}
 					<PrivacyIndicators snapshot={privacy} onClick={() => { openNotch("shelf"); setShelfView({ kind: "privacy" }); }} />
 					<ChatPanel
 						active={isChatOpen && isExpanded && isVisible && !isHidden}
@@ -3437,8 +3484,21 @@ function App() {
 														>
 															{/* Left: music on hover while a paused session remains, otherwise status widgets */}
 															<div className="side-content left">
-																{mascotOnIsland && (
-																	<Mascot mood={mood} headphones={mascotHeadphones} active={isVisible && !isHidden} restFps={30} />
+																{mascotEnabled && (
+																	<button type="button" className="island-mascot"
+																		ref={mascotOnIsland ? mascotDropTarget : undefined} data-drop-ready={mascotDropHint}
+																		aria-label={t("mascot.refuge")} title={t("mascot.refuge")}
+																		aria-expanded={shelfView?.kind === "mascot-refuge"} onClick={openMascotRefuge}>
+																		{mascotOnIsland && (mascotPlacement.showIdle || mood === "dancing" || mood === "hot" || isDragHovering || shelfCatch > 0)
+																		? <Mascot mood={mood} character={mascotPlacement.character} headphones={mascotHeadphones}
+																			reducedMotion={mascotPlacement.reducedMotion} active={isVisible && !isHidden && !timerAlarmActive} restFps={30}
+																			cue={shelfMascotCue(isDragHovering, shelfCatch > 0)}
+																			cueRevision={!isDragHovering ? shelfCatch : undefined} />
+																		: <House size={15} aria-hidden="true" />}
+																		{mascotOnIsland && isOpen && shelfItems.length > 1 && (
+																			<span className="island-mascot-count" aria-hidden="true">{shelfItems.length}</span>
+																		)}
+																	</button>
 																)}
 																{/* The dancing mascot takes the bars' place, so the pill keeps its width. */}
 																{showCompactMusicIcons && settingsVisualizerEnabled && !mascotOnIsland ? (
@@ -3710,6 +3770,10 @@ function App() {
 											onToggle={() => setAgentSessionsExpanded((expanded) => !expanded)}
 											onFocus={agentAlerts.focus}
 											onWidthChange={setAgentActivityFitWidth}
+											mascot={mascotEnabled ? {
+												character: mascotPlacement.character, mood, headphones: mascotHeadphones,
+												reducedMotion: mascotPlacement.reducedMotion || isHidden
+											} : undefined}
 										/>
 									)}
 								</AnimatePresence>
@@ -3843,15 +3907,16 @@ function App() {
 								<AnimatePresence>
 									{bloomMode === "shelf" && <ShelfPanel key="shelf"
 										view={shelfView} setView={(view) => { clearShelfCollapse(); setShelfView(view); }}
+										mascot={mascotOnIsland ? { character: mascotPlacement.character, reducedMotion: mascotPlacement.reducedMotion } : undefined}
 										tools={shelfTools} setTools={setShelfTools}
 										items={shelfItems} previews={shelfThumbs} newIds={shelfNewIdsRef.current}
 										gripFallback={shelfDragIcon} gridRef={shelfGridRef} overflowing={shelfOverflowing}
 										measureOverflow={measureShelfOverflow} onWheel={handleShelfWheel}
 										onBack={() => openNotch(settingsControlsPanelEnabled ? "command-center" : openingPanel())}
 										onOpen={openShelfItem} onRemove={removeShelfItem} onAdd={(path) => addShelfItems([path])} onSaved={downloads.notifySaved}
-										onAddText={addShelfText} onDrag={dragShelfPaths} onPin={setNotchPinned}
+										onAddText={addShelfText} onAddFiles={addShelfItems} onDrag={dragShelfPaths} onPin={setNotchPinned}
 										onChat={sendShelfText} onReminder={reminders.schedule}
-										room={shelfItems.length < SHELF_MAX_ITEMS} notice={shelfNotice}
+										room={shelfItems.length < SHELF_MAX_ITEMS} notice={mascotDropHint ? t("mascot.dropForActions") : shelfNotice}
 										update={{ available: updateAvailable, version: pendingUpdateVersion, icon: <GreenDownArrowIcon /> }}
 										onReplace={(path) => {
 											void invoke<ShelfPreview>("shelf_thumbnail", { path }).then((preview) => {
@@ -3903,7 +3968,8 @@ function App() {
 							onAnimationComplete={() => reportNotchRect.current()}
 							onClick={openWorkspace}
 						>
-							<Inbox size={12} strokeWidth={2.4} />
+							{mascotOnIsland ? <Mascot mood="calm" character={mascotPlacement.character} active={false} reducedMotion />
+								: <Inbox size={12} strokeWidth={2.4} />}
 							<span>{shelfItems.length}</span>
 						</motion.button>
 					)}
@@ -3998,25 +4064,32 @@ function App() {
 				</AnimatePresence>
 				<AnimatePresence onExitComplete={() => reportNotchRect.current()}>
 					{(downloads.saved || downloads.notice) && isReady && isVisible && !isHidden && bloomMode !== "announcement" && (
-						<motion.button key={downloads.saved?.path ?? "download"} ref={downloadBubbleRef} type="button" className="activity-bubble rabi-google-notice rabi-download-notice"
+						<motion.div key={downloads.saved?.path ?? downloads.notice?.path} ref={downloadBubbleRef}
+							className="activity-bubble rabi-download-notice mascot-download-notice"
 							initial={reduceMotion ? false : { opacity: 0, y: -5 }}
-							animate={{ opacity: 1, y: 0, top: Math.max(42, Math.min(pillTargetHeight + (googleNotice ? 56 : 6), window.innerHeight / scale - islandInset - (downloads.saved ? 92 : 50))) }}
+							animate={{ opacity: 1, y: 0, top: Math.max(42, Math.min(pillTargetHeight + (googleNotice ? 56 : 6), window.innerHeight / scale - islandInset - 96)) }}
 							exit={{ opacity: 0 }} transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 380, damping: 32 }}
 							onAnimationComplete={() => reportNotchRect.current()}
-							onClick={(event) => {
-								event.stopPropagation();
-								if (!downloads.saved) { openDownloads(); return; }
-								void revealItemInDir(downloads.saved.path).then(downloads.clearSaved).catch(console.error);
-							}}>
-							<Download size={16} aria-hidden="true" />
-							<span role="status">
-								<small>{downloads.saved ? t("islandDownloads.fileSaved") : downloads.unread > 1 ? tCount("islandDownloads.readyCount", downloads.unread) : t("islandDownloads.ready")}</small>
-								<strong title={downloads.saved?.path ?? downloads.notice?.name}>{downloads.saved?.name ?? downloads.notice?.name}</strong>
-								{downloads.saved && <small className="rabi-saved-location" title={downloads.saved.folder} dir="ltr">{downloads.saved.folder}</small>}
-								{downloads.saved?.detail && <small>{downloads.saved.detail}</small>}
-							</span>
-							<ChevronRight size={14} aria-hidden="true" />
-						</motion.button>
+							onClick={(event) => event.stopPropagation()}>
+							{downloads.saved ? (
+								<button type="button" className="mascot-saved-download" onClick={() => {
+									const path = downloads.saved?.path;
+									if (path) void revealItemInDir(path).then(downloads.clearSaved).catch(console.error);
+								}}>
+									<Download size={16} aria-hidden="true" />
+									<span role="status">
+										<small>{t("islandDownloads.fileSaved")}</small>
+										<strong title={downloads.saved.path}>{downloads.saved.name}</strong>
+										<small className="rabi-saved-location" title={downloads.saved.folder} dir="ltr">{downloads.saved.folder}</small>
+										{downloads.saved.detail && <small>{downloads.saved.detail}</small>}
+									</span>
+									<ChevronRight size={14} aria-hidden="true" />
+								</button>
+							) : downloads.notice && <DownloadNotice item={downloads.notice} unread={downloads.unread}
+								onAdd={(path) => addShelfItems([path])} onHandled={downloads.clearNotice}
+								leading={mascotEnabled ? <Mascot character={mascotPlacement.character} mood="calm"
+									reducedMotion={mascotPlacement.reducedMotion} cue="download" restFps={24} /> : undefined} />}
+						</motion.div>
 					)}
 				</AnimatePresence>
 				<AnimatePresence onExitComplete={() => reportNotchRect.current()}>
@@ -4025,7 +4098,7 @@ function App() {
 							className="activity-bubble rabi-boost-toast"
 							role="status"
 							initial={reduceMotion ? false : { opacity: 0, y: -5, scale: 0.96 }}
-							animate={{ opacity: 1, y: 0, scale: 1, top: Math.min(pillTargetHeight + (reminders.due ? 80 : 6) + (googleNotice ? 50 : 0) + (downloads.notice ? 50 : 0), window.innerHeight / scale - islandInset - 34) }}
+							animate={{ opacity: 1, y: 0, scale: 1, top: Math.min(pillTargetHeight + (reminders.due ? 80 : 6) + (googleNotice ? 50 : 0) + (downloads.saved || downloads.notice ? 92 : 0), window.innerHeight / scale - islandInset - 34) }}
 							exit={{ opacity: 0, y: reduceMotion ? 0 : -3 }}
 							transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 400, damping: 34 }}
 							onAnimationComplete={() => reportNotchRect.current()}
@@ -4064,6 +4137,7 @@ function App() {
 					{reminders.due && isReady && isVisible && !isHidden && (
 						<motion.div
 							key={reminders.due.id}
+							ref={reminderBubbleRef}
 							className="activity-bubble rabi-reminder-bubble"
 							initial={reduceMotion ? false : { opacity: 0, y: -5 }}
 							animate={{ opacity: 1, y: 0, top: Math.max(42, Math.min(pillTargetHeight + 6, window.innerHeight / scale - islandInset - 105)) }}
@@ -4071,7 +4145,9 @@ function App() {
 							transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 380, damping: 32 }}
 							onAnimationComplete={() => reportNotchRect.current()}
 						>
-							<ReminderAlert item={reminders.due} onDone={reminders.complete} onSnooze={reminders.snooze} />
+							<ReminderAlert item={reminders.due} onDone={reminders.complete} onSnooze={reminders.snooze}
+								leading={mascotEnabled ? <Mascot character={mascotPlacement.character} mood="calm"
+									reducedMotion={mascotPlacement.reducedMotion} cue="reminder" restFps={24} /> : undefined} />
 						</motion.div>
 					)}
 				</AnimatePresence>

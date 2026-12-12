@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { ArrowLeft, Download, ExternalLink, FolderOpen, GripVertical, Inbox, Plus } from "lucide-react";
-import { t, useTranslation } from "../i18n";
-import type { useIslandDownloads } from "../hooks/useIslandDownloads";
+import { t, tCount, useTranslation } from "../i18n";
+import type { IslandDownload, useIslandDownloads } from "../hooks/useIslandDownloads";
 import { ShelfTypeIcon } from "./ShelfTypeIcon";
 
 export function formatDownloadSize(bytes: number, locale: string) {
@@ -11,6 +11,41 @@ export function formatDownloadSize(bytes: number, locale: string) {
 		: bytes >= 1_000_000 ? ["megabyte", 1_000_000]
 		: bytes >= 1_000 ? ["kilobyte", 1_000] : ["byte", 1];
 	return new Intl.NumberFormat(locale, { style: "unit", unit, maximumFractionDigits: 1 }).format(bytes / divisor);
+}
+
+export function DownloadNotice({ item, unread, leading, onAdd, onHandled }: {
+	item: IslandDownload;
+	unread: number;
+	leading?: ReactNode;
+	onAdd: (path: string) => boolean;
+	onHandled: (path: string) => void;
+}) {
+	useTranslation();
+	const [error, setError] = useState<"open" | "full" | null>(null);
+	const [opening, setOpening] = useState(false);
+
+	return <>
+		<div className="mascot-download-message" role="status">
+			{leading ?? <Download size={16} aria-hidden="true" />}
+			<span>
+				<small>{unread > 1 ? tCount("islandDownloads.readyCount", unread) : t("islandDownloads.ready")}</small>
+				<strong title={item.name}>{item.name}</strong>
+			</span>
+		</div>
+		<div className="mascot-download-actions">
+			<button type="button" disabled={opening} className="island-tool-quiet" onClick={() => {
+				setOpening(true);
+				setError(null);
+				void invoke("shelf_open", { path: item.path }).then(() => onHandled(item.path))
+					.catch(() => setError("open")).finally(() => setOpening(false));
+			}}><ExternalLink size={13} />{t("islandDownloads.open")}</button>
+			<button type="button" className="island-tool-primary" onClick={() => {
+				if (onAdd(item.path)) onHandled(item.path);
+				else setError("full");
+			}}><Inbox size={13} />{t("mascot.keepOnShelf")}</button>
+		</div>
+		{error && <small role="alert">{t(error === "full" ? "mascot.fullShelf" : "islandDownloads.actionError")}</small>}
+	</>;
 }
 
 export function IslandDownloads({ state, onBack, onAdd, onPinChange }: {

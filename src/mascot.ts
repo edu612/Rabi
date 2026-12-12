@@ -7,6 +7,39 @@ export const mascotSetting = "bloom-mascot-enabled";
 export const asMascotEnabled = (value: unknown): boolean => String(value) !== "false";
 
 export type MascotMood = "calm" | "dancing" | "sleeping" | "hot";
+export const mascotCharacters = ["rabbit", "cat", "robot"] as const;
+export type MascotCharacter = typeof mascotCharacters[number];
+export const mascotCharacterSetting = "bloom-mascot-character";
+export const mascotReducedMotionSetting = "bloom-mascot-reduced-motion";
+export const mascotIdleSetting = "bloom-mascot-show-idle";
+export const mascotTimerGestureSetting = "bloom-mascot-timer-gesture";
+
+export const asMascotCharacter = (value: unknown): MascotCharacter =>
+	value === "cat" || value === "robot" ? value : "rabbit";
+
+export type MascotCue = "reach" | "catch" | "timer" | "transfer" | "sent" | "retry" | "feed" |
+	"agent-thinking" | "agent-attention" | "agent-ready" | "agent-warning" | "reminder" | "download";
+
+export const timerAlarmDismissedEvent = "timer-alarm-dismissed";
+export const MASCOT_DROP_HOLD_MS = 850;
+
+export type ShelfDragPosition = { x: number; y: number };
+
+export function isMascotDropTarget(
+	point: ShelfDragPosition | undefined,
+	bounds: { left: number; top: number; right: number; bottom: number } | undefined,
+	dpi: number
+): boolean {
+	if (!point || !bounds || dpi <= 0) return false;
+	const x = point.x / dpi;
+	const y = point.y / dpi;
+	return x >= bounds.left && x <= bounds.right && y >= bounds.top && y <= bounds.bottom;
+}
+
+export function shelfMascotCue(dragging: boolean, saved: boolean): MascotCue | undefined {
+	if (dragging) return "reach";
+	return saved ? "catch" : undefined;
+}
 
 /** Without keyboard or mouse input for this long, the rabbit falls asleep. */
 export const SLEEP_AFTER_SECONDS = 120;
@@ -77,4 +110,7 @@ export function asMascotAnchor(value: unknown): [number, number] | null {
 export interface MascotState {
 	mood: MascotMood;
 	headphones: boolean;
+	character: MascotCharacter;
+	reducedMotion: boolean;
+	timerGesture: boolean;
 }

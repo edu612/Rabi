@@ -2819,3 +2819,29 @@ img {
 	font-size: 11px;
 	opacity: 0.6;
 }
+
+.timer-alarm-banner {
+	position: absolute;
+	z-index: 30;
+	inset: 0 0 auto;
+	box-sizing: border-box;
+	min-height: 36px;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	gap: 10px;
+	padding: 2px 13px;
+	border: 0;
+	border-radius: inherit;
+	background: var(--notch-bg);
+	backdrop-filter: blur(16px);
+	color: var(--bloom-text, white);
+	font: inherit;
+	font-size: 12px;
+	font-weight: 650;
+	cursor: pointer;
+}
+
+.timer-alarm-banner > :last-child { flex: none; opacity: .72; }
+.timer-alarm-banner:hover > :last-child { opacity: 1; }
+.timer-alarm-banner:focus-visible { outline: 2px solid #b8a2ff; outline-offset: -3px; }

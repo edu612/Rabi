@@ -481,3 +481,37 @@
 	.rabi-workspace-bar button { transition: none; }
 	.rabi-workspace-pane { animation: none; }
 }
+
+.activity-bubble.mascot-download-notice {
+	position: absolute;
+	left: 50%;
+	translate: -50% 0;
+	z-index: 10;
+	display: grid;
+	align-items: stretch;
+	gap: 6px;
+	width: min(300px, calc(100% - 20px));
+	height: auto;
+	padding: 8px 11px;
+	box-sizing: border-box;
+	border-radius: 14px;
+	text-align: start;
+	cursor: default;
+}
+
+.mascot-download-message,
+.mascot-saved-download {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+}
+.mascot-download-message > span, .mascot-saved-download > span { display: grid; min-width: 0; flex: 1; gap: 2px; }
+.mascot-download-message strong, .mascot-saved-download strong { font-size: 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.mascot-download-notice small { font-size: 10px; color: var(--bloom-text-muted, currentColor); }
+.mascot-download-actions { display: flex; justify-content: flex-end; gap: 5px; flex-wrap: wrap; }
+.mascot-saved-download { cursor: pointer; color: inherit; text-align: inherit; background: transparent; border: none; padding: 0; }
+.mascot-saved-download > svg { flex: none; }
+.mascot-drop-choices p { margin: 0; font-size: 12px; }
+.mascot-drop-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.island-mascot[data-drop-ready="true"] { outline: 2px solid #cdbaff; outline-offset: 3px; border-radius: 7px; }

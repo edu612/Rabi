@@ -23,7 +23,7 @@ export function GuideTab({ openOnboarding }: { openOnboarding: () => Promise<voi
 		clipboard: { title: t("clipboardHistory.title"), hint: t("clipboardHistory.guide"), icon: ClipboardList },
 		documents: { title: t("documentTools.title"), hint: t("guide.documentsFullHint"), icon: FileText },
 		qr: { title: t("phoneShare.title"), hint: t("phoneShare.guide"), icon: QrCode },
-		mascot: { title: t("mascot.title"), hint: t("mascot.guide"), icon: Rabbit }
+		mascot: { title: t("mascot.companion"), hint: t("mascot.companionGuide"), icon: Rabbit }
 	};
 	async function replay() {
 		setOpening(true);

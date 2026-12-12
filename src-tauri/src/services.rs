@@ -213,6 +213,7 @@ pub fn setup_audio_visualization(app_handle: AppHandle) {
                         let mut device_invalidated = false;
                         // The loudest of this pass, so one event carries every beat.
                         let mut heard: Option<[f32; NUM_BANDS]> = None;
+                        let mut rhythm = [0.0f32; NUM_BANDS];
                         loop {
                             let packet_length = match capture_client.GetNextPacketSize() {
                                 Ok(len) => len,
@@ -310,6 +311,8 @@ pub fn setup_audio_visualization(app_handle: AppHandle) {
                                                 / max_band_energies[band_idx].max(0.12))
                                             .min(1.0)
                                             .powf(0.75);
+                                            // Use the onset before the visualizer's smoothing and floor.
+                                            rhythm[band_idx] = rhythm[band_idx].max(target);
                                             let is_rising = target > prev_values[band_idx];
                                             let smooth_factor = if is_rising { 0.10 } else { 0.20 };
                                             output[band_idx] = prev_values[band_idx]
@@ -334,6 +337,7 @@ pub fn setup_audio_visualization(app_handle: AppHandle) {
                                 "audio-visualization",
                                 AudioVisualizationData {
                                     frequencies: frequencies.to_vec(),
+                                    rhythm: rhythm.to_vec(),
                                 },
                             );
                         }

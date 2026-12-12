@@ -622,6 +622,34 @@ This page is generated from the [current English catalog](../src/i18n/locales/en
 | --- | --- |
 | `mascot.title` | Rabbit mascot |
 | `mascot.guide` | It dances to your music, sleeps while you are away and wears headphones when you do. Keep it on the island or let it float. |
+| `mascot.companion` | Mascot |
+| `mascot.companionDesc` | Show your mascot on the island or let it float on your desktop. |
+| `mascot.companionGuide` | Try a rabbit, cat or robot. Each one reacts to music, the shelf, QR transfers and the timer. |
+| `mascot.refuge` | Mascot refuge |
+| `mascot.danceSource` | Dance music source |
+| `mascot.systemMusic` | Music from Windows |
+| `mascot.demoMusic` | Demo tune |
+| `mascot.showIdle` | Show mascot at rest |
+| `mascot.character` | Character |
+| `mascot.rabbit` | Rabbit |
+| `mascot.cat` | Cat |
+| `mascot.robot` | Robot |
+| `mascot.reduceMotion` | Reduce mascot motion |
+| `mascot.reduceMotionDesc` | Show still poses and keep visual alerts. |
+| `mascot.timerGesture` | Mascot timer gesture |
+| `mascot.timerGestureDesc` | Show a bell on the mascot when the timer finishes. |
+| `mascot.floatingControls` | Drag it to move it. Click to pet it or double-click to feed it. |
+| `mascot.interact` | Click to pet or double-click to feed. Use Space to pet or Enter to feed. |
+| `mascot.retryShare` | Retry transfer |
+| `mascot.dismissTimer` | Stop the timer alert |
+| `mascot.tasksReady_one` | {{count}} finished task |
+| `mascot.tasksReady_other` | {{count}} finished tasks |
+| `mascot.dropForActions` | Drop here to choose what to do with the files. |
+| `mascot.dropActions` | What should Rabi do with the files? |
+| `mascot.droppedFiles_one` | {{count}} file ready |
+| `mascot.droppedFiles_other` | {{count}} files ready |
+| `mascot.keepOnShelf` | Save to Shelf |
+| `mascot.fullShelf` | The Shelf is full. Remove an item and try again. |
 | `mascot.moods` | Try its moods |
 | `mascot.dance` | Dance |
 | `mascot.calm` | At rest |

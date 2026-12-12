@@ -1,7 +1,8 @@
 import { memo, useEffect, useRef } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { useReducedMotion } from "framer-motion";
-import type { MascotMood } from "../mascot";
+import type { MascotCharacter, MascotCue, MascotMood } from "../mascot";
+import { Cat, MascotAccessory, Robot } from "./MascotCharacters";
 import { MascotMotion, type Pose } from "../mascotMotion";
 import "./Mascot.css";
 
@@ -27,12 +28,14 @@ const n = (value: number) => value.toFixed(2);
 
 function draw(parts: Parts, pose: Pose, time: number): void {
 	const set = (part: string, transform: string) => parts.named[part]?.setAttribute("transform", transform);
-	set("body", `translate(${n(pose.x)} ${n(pose.y)}) rotate(${n(pose.rot)} 16 33) translate(16 33) scale(${n(1 + pose.squash * 0.75)} ${n(1 - pose.squash)}) translate(-16 -33)`);
+	set("body", `translate(${n(pose.x)} ${n(pose.y)}) rotate(${n(pose.rot)} 16 33) translate(16 33) scale(${n((1 + pose.squash * 0.75) * pose.facing)} ${n(1 - pose.squash)}) translate(-16 -33)`);
 	set("head", `translate(${n(pose.headX)} ${n(pose.headY)}) rotate(${n(pose.headRot)} 16 25)`);
 	set("ear-left", `rotate(${n(-pose.earL)} 12 14)`);
 	set("ear-right", `rotate(${n(pose.earR)} 20 14)`);
 	set("arm-left", `rotate(${n(pose.armL)} 10.8 27)`);
 	set("arm-right", `rotate(${n(-pose.armR)} 21.2 27)`);
+	parts.named.leds?.setAttribute("opacity", n(Math.max(0, Math.min(1, pose.lights))));
+	set("tail", "rotate(" + n(pose.tail + pose.rot * 1.3 + pose.armR * 0.13) + " 21 30)");
 	set("foot-left", `translate(0 ${n(-pose.footL)})`);
 	set("foot-right", `translate(0 ${n(-pose.footR)})`);
 	set("eyes", `translate(${n(pose.look)} 0) translate(0 19) scale(1 ${n(Math.max(0.08, pose.eyes))}) translate(0 -19)`);
@@ -56,7 +59,7 @@ function draw(parts: Parts, pose: Pose, time: number): void {
 	});
 }
 
-/** Rabi's rabbit. Purely decorative. */
+/** Shared animated drawing for the island, guide and floating window. */
 export const Mascot = memo(function Mascot({
 	mood,
 	headphones = false,
@@ -64,9 +67,19 @@ export const Mascot = memo(function Mascot({
 	petted = 0,
 	shadow = false,
 	restFps = 40,
-	sound
+	sound,
+	character = "rabbit",
+	reducedMotion = false,
+	cue,
+	cueRevision,
+	progress = 0
 }: {
 	mood: MascotMood;
+	character?: MascotCharacter;
+	reducedMotion?: boolean;
+	cue?: MascotCue;
+	cueRevision?: number;
+	progress?: number;
 	headphones?: boolean;
 	/** False while it can't be seen: stop listening and moving. */
 	active?: boolean;
@@ -81,18 +94,29 @@ export const Mascot = memo(function Mascot({
 	const ref = useRef<SVGSVGElement>(null);
 	const motion = useRef<MascotMotion | null>(null);
 	motion.current ??= new MascotMotion();
-	const still = useReducedMotion() ?? false;
+	const systemReducedMotion = useReducedMotion();
+	const still = reducedMotion || systemReducedMotion === true;
 
 	useEffect(() => {
+		motion.current!.character = character;
 		motion.current!.setMood(mood);
 		if (still && ref.current) {
 			draw(findParts(ref.current), { ...new MascotMotion().pose, ...STILL[mood] }, 0.6);
 		}
-	}, [mood, still]);
+	}, [mood, still, character, headphones]);
 
 	useEffect(() => {
 		if (petted > 0) motion.current!.play("pet");
 	}, [petted]);
+
+	useEffect(() => {
+		motion.current!.setRinging(cue === "timer" && active && !still);
+		if (!active || still) return;
+		if (cue === "feed") motion.current!.play("feed");
+		else if (cue === "catch" || cue === "download" || cue === "reminder") motion.current!.play("catch");
+		else if (cue === "agent-attention") motion.current!.play("wave");
+		else if (cue === "sent" || cue === "agent-ready") motion.current!.play("hop");
+	}, [active, cue, cueRevision, still]);
 
 	useEffect(() => {
 		if (!active || still) return;
@@ -113,21 +137,23 @@ export const Mascot = memo(function Mascot({
 		frame = requestAnimationFrame(tick);
 		return () => cancelAnimationFrame(frame);
 		// Moods and headphones draw different parts.
-	}, [active, still, mood, headphones, restFps, sound]);
+	}, [active, still, mood, headphones, restFps, sound, character]);
 
 	useEffect(() => {
 		if (!active || still || sound || mood !== "dancing") return;
-		const unlisten = listen<{ frequencies: number[] }>("audio-visualization", ({ payload }) => {
-			motion.current!.hear(payload.frequencies);
+		const unlisten = listen<{ frequencies: number[]; rhythm?: number[] }>("audio-visualization", ({ payload }) => {
+			motion.current!.hear(payload.rhythm ?? payload.frequencies);
 		});
 		return () => void unlisten.then((stop) => stop());
 	}, [mood, active, still, sound]);
 
 	const line = { fill: "none", stroke: "var(--ink)", strokeWidth: 1.35, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 	return (
-		<svg ref={ref} className={`mascot mascot--${mood}`} viewBox="0 0 32 34" aria-hidden="true">
+		<svg ref={ref} className={`mascot mascot--${mood}`} viewBox="0 0 32 34" data-reduced-motion={still} aria-hidden="true">
 			{shadow && <ellipse data-part="shadow" rx="8.5" ry="1.3" fill="#000" opacity=".22" />}
-			<g data-part="body">
+			{character === "cat" ? <Cat mood={mood} headphones={headphones} />
+				: character === "robot" ? <Robot mood={mood} headphones={headphones} />
+				: <g data-part="body">
 				<circle className="m-fur" cx="23" cy="29.6" r="2.1" fill="var(--fur)" />
 				<ellipse className="m-fur" cx="16" cy="28.6" rx="7" ry="5" fill="var(--fur-shade)" />
 				<ellipse className="m-fur" cx="16" cy="29.4" rx="4.4" ry="3.6" fill="var(--fur)" />
@@ -173,7 +199,8 @@ export const Mascot = memo(function Mascot({
 				</g>
 				<g data-part="arm-left"><ellipse className="m-fur" cx="10.8" cy="29.4" rx="1.75" ry="3.3" fill="var(--fur)" stroke="var(--fur-line)" strokeWidth=".55" /></g>
 				<g data-part="arm-right"><ellipse className="m-fur" cx="21.2" cy="29.4" rx="1.75" ry="3.3" fill="var(--fur)" stroke="var(--fur-line)" strokeWidth=".55" /></g>
-			</g>
+			</g>}
+			{cue && <MascotAccessory key={cue + ":" + (cueRevision ?? 0)} cue={cue} character={character} progress={progress} />}
 			{mood === "sleeping" && [0, 1].map((z) => (
 				<path key={z} data-float="z" opacity="0" d="M0 0h4l-4 4.6h4" fill="none" stroke="#9fb8ff" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
 			))}

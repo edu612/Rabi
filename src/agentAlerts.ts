@@ -1,5 +1,18 @@
 export type Agent = "claude" | "codex" | "opencode";
 export type AgentAlertKind = "working" | "ready" | "attention" | "error" | "resolved" | "stopped";
+export const MASCOT_AGENT_DELAY_MS = 20_000;
+export const MASCOT_AGENT_REVEAL_MS = 12_000;
+export function agentMascotCue(kind: AgentAlertKind, started: number, now: number) {
+	switch (kind) {
+		case "working": return now - started >= MASCOT_AGENT_DELAY_MS ? "agent-thinking" : undefined;
+		case "attention": return "agent-attention";
+		case "ready": return "agent-ready";
+		case "stopped":
+		case "error": return "agent-warning";
+		default: return undefined;
+	}
+}
+
 export type AgentActivity = "thinking" | "reading" | "editing" | "running" | "working" | "checking";
 export interface AgentAlert {
 	agent: Agent;
@@ -76,7 +89,7 @@ const fresh = (entry: QueuedAlert, now: number) => {
 const sessionPriority = (entry: QueuedAlert) =>
 	entry.kind === "attention"
 		? 0
-		: entry.kind === "error"
+		: entry.kind === "error" || entry.kind === "stopped"
 			? 1
 			: entry.kind === "ready"
 				? 2
@@ -155,12 +168,14 @@ export function agentAlertReducer(state: AlertState, action: AlertAction): Alert
 				};
 			}
 			if (alert.kind === "stopped") {
-				// A response that was ready before its process exited is still
-				// worth reviewing; an interrupted working/attention session is not.
+				// Preserve a completed reply after its host exits. Otherwise,
+				// show that a known live session was interrupted.
 				const retained =
-					previous && (previous.kind === "ready" || previous.kind === "error")
+					previous && (previous.kind === "ready" || previous.kind === "error" || previous.kind === "stopped")
 						? { ...previous, ended: true }
-						: null;
+						: previous
+							? { ...previous, ...alert, received: now, unread: true, shown: false, ended: true }
+							: null;
 				const entries = bound(retained ? [...rest, retained] : rest, retained);
 				let active = state.active;
 				if (active && sameSession(active, alert)) active = retained;
@@ -203,7 +218,7 @@ export function agentAlertReducer(state: AlertState, action: AlertAction): Alert
 			const next =
 				entries.find((entry) => !entry.shown && entry.kind === "attention") ??
 				entries.find(
-					(entry) => !entry.shown && (entry.kind === "ready" || entry.kind === "error")
+					(entry) => !entry.shown && (entry.kind === "ready" || entry.kind === "error" || entry.kind === "stopped")
 				) ??
 				entries.find((entry) => entry.kind === "working");
 			return { entries, active: next ?? null };

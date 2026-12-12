@@ -7,7 +7,12 @@ import { GithubIcon } from "../icons";
 import { SettingRow } from "./SettingRow";
 import { t, useTranslation } from "../i18n";
 
-const installedNotes = {
+// The same versioned Markdown is published to the update feed and bundled for offline access.
+const bundledNotes = import.meta.glob<string>("../../releases/*/*.md", {
+	eager: true, query: "?raw", import: "default"
+});
+
+const legacyNotes = {
 	"3.10.9": ["settings.about.release3109Downloads", "settings.about.release3109Capture", "settings.about.release3109Widgets", "settings.about.release3109Notes"],
 	"3.10.13": ["settings.about.release31013Shape", "settings.about.release31013Workspace", "settings.about.release31013Share"],
 	"3.10.16": ["settings.about.release31016Notifications", "settings.about.release31016Images", "settings.about.release31016Startup"],
@@ -43,8 +48,10 @@ export function AboutTab({
 	handleExportSettings,
 	handleImportSettings
 }: AboutTabProps) {
-	useTranslation();
-	const notes = installedNotes[appVersion as keyof typeof installedNotes];
+	const { locale } = useTranslation();
+	const notesPath = "../../releases/" + appVersion + "/";
+	const installedNotes = bundledNotes[notesPath + locale + ".md"] || bundledNotes[notesPath + "en.md"];
+	const legacy = legacyNotes[appVersion as keyof typeof legacyNotes];
 	const [hasFeed, setHasFeed] = useState(false);
 	const updateBusy = updateStatus === "checking" || updateStatus === "downloading" || updateStatus === "installing";
 	useEffect(() => {
@@ -176,10 +183,12 @@ export function AboutTab({
 					</Markdown>
 				</section>
 			)}
-			{notes && (
+			{(installedNotes || legacy) && (
 				<section className="about-release-notes" aria-labelledby="about-installed-heading">
 					<h2 id="about-installed-heading">{t("settings.about.installedReleaseTitle", { version: appVersion })}</h2>
-					<ul>{notes.map((key) => <li key={key}>{t(key)}</li>)}</ul>
+					{installedNotes ? <Markdown skipHtml allowedElements={["h2", "h3", "h4", "p", "ul", "ol", "li", "strong", "em", "code"]} unwrapDisallowed>
+						{installedNotes}
+					</Markdown> : <ul>{legacy?.map((key) => <li key={key}>{t(key)}</li>)}</ul>}
 				</section>
 			)}
 

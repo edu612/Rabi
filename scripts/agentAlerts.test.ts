@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import {
 	agentAlertReducer as reduce,
 	agentSessions,
+	agentMascotCue,
 	shouldHoldSoleUnread,
 	unreadSessions,
 	EMPTY_ALERTS,
@@ -144,8 +145,10 @@ test("attention preempts a working session and other work returns after dismissa
 	state = reduce(state, { type: "present", now: 3000 });
 	expect(state.active?.session).toBe("background");
 	state = receive(state, "background", "stopped", 4000);
+	expect(state.active).toMatchObject({ session: "background", kind: "stopped", ended: true });
+	state = reduce(state, { type: "finish" });
 	expect(state.active).toBeNull();
-	expect(state.entries.map((e) => e.session)).toEqual(["approval"]);
+	expect(state.entries.map((e) => e.session)).toEqual(["approval", "background"]);
 });
 
 test("approval resume continues the same elapsed time and the next turn resets it", () => {
@@ -158,14 +161,16 @@ test("approval resume continues the same elapsed time and the next turn resets i
 	expect(state.entries[0].started).toBe(30_000);
 });
 
-test("a ready response survives its process exiting, while interrupted work is removed", () => {
+test("a ready response survives its process exiting and interrupted work is identified", () => {
 	let state = receive(EMPTY_ALERTS, "finished", "ready", 1000);
 	state = receive(state, "finished", "stopped", 3000);
 	expect(state.entries).toHaveLength(1);
 	expect(state.entries[0]).toMatchObject({ kind: "ready", ended: true, unread: true });
 	state = receive(state, "interrupted", "working", 4000);
 	state = receive(state, "interrupted", "stopped", 5000);
-	expect(state.entries.map((e) => e.session)).toEqual(["finished"]);
+	expect(state.entries[1]).toMatchObject({ session: "interrupted", kind: "stopped", ended: true, unread: true });
+	state = receive(state, "unknown", "stopped", 6000);
+	expect(state.entries.map((entry) => entry.session)).toEqual(["finished", "interrupted"]);
 });
 
 test("sessions are ordered by urgency and unread sessions can be isolated", () => {
@@ -284,11 +289,22 @@ test("a manual approval pause stays neutral without inventing an attention event
 	expect(state.active?.kind).toBe("ready");
 });
 
-test("interrupting a pending approval clears the activity", () => {
+test("interrupting a live turn changes the activity to Stopped until the notice ends", () => {
 	let state = receive(EMPTY_ALERTS, "s1", "working", 1000);
 	state = reduce(state, { type: "present", now: 1001 });
 	state = receive(state, "s1", "stopped", 5000);
-	expect(state).toEqual(EMPTY_ALERTS);
+	expect(state.active).toMatchObject({ kind: "stopped", ended: true });
+	expect(shouldHoldSoleUnread(state.entries, state.active)).toBe(false);
+	state = reduce(state, { type: "finish" });
+	expect(state.active).toBeNull();
+});
+
+test("shows a working mascot only once the current turn reaches twenty seconds", () => {
+	expect(agentMascotCue("working", 1000, 20_999)).toBeUndefined();
+	expect(agentMascotCue("working", 1000, 21_000)).toBe("agent-thinking");
+	expect(agentMascotCue("attention", 1000, 1500)).toBe("agent-attention");
+	expect(agentMascotCue("ready", 1000, 1500)).toBe("agent-ready");
+	expect(agentMascotCue("stopped", 1000, 1500)).toBe("agent-warning");
 });
 
 test("a session whose agent exited stops holding the notch after another finishes", () => {
@@ -304,9 +320,10 @@ test("a session whose agent exited stops holding the notch after another finishe
 	expect(state.active?.session).toBe("old");
 	// Bloom notices the agent process is gone and sends "stopped".
 	state = receive(state, "old", "stopped", 7000);
+	expect(state.active?.kind).toBe("stopped");
+	state = reduce(state, { type: "finish" });
+	state = reduce(state, { type: "present", now: 11_001 });
 	expect(state.active).toBeNull();
-	state = reduce(state, { type: "present", now: 7001 });
-	expect(state.active).toBeNull();
-	// The live session's ready result is retained for review.
-	expect(state.entries.map((e) => e.session)).toEqual(["live"]);
+	// Both the ready result and the terminal interruption remain available.
+	expect(state.entries.map((e) => e.session)).toEqual(["live", "old"]);
 });

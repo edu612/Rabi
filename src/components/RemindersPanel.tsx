@@ -149,9 +149,11 @@ export function RemindersPanel({
 export function ReminderAlert({
 	item,
 	onDone,
-	onSnooze
+	onSnooze,
+	leading
 }: {
 	item: Reminder;
+	leading?: React.ReactNode;
 	onDone: (id: string) => boolean;
 	onSnooze: (id: string) => boolean;
 }) {
@@ -160,7 +162,7 @@ export function ReminderAlert({
 	return (
 		<>
 			<div className="rabi-reminder-message" role="status">
-				<Bell size={15} aria-hidden="true" />
+				{leading ?? <Bell size={15} aria-hidden="true" />}
 				<strong title={item.text}>{item.text}</strong>
 			</div>
 			<div className="rabi-reminder-actions">

@@ -1,7 +1,7 @@
-import type { MascotMood } from "./mascot";
+import type { MascotCharacter, MascotMood } from "./mascot";
 
 /*
- * The rabbit's body language. A choreography gives the pose it aims for, and
+ * The mascots' body language. A choreography gives the pose it aims for, and
  * springs take it there, so moves overlap, overshoot and settle instead of
  * jumping between keyframes. Units are the drawing's (a 32 x 34 box).
  */
@@ -27,17 +27,24 @@ export interface Pose {
 	/** 1 open, 0 closed. */
 	eyes: number;
 	look: number;
+	/** Horizontal facing for the cat's turns. */
+	facing: number;
+	tail: number;
+	lights: number;
 }
 
 const REST: Pose = {
 	x: 0, y: 0, rot: 0, squash: 0, headX: 0, headY: 0, headRot: 0,
-	earL: 8, earR: 8, armL: 0, armR: 0, footL: 0, footR: 0, eyes: 1, look: 0
+	earL: 8, earR: 8, armL: 0, armR: 0, footL: 0, footR: 0, eyes: 1, look: 0,
+	facing: 1, tail: 0, lights: .72
 };
 const CHANNELS = Object.keys(REST) as (keyof Pose)[];
 
 export type CalmAction = "blink" | "look" | "twitch" | "hop" | "stretch" | "wave";
-export type Action = CalmAction | "wake" | "pet";
+export type Action = CalmAction | "wake" | "pet" | "catch" | "feed";
 const ACTION_SECONDS: Record<Action, number> = {
+	catch: 0.85,
+	feed: 0.95,
 	blink: 0.22, look: 1.7, twitch: 0.6, hop: 0.95, stretch: 1.6, wave: 1.5, wake: 1.1, pet: 1.5
 };
 // Small gestures are frequent, whole-body ones are a treat.
@@ -65,11 +72,14 @@ export interface Groove {
 	energy: number;
 	/** The last hit, fading quickly. */
 	level: number;
+	/** Detected hits and intensity of the most recent hit. */
+	hits: number;
+	strength: number;
 	/** Previous reading of each band, to notice what jumps. */
 	bands: number[];
 }
 
-export const newGroove = (): Groove => ({ phase: 0, beat: 0.5, average: 0.05, sinceHit: 9, energy: 0.5, level: 0, bands: [] });
+export const newGroove = (): Groove => ({ phase: 0, beat: 0.5, average: 0.05, sinceHit: 9, energy: 0.5, level: 0, hits: 0, strength: 0, bands: [] });
 
 /** Keeps time between hits, so quiet bars don't freeze the dance. */
 export function advanceGroove(groove: Groove, dt: number): void {
@@ -99,6 +109,8 @@ export function hearBeat(groove: Groove, bands: readonly number[]): number {
 	if (!hit) return 0;
 
 	const strength = Math.min(1, 0.45 + rise * 0.5);
+	groove.hits += 1;
+	groove.strength = strength;
 	groove.level = Math.max(groove.level, strength);
 	let gap = groove.sinceHit;
 	groove.sinceHit = 0;
@@ -113,7 +125,8 @@ export function hearBeat(groove: Groove, bands: readonly number[]): number {
 		groove.beat += (gap - groove.beat) * (steady ? 0.2 : 0.07);
 	}
 	const off = groove.phase - Math.round(groove.phase);
-	groove.phase -= off * (Math.abs(off) < 0.25 ? 0.45 : 0.15) * strength;
+	if (groove.hits === 1 || gap >= 2) groove.phase = Math.round(groove.phase);
+	else groove.phase -= off * (Math.abs(off) < 0.25 ? 0.62 : 0.18) * strength;
 	return strength;
 }
 
@@ -123,18 +136,33 @@ const TAU = Math.PI * 2;
 const arc = (p: number) => Math.sin(Math.PI * Math.min(1, Math.max(0, p)));
 const landing = (p: number) => Math.exp(-p * 7);
 
-/** Eight beats per step, then the next one. */
-const STEPS = ["sway", "hop", "nod", "wave"] as const;
+type DanceStep = "sway" | "hop" | "nod" | "wave" | "shuffle" | "heel-kick" | "skips" |
+	"tail-sweep" | "turn" | "tiptoe" | "lock" | "glide" | "pop" |
+	"cross-step" | "clap" | "pounce" | "tail-flick" | "robot-wave" | "stomp";
 
-function dance(pose: Pose, groove: Groove): void {
+/** Each slot covers four beats. Repeated slots hold a step for eight. */
+const DANCES: Record<MascotCharacter, readonly DanceStep[]> = {
+	rabbit: ["sway", "sway", "shuffle", "hop", "heel-kick", "clap", "wave", "skips", "nod", "cross-step", "cross-step", "clap"],
+	cat: ["tail-sweep", "tail-sweep", "tiptoe", "turn", "turn", "nod", "pounce", "shuffle", "wave", "tail-flick", "sway", "pounce"],
+	robot: ["lock", "lock", "glide", "pop", "pop", "robot-wave", "nod", "heel-kick", "wave", "stomp", "sway", "robot-wave"]
+};
+
+export function danceStepAt(character: MascotCharacter, phase: number): DanceStep {
+	const steps = DANCES[character];
+	return steps[Math.floor(Math.max(0, phase) / 4) % steps.length];
+}
+
+function dance(pose: Pose, groove: Groove, character: MascotCharacter): void {
 	const beat = Math.floor(groove.phase);
 	const p = groove.phase - beat;
 	const side = beat % 2 === 0 ? 1 : -1;
 	const swing = Math.sin(groove.phase * Math.PI);
-	const power = 0.65 + 0.55 * groove.energy;
+	const power = 0.34 + 0.78 * groove.energy;
 	const hit = landing(p);
+	// Start the accent on the actual hit even if the predicted meter drifts.
+	const accent = Math.max(0, groove.strength - 0.56) * arc(groove.sinceHit / 0.24);
 
-	switch (STEPS[Math.floor(beat / 8) % STEPS.length]) {
+	switch (danceStepAt(character, groove.phase)) {
 		case "sway":
 			pose.x = swing * 2.6 * power;
 			pose.rot = swing * 9 * power;
@@ -172,7 +200,132 @@ function dance(pose: Pose, groove: Groove): void {
 			pose.armR -= swing * 25;
 			pose.squash = hit * 0.07;
 			break;
+		case "shuffle":
+			pose.x = side * (2.8 * arc(p) - 0.4) * power;
+			pose.rot = side * arc(p) * 12 * power;
+			pose.y = -arc(p) * 1.4 * power;
+			pose.footL = side > 0 ? arc(p) * 2.6 : 0;
+			pose.footR = side < 0 ? arc(p) * 2.6 : 0;
+			pose.armL = 42 + swing * 34;
+			pose.armR = 42 - swing * 34;
+			break;
+		case "heel-kick": {
+			const kick = arc(p * 1.3) * power;
+			pose.y = -kick * 1.7;
+			pose.rot = -side * kick * 12;
+			pose.footL = side > 0 ? kick * 3.5 : 0;
+			pose.footR = side < 0 ? kick * 3.5 : 0;
+			pose.armL = 60 - side * kick * 48;
+			pose.armR = 60 + side * kick * 48;
+			break;
+		}
+		case "skips": {
+			const double = Math.pow(arc(p < 0.58 ? p / 0.58 : (p - 0.58) / 0.42), 1.2);
+			pose.y = -double * (p < 0.58 ? 4 : 2.1) * power;
+			pose.rot = side * double * 11;
+			pose.headRot = -side * double * 9;
+			pose.armL = 24 + double * (side > 0 ? 90 : 38);
+			pose.armR = 24 + double * (side < 0 ? 90 : 38);
+			break;
+		}
+		case "tail-sweep":
+			pose.tail = swing * 38 * power;
+			pose.x = swing * 1.8 * power;
+			pose.headRot = -swing * 9 * power;
+			pose.y = -arc(p) * 1.2;
+			pose.armR = 12 + arc(p) * 34;
+			break;
+		case "turn": {
+			// A whole turn across the second half of a four-beat phrase.
+			const turn = Math.min(1, Math.max(0, (groove.phase % 4 - 2) / 2));
+			pose.facing = Math.cos(turn * TAU);
+			pose.y = -arc(turn) * 3.7 * power;
+			pose.rot = arc(turn) * 9;
+			pose.tail = -Math.sin(turn * TAU) * 28;
+			pose.armL = pose.armR = arc(turn) * 90;
+			break;
+		}
+		case "tiptoe":
+			pose.x = swing * 2.4 * power;
+			pose.squash = hit * 0.12;
+			pose.headY = hit * 1.2;
+			pose.footL = side > 0 ? arc(p) * 2.5 : 0;
+			pose.footR = side < 0 ? arc(p) * 2.5 : 0;
+			pose.tail = side * arc(p) * 30;
+			pose.armL = 25 + side * arc(p) * 28;
+			pose.armR = 25 - side * arc(p) * 28;
+			break;
+		case "lock":
+			pose.headX = side * 1.25;
+			pose.headRot = -side * 10 * power;
+			pose.armL = side > 0 ? 96 : 24;
+			pose.armR = side < 0 ? 96 : 24;
+			pose.rot = side * 4 * power;
+			pose.squash = hit * 0.12;
+			break;
+		case "glide": {
+			const slide = (1 - Math.cos(p * Math.PI)) / 2;
+			pose.x = side * (2 * slide - 1) * 2.5 * power;
+			pose.rot = side * arc(p) * 9;
+			pose.footL = side < 0 ? arc(p) * 2 : 0;
+			pose.footR = side > 0 ? arc(p) * 2 : 0;
+			pose.armL = pose.armR = 40 + (p < 0.5 ? 20 : 0);
+			break;
+		}
+		case "pop":
+			pose.y = -arc(p) * 2.5 * power;
+			pose.headY = hit * 2.5;
+			pose.armL = pose.armR = 35 + 85 * hit;
+			pose.squash = hit * 0.2;
+			break;
+		case "cross-step":
+			pose.x = Math.sin(groove.phase * Math.PI / 2) * 3.4 * power;
+			pose.rot = swing * 14 * power;
+			pose.footL = Math.max(0, swing) * 3;
+			pose.footR = Math.max(0, -swing) * 3;
+			pose.armL = 48 - swing * 42;
+			pose.armR = 48 + swing * 42;
+			break;
+		case "clap":
+			pose.armL = pose.armR = 52 + hit * 95 * power;
+			pose.y = -arc(p) * 2.1 * power;
+			pose.headY = hit * 1.5;
+			pose.squash = hit * 0.13;
+			break;
+		case "pounce":
+			pose.squash = hit * 0.22 - arc(p) * 0.13;
+			pose.x = side * arc(p) * 2.6 * power;
+			pose.y = -arc(p * 1.25) * 4.4 * power;
+			pose.tail = -side * 30 * arc(p);
+			pose.armL = pose.armR = 72 * arc(p);
+			break;
+		case "tail-flick":
+			pose.tail = 44 * side * arc(p);
+			pose.headRot = -side * hit * 13;
+			pose.armL = 30 - swing * 22;
+			pose.armR = 30 + swing * 22;
+			pose.footL = Math.max(0, swing) * 2;
+			pose.footR = Math.max(0, -swing) * 2;
+			break;
+		case "robot-wave":
+			pose.armL = 37 + 94 * arc((groove.phase * 0.75) % 1);
+			pose.armR = 37 + 94 * arc((groove.phase * 0.75 + 0.5) % 1);
+			pose.headRot = side * hit * 12;
+			pose.x = swing * 1.45 * power;
+			break;
+		case "stomp":
+			pose.footL = side > 0 ? arc(p) * 3.1 : 0;
+			pose.footR = side < 0 ? arc(p) * 3.1 : 0;
+			pose.squash = hit * 0.18;
+			pose.armL = 50 - side * hit * 40;
+			pose.armR = 50 + side * hit * 40;
+			pose.rot = side * arc(p) * 6;
+			break;
 	}
+	if (character === "cat") pose.tail += swing * 12 * power;
+	if (character === "robot") pose.lights = 0.32 + Math.min(0.68, (hit * 0.45 + groove.level * 0.48) * power);
+	pose.y -= accent * 5.4;
+	pose.rot += side * accent * 16;
 	pose.earL += hit * 10;
 	pose.earR += hit * 10;
 	// On top of the steps, the body answers the sound itself.
@@ -240,6 +393,16 @@ function act(pose: Pose, action: Action, p: number, side: number): void {
 				pose.look = Math.sin(p * TAU * 2) * 1.4;
 			}
 			break;
+		case "catch":
+			pose.armL = pose.armR = 92 * Math.sin(p * Math.PI);
+			pose.y = -3 * Math.sin(p * Math.PI);
+			pose.squash = landing(p) * 0.16;
+			break;
+		case "feed":
+			pose.armR = 98 * Math.sin(p * Math.PI);
+			pose.headY += Math.abs(Math.sin(p * TAU * 3)) * 1.7;
+			pose.eyes = 0.2;
+			break;
 		case "pet": {
 			const bounce = Math.abs(Math.sin(p * Math.PI * 3));
 			pose.y = -bounce * 4 * (1 - p * 0.6);
@@ -266,7 +429,10 @@ const SPRING: Partial<Record<keyof Pose, readonly [number, number]>> = {
 	armR: [240, 18],
 	squash: [520, 24],
 	eyes: [2600, 102],
-	look: [320, 32]
+	look: [320, 32],
+	facing: [480, 36],
+	tail: [240, 15],
+	lights: [700, 38]
 };
 const STEP = 1 / 120;
 
@@ -277,7 +443,9 @@ export class MascotMotion {
 	readonly pose: Pose = { ...REST };
 	readonly groove = newGroove();
 	mood: MascotMood = "calm";
+	character: MascotCharacter = "rabbit";
 	time = 0;
+	private ringingSince: number | undefined;
 	private velocity = Object.fromEntries(CHANNELS.map((key) => [key, 0])) as Record<keyof Pose, number>;
 	private action: { name: Action; at: number; side: number } | null = null;
 	private nextAction = 1.2;
@@ -299,7 +467,7 @@ export class MascotMotion {
 
 	/** True while the pose changes fast enough to need every frame. */
 	get lively(): boolean {
-		return this.mood === "dancing" || this.mood === "hot" || this.action !== null ||
+		return this.ringingSince !== undefined || this.mood === "dancing" || this.mood === "hot" || this.action !== null ||
 			CHANNELS.some((key) => Math.abs(this.velocity[key]) > SETTLED_SPEED);
 	}
 
@@ -311,6 +479,10 @@ export class MascotMotion {
 		this.nextAction = this.time + 1.5;
 		if (slept && mood === "calm") this.play("wake");
 		if (mood === "dancing") Object.assign(this.groove, newGroove());
+	}
+
+	setRinging(ringing: boolean): void {
+		this.ringingSince = ringing ? (this.ringingSince ?? this.time) : undefined;
 	}
 
 	play(action: Action): void {
@@ -343,7 +515,9 @@ export class MascotMotion {
 				pose.armL = pose.armR = 6 + Math.sin(t * TAU * 0.5 - 0.4) * 6;
 				break;
 			case "dancing":
-				dance(pose, this.groove);
+				if (this.groove.sinceHit < 1.75 || (this.groove.energy > 0.15 && this.groove.hits > 0)) {
+					dance(pose, this.groove, this.character);
+				}
 				break;
 			case "sleeping": {
 				const breath = Math.sin(t * TAU * 0.27);
@@ -368,6 +542,14 @@ export class MascotMotion {
 				pose.armR = 95 + Math.sin(t * TAU * 3.2) * 30;
 				break;
 			}
+		}
+		if (this.ringingSince !== undefined) {
+			const elapsed = (t - this.ringingSince) % 2;
+			const swing = Math.sin(elapsed * TAU * 4) * Math.max(0, 1 - elapsed * 0.8);
+			pose.armR = 105 + swing * 33;
+			pose.headRot = swing * 11;
+			pose.y = -Math.abs(swing) * 1.5;
+			return pose;
 		}
 		if (this.action) {
 			const p = (t - this.action.at) / ACTION_SECONDS[this.action.name];

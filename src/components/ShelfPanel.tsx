@@ -1,12 +1,14 @@
 import { useRef, useState, type MouseEvent, type PointerEvent, type ReactNode, type RefObject, type WheelEvent } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { invoke } from "@tauri-apps/api/core";
-import { ChevronRight, Files, QrCode, ScanText, Type, X } from "lucide-react";
-import { t, useTranslation } from "../i18n";
+import { ChevronRight, Files, Inbox, QrCode, ScanText, Type, X } from "lucide-react";
+import { t, tCount, useTranslation } from "../i18n";
 import type { useIslandDownloads } from "../hooks/useIslandDownloads";
+import type { MascotCharacter } from "../mascot";
+import { MascotDemo } from "./MascotDemo";
 import { DocumentTools } from "./DocumentTools";
 import { IslandDownloads } from "./IslandDownloads";
-import { PrivacyPanel, WindowsNoticesPanel, type PrivacySnapshot, type useWindowsNotices } from "./IslandServices";
+import { PrivacyPanel, UtilityHeader, WindowsNoticesPanel, type PrivacySnapshot, type useWindowsNotices } from "./IslandServices";
 import { isShelfImage, ShelfImageTools } from "./ShelfImageTools";
 import { ShelfTypeIcon } from "./ShelfTypeIcon";
 import { ClipboardHistoryPanel, PhoneSharePanel, type useClipboardHistory } from "./ShelfUtilities";
@@ -14,7 +16,8 @@ import { WorkspaceShelfTools } from "./WorkspaceShelfTools";
 
 export type ShelfView =
 	| { kind: "image" | "share"; path: string; name: string }
-	| { kind: "downloads" | "clipboard" | "notifications" | "privacy" | "documents" }
+	| { kind: "drop-choice"; paths: string[] }
+	| { kind: "downloads" | "clipboard" | "notifications" | "privacy" | "documents" | "mascot-refuge" }
 	| null;
 export type ShelfTool = "actions" | "moments" | "reminder" | null;
 export type ShelfPreview = { thumb: string | null; text: string | null; folder: boolean };
@@ -22,6 +25,7 @@ export type ShelfItem = { id: string; type: "file" | "text"; name: string; path?
 
 interface ShelfPanelProps {
 	view: ShelfView;
+	mascot?: { character: MascotCharacter; reducedMotion: boolean };
 	setView: (view: ShelfView) => void;
 	tools: ShelfTool;
 	setTools: (tools: ShelfTool) => void;
@@ -36,6 +40,7 @@ interface ShelfPanelProps {
 	onOpen: (item: ShelfItem) => void;
 	onRemove: (id: string) => void;
 	onAdd: (path: string) => void;
+	onAddFiles: (paths: string[]) => boolean;
 	onSaved: (path: string, detail?: string) => void;
 	onReplace: (path: string) => void;
 	onAddText: (text: string) => void;
@@ -60,8 +65,8 @@ function containsPoint(element: HTMLElement | null, event: PointerEvent) {
 }
 
 export function ShelfPanel({
-	view, setView, tools, setTools, items, previews, newIds, gripFallback,
-	gridRef, overflowing, measureOverflow, onWheel, onBack, onOpen, onRemove, onAdd, onSaved, onReplace, onAddText, onDrag,
+	view, mascot, setView, tools, setTools, items, previews, newIds, gripFallback,
+	gridRef, overflowing, measureOverflow, onWheel, onBack, onOpen, onRemove, onAdd, onAddFiles, onSaved, onReplace, onAddText, onDrag,
 	onPin, onChat, onReminder, room, notice, update, downloads, clipboard, notifications, privacy, onDownloads
 }: ShelfPanelProps & { gripFallback: string | null }) {
 	useTranslation();
@@ -136,9 +141,26 @@ export function ShelfPanel({
 		initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, filter: "blur(4px)", transition: { duration: .1 } }}
 		transition={{ type: "spring", stiffness: 400, damping: 30 }}>
 		{notice && <div className="shelf-notice">{notice}</div>}
-		{view?.kind === "image" ? <ShelfImageTools key={view.path} path={view.path} name={view.name} onBack={back}
+		{view?.kind === "mascot-refuge" ? <section className="rabi-shelf-tool mascot-refuge-panel" onWheel={(event) => event.stopPropagation()}>
+			<UtilityHeader title={t("mascot.refuge")} onBack={back} />
+			<MascotDemo refuge />
+		</section>
+		: view?.kind === "drop-choice" ? <section className="rabi-shelf-tool rabi-utility-panel mascot-drop-choices" onWheel={(event) => event.stopPropagation()}>
+			<UtilityHeader title={t("mascot.dropActions")} onBack={back} />
+			<p>{tCount("mascot.droppedFiles", view.paths.length)}</p>
+			<div className="mascot-drop-buttons">
+				<button type="button" className="island-tool-primary" onClick={() => {
+					if (onAddFiles(view.paths)) back();
+				}}><Inbox size={14} />{t("mascot.keepOnShelf")}</button>
+				{view.paths.length === 1 && <button type="button" className="island-tool-quiet" onClick={() => {
+					const [path] = view.paths;
+					setView({ kind: "share", path, name: path.split(/[\\/]/).pop() || path });
+				}}><QrCode size={14} />{t("phoneShare.title")}</button>}
+			</div>
+		</section>
+		: view?.kind === "image" ? <ShelfImageTools key={view.path} path={view.path} name={view.name} onBack={back}
 			onSaved={onSaved} onReplace={onReplace} onSend={onChat} onPinChange={onPin} />
-		: view?.kind === "share" ? <PhoneSharePanel key={view.path} path={view.path} name={view.name} onBack={back} onPin={onPin} />
+		: view?.kind === "share" ? <PhoneSharePanel key={view.path} path={view.path} name={view.name} mascot={mascot} onBack={back} onPin={onPin} />
 		: view?.kind === "clipboard" ? <ClipboardHistoryPanel state={clipboard} onBack={back} addFile={onAdd} addText={onAddText} onPin={onPin} />
 		: view?.kind === "notifications" ? <WindowsNoticesPanel state={notifications} onBack={back} />
 		: view?.kind === "privacy" ? <PrivacyPanel snapshot={privacy} onBack={back} />

@@ -9,6 +9,7 @@
 
 use std::cell::UnsafeCell;
 use std::sync::Mutex;
+use std::time::{Duration, Instant};
 
 use tauri::{AppHandle, Emitter, Manager};
 use windows::core::{implement, Ref, BOOL};
@@ -47,9 +48,10 @@ enum DragPayload {
 #[implement(IDropTarget)]
 struct ShelfDropTarget {
     app: AppHandle,
-    hwnd: HWND,
+    main_hwnd: HWND,
     enter_valid: UnsafeCell<bool>,
     cursor_effect: UnsafeCell<DROPEFFECT>,
+    last_over: UnsafeCell<Option<Instant>>,
 }
 
 impl ShelfDropTarget {
@@ -131,7 +133,7 @@ impl ShelfDropTarget {
 
     unsafe fn client_point(&self, pt: &POINTL) -> POINT {
         let mut point = POINT { x: pt.x, y: pt.y };
-        let _ = ScreenToClient(self.hwnd, &mut point);
+        let _ = ScreenToClient(self.main_hwnd, &mut point);
         point
     }
 }
@@ -159,6 +161,7 @@ impl IDropTarget_Impl for ShelfDropTarget_Impl {
 
         unsafe {
             *self.enter_valid.get() = true;
+            *self.last_over.get() = None;
             *self.cursor_effect.get() = DROPEFFECT_COPY;
             *effect = DROPEFFECT_COPY;
         }
@@ -185,10 +188,24 @@ impl IDropTarget_Impl for ShelfDropTarget_Impl {
     fn DragOver(
         &self,
         _keys: MODIFIERKEYS_FLAGS,
-        _pt: &POINTL,
+        pt: &POINTL,
         effect: *mut DROPEFFECT,
     ) -> windows::core::Result<()> {
-        unsafe { *effect = *self.cursor_effect.get() };
+        unsafe {
+            *effect = *self.cursor_effect.get();
+            let last = &mut *self.last_over.get();
+            if *self.enter_valid.get()
+                && last.is_none_or(|when| when.elapsed() >= Duration::from_millis(50))
+            {
+                *last = Some(Instant::now());
+                let point = self.client_point(pt);
+                let _ = self.app.emit_to(
+                    "main",
+                    "shelf-drag-over",
+                    serde_json::json!({ "position": { "x": point.x, "y": point.y } }),
+                );
+            }
+        }
         Ok(())
     }
 
@@ -204,7 +221,7 @@ impl IDropTarget_Impl for ShelfDropTarget_Impl {
         &self,
         pdata: Ref<'_, IDataObject>,
         _keys: MODIFIERKEYS_FLAGS,
-        _pt: &POINTL,
+        pt: &POINTL,
         _effect: *mut DROPEFFECT,
     ) -> windows::core::Result<()> {
         if unsafe { *self.enter_valid.get() } {
@@ -214,9 +231,11 @@ impl IDropTarget_Impl for ShelfDropTarget_Impl {
                 .and_then(|data| unsafe { ShelfDropTarget::extract(data) });
             match payload {
                 Some(DragPayload::Files(paths, hdrop)) => {
-                    let _ = self
-                        .app
-                        .emit("shelf-drag-drop", serde_json::json!({ "paths": paths }));
+                    let point = unsafe { self.client_point(pt) };
+                    let _ = self.app.emit(
+                        "shelf-drag-drop",
+                        serde_json::json!({ "paths": paths, "position": { "x": point.x, "y": point.y } }),
+                    );
                     unsafe { DragFinish(hdrop) };
                 }
                 Some(DragPayload::Text(text)) => {
@@ -243,12 +262,13 @@ pub fn setup(app: &AppHandle) {
 
     struct Ctx {
         app: AppHandle,
+        main_hwnd: HWND,
         targets: Vec<IDropTarget>,
     }
 
     unsafe extern "system" fn child_proc(child: HWND, lparam: LPARAM) -> BOOL {
         let ctx = &mut *(lparam.0 as *mut Ctx);
-        unsafe { inject(child, &ctx.app, &mut ctx.targets) };
+        unsafe { inject(child, ctx.main_hwnd, &ctx.app, &mut ctx.targets) };
         BOOL(1)
     }
 
@@ -256,9 +276,10 @@ pub fn setup(app: &AppHandle) {
         let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
         let mut ctx = Ctx {
             app: app.clone(),
+            main_hwnd: hwnd,
             targets: Vec::new(),
         };
-        inject(hwnd, app, &mut ctx.targets);
+        inject(hwnd, hwnd, app, &mut ctx.targets);
         let _ = EnumChildWindows(
             Some(hwnd),
             Some(child_proc),
@@ -270,12 +291,13 @@ pub fn setup(app: &AppHandle) {
     }
 }
 
-unsafe fn inject(hwnd: HWND, app: &AppHandle, out: &mut Vec<IDropTarget>) {
+unsafe fn inject(hwnd: HWND, main_hwnd: HWND, app: &AppHandle, out: &mut Vec<IDropTarget>) {
     let target: IDropTarget = ShelfDropTarget {
         app: app.clone(),
-        hwnd,
+        main_hwnd,
         enter_valid: UnsafeCell::new(false),
         cursor_effect: UnsafeCell::new(DROPEFFECT_NONE),
+        last_over: UnsafeCell::new(None),
     }
     .into();
     let _ = unsafe { RevokeDragDrop(hwnd) };

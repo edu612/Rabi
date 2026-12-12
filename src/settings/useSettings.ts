@@ -1,6 +1,7 @@
 import {
-	asMascotPlace, asMascotSize, MASCOT_SIZE, mascotLockedSetting, mascotPlaceSetting, mascotPositionSetting,
-	asMascotEnabled, mascotSetting, mascotSizeSetting, type MascotPlace
+	asMascotCharacter, asMascotEnabled, asMascotPlace, asMascotSize, MASCOT_SIZE, mascotCharacterSetting,
+	mascotLockedSetting, mascotPlaceSetting, mascotPositionSetting, mascotReducedMotionSetting, mascotSetting,
+	mascotSizeSetting, mascotTimerGestureSetting, type MascotPlace
 } from "../mascot";
 import {
 	getLocale,
@@ -90,6 +91,9 @@ export function useSettings() {
 	const [mascotPlace, setMascotPlace] = useState<MascotPlace>(() => asMascotPlace(localStorage.getItem(mascotPlaceSetting)));
 	const [mascotSize, setMascotSize] = useState(() => asMascotSize(localStorage.getItem(mascotSizeSetting)));
 	const [mascotLocked, setMascotLocked] = useState(() => localStorage.getItem(mascotLockedSetting) === "true");
+	const [mascotCharacter, setMascotCharacter] = useState(() => asMascotCharacter(localStorage.getItem(mascotCharacterSetting)));
+	const [mascotReducedMotion, setMascotReducedMotion] = useState(() => localStorage.getItem(mascotReducedMotionSetting) === "true");
+	const [mascotTimerGesture, setMascotTimerGesture] = useState(() => localStorage.getItem(mascotTimerGestureSetting) !== "false");
 	const [shelfPersist, setShelfPersist] = useState(
 		() => localStorage.getItem("bloom-shelf-persist") === "true"
 	);
@@ -209,6 +213,9 @@ export function useSettings() {
 			setMascotPlace(asMascotPlace(getVal(mascotPlaceSetting)));
 			setMascotSize(asMascotSize(getVal(mascotSizeSetting)));
 			setMascotLocked(getVal(mascotLockedSetting) === "true");
+			setMascotCharacter(asMascotCharacter(getVal(mascotCharacterSetting)));
+			setMascotReducedMotion(getVal(mascotReducedMotionSetting) === "true");
+			setMascotTimerGesture(getVal(mascotTimerGestureSetting) !== "false");
 			apply(getVal("bloom-shelf-persist"), setShelfPersist, readBool);
 			apply(getVal("bloom-media-ambience-enabled"), setMediaAmbienceEnabled, readBool);
 			apply(getVal("bloom-media-compact-glow-enabled"), setMediaCompactGlowEnabled, readBool);
@@ -370,6 +377,9 @@ export function useSettings() {
 		[mascotPlaceSetting]: { set: (value: unknown) => setMascotPlace(asMascotPlace(value)), defaultValue: "island" },
 		[mascotSizeSetting]: { set: (value: unknown) => setMascotSize(asMascotSize(value)), defaultValue: MASCOT_SIZE.initial },
 		[mascotLockedSetting]: { set: setMascotLocked, defaultValue: false },
+		[mascotCharacterSetting]: { set: (value: unknown) => setMascotCharacter(asMascotCharacter(value)), defaultValue: "rabbit" },
+		[mascotReducedMotionSetting]: { set: setMascotReducedMotion, defaultValue: false },
+		[mascotTimerGestureSetting]: { set: setMascotTimerGesture, defaultValue: true },
 		"bloom-media-ambience-enabled": setMediaAmbienceEnabled,
 		"bloom-media-compact-glow-enabled": setMediaCompactGlowEnabled,
 		"bloom-media-layout": setMediaLayout,
@@ -632,6 +642,22 @@ export function useSettings() {
 		place: mascotPlace,
 		size: mascotSize,
 		locked: mascotLocked,
+		character: mascotCharacter,
+		reducedMotion: mascotReducedMotion,
+		timerGesture: mascotTimerGesture,
+		changeCharacter: (character: string) => {
+			const next = asMascotCharacter(character);
+			setMascotCharacter(next);
+			saveSetting(mascotCharacterSetting, next);
+		},
+		toggleReducedMotion: () => {
+			setMascotReducedMotion(!mascotReducedMotion);
+			saveSetting(mascotReducedMotionSetting, String(!mascotReducedMotion));
+		},
+		toggleTimerGesture: () => {
+			setMascotTimerGesture(!mascotTimerGesture);
+			saveSetting(mascotTimerGestureSetting, String(!mascotTimerGesture));
+		},
 		changePlace: (place: string) => {
 			setMascotPlace(asMascotPlace(place));
 			saveSetting(mascotPlaceSetting, asMascotPlace(place));

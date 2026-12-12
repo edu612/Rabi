@@ -80,6 +80,7 @@ export function useIslandDownloads(main: boolean, visible: boolean) {
 			setSaved({ path, name: path.slice(split + 1), folder: split === 2 ? path.slice(0, 3) : path.slice(0, split), detail });
 		},
 		clearSaved: () => setSaved(null),
+		clearNotice: (path: string) => setPending((item) => item?.path === path ? null : item),
 		markRead: () => { setPending(null); setUnread(0); },
 		async toggle() {
 			const value = String(!enabled);

@@ -2,13 +2,17 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { motion, useIsPresent, useReducedMotion } from "framer-motion";
 import {
 	agentActivityWidth,
+	agentMascotCue,
 	AGENT_NAMES,
+	MASCOT_AGENT_DELAY_MS,
 	formatAgentElapsed,
 	type Agent,
 	type AgentAlert as Alert,
 	type AgentSessionItem
 } from "../agentAlerts";
 import { t, tCount, useTranslation } from "../i18n";
+import { Mascot } from "./Mascot";
+import type { MascotCharacter, MascotMood } from "../mascot";
 import "./AgentAlert.css";
 
 // Fixed asset paths: logo URLs are never built from an agent value, which can
@@ -61,7 +65,8 @@ export function AgentAlert({
 	expanded = false,
 	onToggle,
 	onFocus,
-	onWidthChange
+	onWidthChange,
+	mascot
 }: {
 	alert: Alert & { started?: number; received?: number };
 	sessions?: AgentSessionItem[];
@@ -69,6 +74,7 @@ export function AgentAlert({
 	onToggle?: () => void;
 	onFocus?: (session: AgentSessionItem) => void;
 	onWidthChange?: (width: number) => void;
+	mascot?: { character: MascotCharacter; mood: MascotMood; headphones: boolean; reducedMotion: boolean };
 }) {
 	useTranslation();
 	const isPresent = useIsPresent();
@@ -86,6 +92,19 @@ export function AgentAlert({
 		}
 	];
 	const count = sessionList.length;
+	const [fallbackStart] = useState(Date.now);
+	const started = alert.started ?? fallbackStart;
+	const [now, setNow] = useState(Date.now);
+	const mascotEnabled = !!mascot;
+	const cue = mascotEnabled ? agentMascotCue(alert.kind, started, now) : undefined;
+	const readyCount = sessionList.filter((session) => session.kind === "ready" && session.unread).length;
+	useEffect(() => {
+		if (!mascotEnabled || alert.kind !== "working") return;
+		setNow(Date.now());
+		const timer = window.setTimeout(() => setNow(Date.now()), Math.max(0, started + MASCOT_AGENT_DELAY_MS - Date.now()));
+		return () => window.clearTimeout(timer);
+	}, [mascotEnabled, alert.kind, started]);
+
 	useLayoutEffect(() => {
 		const container = containerRef.current;
 		if (!container || !onWidthChange) return;
@@ -101,11 +120,10 @@ export function AgentAlert({
 		for (const element of [control, status, elapsed]) observer.observe(element);
 		measure();
 		return () => observer.disconnect();
-	}, [onWidthChange, alert.kind, alert.activity, count, expanded]);
+	}, [onWidthChange, alert.kind, alert.activity, count, expanded, cue, readyCount]);
 	const reducedMotion = useReducedMotion();
-	const [fallbackStart] = useState(Date.now);
 	const working = alert.kind === "working";
-	const label = statusLabel(alert);
+	const label = alert.kind === "ready" && readyCount > 1 ? tCount("mascot.tasksReady", readyCount) : statusLabel(alert);
 	const description = t("agentActivity.description", {
 		agent: AGENT_NAMES[alert.agent],
 		project: alert.project,
@@ -116,12 +134,16 @@ export function AgentAlert({
 		: tCount("agentActivity.showSessions", count);
 	const control = (
 		<>
+			{mascot && cue && <span className="agent-mascot" data-mascot-cue={cue}>
+				<Mascot character={mascot.character} mood={alert.kind === "error" || alert.kind === "stopped" ? "calm" : mascot.mood}
+					headphones={mascot.headphones} reducedMotion={mascot.reducedMotion || cue === "agent-warning"} cue={cue} restFps={24} />
+			</span>}
 			<span className={`agent-logo-wrap${working ? " is-working" : ""}`}>
 				<AgentLogo agent={alert.agent} />
 			</span>
 			{count > 1 && !expanded && (
 				<span className="agent-session-count" aria-hidden="true">
-					{count}
+					{alert.kind === "ready" && readyCount > 1 ? readyCount : count}
 				</span>
 			)}
 		</>

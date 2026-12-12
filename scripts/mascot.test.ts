@@ -1,9 +1,29 @@
 import { describe, expect, test } from "bun:test";
-import { asMascotEnabled, asMascotAnchor, asMascotPlace, asMascotSize, mascotMood, nextHeat, wearsHeadphones, SLEEP_AFTER_SECONDS } from "../src/mascot";
-import { advanceGroove, hearBeat, MascotMotion, newGroove } from "../src/mascotMotion";
+import { asMascotCharacter, isMascotDropTarget, shelfMascotCue, asMascotEnabled, asMascotAnchor, asMascotPlace, asMascotSize, mascotMood, nextHeat, wearsHeadphones, SLEEP_AFTER_SECONDS } from "../src/mascot";
+import { advanceGroove, danceStepAt, hearBeat, MascotMotion, newGroove } from "../src/mascotMotion";
 import { BARS, MELODY, SONG_STEPS } from "../src/mascotSong";
 
 describe("mascot", () => {
+	test("selects known characters and defaults older settings to the rabbit", () => {
+		expect(asMascotCharacter("cat")).toBe("cat");
+		expect(asMascotCharacter("robot")).toBe("robot");
+		expect(asMascotCharacter(null)).toBe("rabbit");
+		expect(asMascotCharacter("removed-character")).toBe("rabbit");
+	});
+
+	test("converts native drag points to CSS pixels before testing the mascot bounds", () => {
+		const bounds = { left: 40, top: 8, right: 64, bottom: 30 };
+		expect(isMascotDropTarget({ x: 75, y: 26 }, bounds, 1.5)).toBe(true);
+		expect(isMascotDropTarget({ x: 98, y: 26 }, bounds, 1.5)).toBe(false);
+		expect(isMascotDropTarget(undefined, bounds, 1)).toBe(false);
+	});
+
+	test("the mascot reaches during a drag and reacts after accepting a file", () => {
+		expect(shelfMascotCue(true, true)).toBe("reach");
+		expect(shelfMascotCue(false, true)).toBe("catch");
+		expect(shelfMascotCue(false, false)).toBeUndefined();
+	});
+
 	test("heat beats music, and music keeps it awake", () => {
 		const idleSeconds = SLEEP_AFTER_SECONDS;
 		expect(mascotMood({ hot: true, playing: true, idleSeconds })).toBe("hot");
@@ -95,7 +115,7 @@ describe("mascot groove", () => {
 		expect(hits).toBe(0);
 	});
 
-	test("keeps dancing without hits", () => {
+	test("keeps predicting the beat between hits", () => {
 		const groove = newGroove();
 		for (let i = 0; i < 100; i++) advanceGroove(groove, 0.05);
 		expect(groove.phase).toBeCloseTo(10, 5);
@@ -123,6 +143,66 @@ describe("mascot motion", () => {
 				expect(eyes >= 0 && eyes <= 1).toBe(true);
 			});
 		}
+	});
+
+	test("cycles through distinct character steps on four- or eight-beat phrases", () => {
+		for (const character of ["rabbit", "cat", "robot"] as const) {
+			const moves = Array.from({ length: 12 }, (_, bar) => danceStepAt(character, bar * 4));
+			expect(new Set(moves).size).toBeGreaterThanOrEqual(9);
+			moves.forEach((move, bar) => expect(danceStepAt(character, bar * 4 + 3.99)).toBe(move));
+			expect(danceStepAt(character, 48)).toBe(moves[0]);
+		}
+		expect(danceStepAt("cat", 12)).toBe("turn");
+		expect(danceStepAt("robot", 4)).toBe("lock");
+		expect(danceStepAt("rabbit", 8)).toBe("shuffle");
+	});
+
+	test("cat turns and robot lights react without exceeding pose limits on loud tracks", () => {
+		for (const character of ["rabbit", "cat", "robot"] as const) {
+			const motion = new MascotMotion(() => 0.5);
+			motion.character = character;
+			motion.setMood("dancing");
+			let ticks = 0;
+			let turned = false;
+			let brightest = 0;
+			run(motion, 36, () => {
+				motion.hear(ticks++ % 30 < 2 ? [1, 1, 1, 1, 1] : [.22, .24, .2, .24, .3]);
+				const pose = motion.pose;
+				expect(Object.values(pose).every(Number.isFinite)).toBe(true);
+				expect(Math.abs(pose.x)).toBeLessThan(5);
+				expect(pose.y).toBeGreaterThan(-9);
+				turned ||= pose.facing < -.35;
+				brightest = Math.max(brightest, pose.lights);
+			});
+			expect(turned).toBe(character === "cat");
+			if (character === "robot") expect(brightest).toBeGreaterThan(.5);
+		}
+	});
+
+	test("rings for as long as the alert is active and then stops", () => {
+		const motion = new MascotMotion(() => 0.5);
+		motion.setRinging(true);
+		run(motion, 9.2);
+		expect(motion.pose.armR).toBeGreaterThan(55);
+		motion.setRinging(false);
+		run(motion, .35);
+		expect(motion.pose.armR).toBeLessThan(35);
+	});
+
+	test("starts on an incoming hit and settles during silence", () => {
+		const motion = new MascotMotion();
+		motion.setMood("dancing");
+		run(motion, 2);
+		expect(motion.pose.y).toBeCloseTo(0);
+		motion.hear([0, 0]);
+		motion.hear([1, 0.8]);
+		expect(motion.groove.phase % 1).toBe(0);
+		expect(motion.groove.hits).toBe(1);
+		let jump = 0;
+		run(motion, 0.25, () => { jump = Math.min(motion.pose.y, jump); });
+		expect(jump).toBeLessThan(-0.5);
+		run(motion, 3, () => motion.hear([0, 0]));
+		expect(motion.pose.y).toBeCloseTo(0);
 	});
 
 	test("falls asleep with closed eyes and wakes with a jump", () => {

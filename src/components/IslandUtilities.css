@@ -68,13 +68,6 @@
 .rabi-clipboard-entry img { width: 52px; height: 34px; object-fit: cover; border-radius: 6px; }
 .rabi-clipboard-entry button[aria-pressed="true"] { color: #ba9aff; }
 .rabi-utility-feedback { flex: none; font-size: 11px; }
-.rabi-shelf-tool.rabi-phone-share { align-items: center; gap: 8px; text-align: center; }
-.rabi-phone-share > header { align-self: stretch; }
-.rabi-phone-share img { width: 128px; height: 128px; padding: 4px; border-radius: 11px; box-sizing: border-box; image-rendering: pixelated; background: white; }
-.rabi-phone-share p { margin: 0; max-width: 280px; white-space: normal; line-height: 1.4; font-size: 12px; }
-.rabi-share-progress { width: 96px; height: 5px; accent-color: #b995ff; }
-.rabi-phone-share small { color: var(--bloom-text-muted, currentColor); line-height: 1.35; white-space: normal; }
-.rabi-share-file { max-width: 95%; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rabi-privacy {
 	position: absolute;
 	z-index: 4;
@@ -158,15 +151,55 @@
 .shelf-content .shelf-tile { background: color-mix(in srgb, currentColor 7%, transparent); }
 .shelf-content .shelf-tile-qr { left: auto; right: 26px; }
 .shelf-content .shelf-tile-qr:hover { background: #7557bb; }
-.rabi-shelf-tool.rabi-phone-share { align-items: stretch; text-align: start; }
-.rabi-share-card { display: grid; grid-template-columns: minmax(98px, 41%) minmax(0, 1fr); align-items: center; gap: 12px; padding: 10px; background: color-mix(in srgb, currentColor 6%, transparent); border-radius: 16px; }
-.rabi-share-visual { display: grid; place-items: center; min-height: 112px; color: #b8a2ff; }
-.rabi-phone-share .rabi-share-visual img { width: min(144px, 100%); height: auto; aspect-ratio: 1; padding: 4px; background: white; }
-.rabi-share-details { min-width: 0; display: grid; justify-items: start; gap: 9px; }
-.rabi-share-details small { display: flex; align-items: flex-start; gap: 4px; }
+.rabi-shelf-tool.rabi-phone-share {
+	align-items: stretch;
+	gap: 8px;
+	text-align: start;
+	overflow-x: hidden;
+	overflow-y: auto;
+}
+
+.rabi-share-card {
+	display: grid;
+	grid-template-columns: minmax(0, min(38%, 144px)) minmax(0, 1fr);
+	align-items: center;
+	gap: 12px;
+	padding: 10px;
+	background: color-mix(in srgb, currentColor 6%, transparent);
+	border-radius: 16px;
+}
+
+.rabi-share-visual { display: grid; place-items: center; min-width: 0; color: #b8a2ff; }
+.rabi-share-visual img {
+	display: block;
+	width: 100%;
+	height: auto;
+	aspect-ratio: 1;
+	padding: 4px;
+	box-sizing: border-box;
+	border-radius: 11px;
+	background: white;
+	image-rendering: pixelated;
+}
+
+.rabi-share-details {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	min-width: 0;
+	gap: 7px;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+
+.rabi-share-heading { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.rabi-share-file { flex: 1; min-width: 0; font-size: 12px; }
+.rabi-share-heading .mascot { width: 30px; height: 32px; margin-right: 2px; }
+.rabi-share-details p { margin: 0; font-size: 12px; line-height: 1.4; }
+.rabi-share-details small { display: flex; align-items: flex-start; gap: 4px; line-height: 1.35; }
+.rabi-share-details small span { min-width: 0; }
 .rabi-share-details small svg { flex: none; }
-.rabi-share-details .rabi-share-file { max-width: 100%; font-size: 12px; }
-.rabi-share-details .rabi-share-progress { max-width: 100%; }
+.rabi-share-details button { justify-self: start; text-align: start; max-width: 100%; }
+.rabi-share-details button svg { flex: none; }
 .rabi-shelf-qr-target { background: color-mix(in srgb, currentColor 5%, transparent); border: 0; padding: 0; justify-content: stretch; }
 .rabi-shelf-qr-target > :is(button, span) { display: flex; gap: 7px; justify-content: center; align-items: center; width: 100%; padding: 6px; border-radius: inherit; color: inherit; background: transparent; border: 0; font: inherit; }
 .rabi-shelf-qr-target > button { cursor: pointer; }
@@ -254,4 +287,13 @@
 .rabi-notice-feedback { padding: 7px 9px; border-radius: 8px; background: var(--workspace-surface); }
 @media (prefers-reduced-motion: reduce) { .rabi-windows-toast-icon svg { animation: none; } }
 
-.rabi-share-meter { display: flex; gap: 8px; align-items: center; font-size: 11px; font-variant-numeric: tabular-nums; }
+.rabi-share-meter {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	width: min(100%, 140px);
+	font-size: 11px;
+	font-variant-numeric: tabular-nums;
+}
+.rabi-share-meter span { flex: none; }
+.rabi-share-progress { flex: 1; min-width: 0; height: 5px; accent-color: #b995ff; }

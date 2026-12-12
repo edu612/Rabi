@@ -14,6 +14,13 @@ if ($Repository -ieq 'little-systems/bloom') {
     throw 'Choose the GitHub repository for Rabi.'
 }
 
+$root = Split-Path -Parent $PSScriptRoot
+$package = Get-Content -Raw -LiteralPath (Join-Path $root 'package.json') | ConvertFrom-Json
+$notes = Join-Path $root "releases/$($package.version)/en.md"
+if (!(Test-Path -LiteralPath $notes -PathType Leaf) -or [string]::IsNullOrWhiteSpace((Get-Content -Raw -LiteralPath $notes))) {
+    throw "Add release notes to releases/$($package.version)/en.md before building the GitHub release."
+}
+
 $publicKey = (Get-Content -LiteralPath $PublicKeyPath -Raw).Trim()
 $decoded = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($publicKey))
 if ($decoded -notmatch '\Auntrusted comment: minisign public key[^\r\n]*\r?\n[A-Za-z0-9+/=]+\s*\z') {
