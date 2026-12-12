@@ -1,6 +1,6 @@
 import {
 	asMascotPlace, asMascotSize, MASCOT_SIZE, mascotLockedSetting, mascotPlaceSetting, mascotPositionSetting,
-	mascotSetting, mascotSizeSetting, type MascotPlace
+	asMascotEnabled, mascotSetting, mascotSizeSetting, type MascotPlace
 } from "../mascot";
 import {
 	getLocale,
@@ -86,7 +86,7 @@ export function useSettings() {
 		asPanelChoice(localStorage.getItem("bloom-notch-default-panel"))
 	);
 	const [musicCompactNotch, setMusicCompactNotch] = useState(true);
-	const [mascotEnabled, setMascotEnabled] = useState(() => localStorage.getItem(mascotSetting) !== "false");
+	const [mascotEnabled, setMascotEnabled] = useState(() => asMascotEnabled(localStorage.getItem(mascotSetting)));
 	const [mascotPlace, setMascotPlace] = useState<MascotPlace>(() => asMascotPlace(localStorage.getItem(mascotPlaceSetting)));
 	const [mascotSize, setMascotSize] = useState(() => asMascotSize(localStorage.getItem(mascotSizeSetting)));
 	const [mascotLocked, setMascotLocked] = useState(() => localStorage.getItem(mascotLockedSetting) === "true");
@@ -205,7 +205,7 @@ export function useSettings() {
 			);
 			apply(getVal("bloom-notch-default-panel"), setNotchDefaultPanel, asPanelChoice);
 			apply(getVal("bloom-music-compact-notch"), setMusicCompactNotch, readBool);
-			setMascotEnabled(getVal(mascotSetting) !== "false");
+			setMascotEnabled(asMascotEnabled(getVal(mascotSetting)));
 			setMascotPlace(asMascotPlace(getVal(mascotPlaceSetting)));
 			setMascotSize(asMascotSize(getVal(mascotSizeSetting)));
 			setMascotLocked(getVal(mascotLockedSetting) === "true");

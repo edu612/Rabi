@@ -3,6 +3,9 @@ import type { DeviceArtKey } from "./devices/art";
 
 export const mascotSetting = "bloom-mascot-enabled";
 
+/** On unless turned off by hand, so people who update from a version without it get it too. */
+export const asMascotEnabled = (value: unknown): boolean => String(value) !== "false";
+
 export type MascotMood = "calm" | "dancing" | "sleeping" | "hot";
 
 /** Without keyboard or mouse input for this long, the rabbit falls asleep. */

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { emitTo, listen } from "@tauri-apps/api/event";
 import { invoke } from "@tauri-apps/api/core";
 import {
-	asMascotAnchor, asMascotPlace, asMascotSize, mascotLockedSetting, mascotPlaceSetting,
+	asMascotAnchor, asMascotEnabled, asMascotPlace, asMascotSize, mascotLockedSetting, mascotPlaceSetting,
 	mascotPositionSetting, mascotSetting, mascotSizeSetting, type MascotPlace, type MascotState
 } from "../mascot";
 import { useSettingsSync } from "./useSettingsSync";
@@ -84,13 +84,13 @@ export function useFloatingMascot(
 
 /** The few mascot settings offered next to its demo, saved as they change. */
 export function useMascotQuickSettings() {
-	const [enabled, setEnabled] = useState(() => localStorage.getItem(mascotSetting) !== "false");
+	const [enabled, setEnabled] = useState(() => asMascotEnabled(localStorage.getItem(mascotSetting)));
 	const [place, setPlace] = useState<MascotPlace>(() => asMascotPlace(localStorage.getItem(mascotPlaceSetting)));
 	const [size, setSize] = useState(() => asMascotSize(localStorage.getItem(mascotSizeSetting)));
 	const queue = useRef<Promise<unknown>>(Promise.resolve());
 
 	const apply = useCallback((key: string, value: unknown) => {
-		if (key === mascotSetting) setEnabled(String(value ?? true) !== "false");
+		if (key === mascotSetting) setEnabled(asMascotEnabled(value));
 		else if (key === mascotPlaceSetting) setPlace(asMascotPlace(value));
 		else if (key === mascotSizeSetting) setSize(asMascotSize(value));
 	}, []);

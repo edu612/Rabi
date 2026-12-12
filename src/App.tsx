@@ -15,7 +15,7 @@ import { MusicNoteIcon } from "./icons";
 import { MusicPlayerPanel } from "./components/MusicPlayerPanel";
 import { Visualizer } from "./components/Visualizer";
 import { Mascot } from "./components/Mascot";
-import { mascotMood, mascotSetting, nextHeat, wearsHeadphones } from "./mascot";
+import { asMascotEnabled, mascotMood, mascotSetting, nextHeat, wearsHeadphones } from "./mascot";
 import { mascotLockedSetting, mascotPlaceSetting, mascotPositionSetting, mascotSizeSetting, asMascotPlace, asMascotSize } from "./mascot";
 import { useIdleSeconds } from "./hooks/useIdleSeconds";
 import { useFloatingMascot, useMascotPlacement, usePlayerAudible } from "./hooks/useMascot";
@@ -1013,7 +1013,7 @@ function App() {
 		() => localStorage.getItem("bloom-notch-devices-enabled") === "true"
 	);
 	const [chatAvatar, setChatAvatar] = useState(() => normalizeChatAvatar(localStorage.getItem(chatAvatarSetting)));
-	const [mascotEnabled, setMascotEnabled] = useState(() => localStorage.getItem(mascotSetting) !== "false");
+	const [mascotEnabled, setMascotEnabled] = useState(() => asMascotEnabled(localStorage.getItem(mascotSetting)));
 	const connectedDevices = useConnectedDevices(
 		windowLabel === "main" && (settingsDevicesPanelEnabled || mascotEnabled)
 	);
@@ -1121,7 +1121,7 @@ function App() {
 				setShowUpdateIndicator(getVal("bloom-show-update-indicator") !== "false");
 				setGoogleAlertMinutes(calendarAlertMinutes(getVal(googleCalendarAlertSetting)));
 				setChatAvatar(normalizeChatAvatar(getVal(chatAvatarSetting)));
-				setMascotEnabled(getVal(mascotSetting) !== "false");
+				setMascotEnabled(asMascotEnabled(getVal(mascotSetting)));
 				mascotPlacement.load(getVal);
 				setSettingsTimerSoundEnabled(getVal("bloom-timer-sound-enabled", "true") !== "false");
 				setSettingsMusicModeEnabled(getVal("bloom-music-mode-enabled", "true") !== "false");

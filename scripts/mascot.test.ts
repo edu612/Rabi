@@ -1,7 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-	asMascotAnchor, asMascotPlace, asMascotSize, mascotMood, nextHeat, wearsHeadphones, SLEEP_AFTER_SECONDS
-} from "../src/mascot";
+import { asMascotEnabled, asMascotAnchor, asMascotPlace, asMascotSize, mascotMood, nextHeat, wearsHeadphones, SLEEP_AFTER_SECONDS } from "../src/mascot";
 import { advanceGroove, hearBeat, MascotMotion, newGroove } from "../src/mascotMotion";
 import { BARS, MELODY, SONG_STEPS } from "../src/mascotSong";
 
@@ -12,6 +10,16 @@ describe("mascot", () => {
 		expect(mascotMood({ hot: false, playing: true, idleSeconds })).toBe("dancing");
 		expect(mascotMood({ hot: false, playing: false, idleSeconds })).toBe("sleeping");
 		expect(mascotMood({ hot: false, playing: false, idleSeconds: idleSeconds - 1 })).toBe("calm");
+	});
+
+	test("is on and on the island for new installs and updates, unless turned off", () => {
+		// Settings from before the mascot have none of its keys.
+		for (const missing of [undefined, null]) {
+			expect(asMascotEnabled(missing)).toBe(true);
+			expect(asMascotPlace(missing)).toBe("island");
+		}
+		expect(asMascotEnabled("false")).toBe(false);
+		expect(asMascotEnabled(false)).toBe(false);
 	});
 
 	test("ignores a CPU spike and cools with hysteresis", () => {
